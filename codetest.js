@@ -6,7 +6,7 @@ const K = require('./public/codecore.js');
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'scode-')); const WS = path.join(T, 'ws'); const REPO = path.join(T, 'demo');
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : (fail++, console.log('FAIL', m)); if (c) console.log('ok  ', m); };
 const P = PORT_4794;
-const req = (p, o, headers = {}) => new Promise((res) => { const rq = http.request({ host: '127.0.0.1', port: P, path: p, method: o !== undefined ? 'POST' : 'GET', headers: { ...(o !== undefined ? { Origin: 'http://127.0.0.1:' + P, 'content-type': 'application/json' } : {}), ...headers } }, (r) => { let d = ''; r.on('data', (x) => (d += x)); r.on('end', () => res({ s: r.statusCode, j: (() => { try { return JSON.parse(d || '{}'); } catch { return {}; } })() })); }); rq.end(o !== undefined ? JSON.stringify(o) : undefined); });
+const req = (p, o, headers = {}) => new Promise((res, rej) => { const rq = http.request({ host: '127.0.0.1', port: P, path: p, method: o !== undefined ? 'POST' : 'GET', headers: { ...(o !== undefined ? { Origin: 'http://127.0.0.1:' + P, 'content-type': 'application/json' } : {}), ...headers } }, (r) => { let d = ''; r.on('data', (x) => (d += x)); r.on('end', () => res({ s: r.statusCode, j: (() => { try { return JSON.parse(d || '{}'); } catch { return {}; } })() })); }); rq.on('error', rej); rq.end(o !== undefined ? JSON.stringify(o) : undefined); });
 
 (async () => {
   // ---- lõi ----
@@ -102,7 +102,7 @@ const req = (p, o, headers = {}) => new Promise((res) => { const rq = http.reque
     const sv = await req('/api/code/sessions', { sessions: [{ id: 'k1', title: 'Phiên', workspaceId: w.id, todos: [{ content: 'x', status: 'todo' }], reverted: ['s1'], messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }] }] });
     const ss = (await req('/api/code/sessions')).j.sessions; ok(sv.s === 200 && ss[0].todos.length === 1 && ss[0].reverted[0] === 's1' && ss[0].workspaceId === w.id, 'lưu phiên kèm kế hoạch');
     ok((await req('/api/code/call', { name: 'git_status', input: {}, ws: w.id }, { Origin: 'https://evil.example' })).s === 403, 'chặn trang web lạ gọi API');
-    ok((await new Promise((res) => { const rq = http.request({ host: '127.0.0.1', port: P, path: '/api/code/call', method: 'POST', headers: { 'content-type': 'text/plain' } }, (r) => res(r.statusCode)); rq.end('{}'); })) === 415, 'POST không phải JSON bị từ chối');
+    ok((await new Promise((res, rej) => { const rq = http.request({ host: '127.0.0.1', port: P, path: '/api/code/call', method: 'POST', headers: { 'content-type': 'text/plain' } }, (r) => res(r.statusCode)); rq.on('error', rej); rq.end('{}'); })) === 415, 'POST không phải JSON bị từ chối');
     const bw = (await req('/api/code/browse?path=' + encodeURIComponent(T))).j; ok(bw.dirs.includes('demo'), 'duyệt thư mục để chọn');
     const ROOT = path.join(T, 'projects');
     const rt = (await req('/api/code/root', { root: ROOT })).j; ok(rt.root === ROOT && fs.existsSync(ROOT) && /SocinProjects$/.test(rt.defaultRoot), 'đặt thư mục gốc cho dự án mới');

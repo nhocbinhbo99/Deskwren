@@ -83,7 +83,7 @@ ok(I.stats([{ cat: 'code', target: 'socin', by: 'model', ms: 100 }, { cat: 'hell
   const srv = http.createServer(async (q, r) => { if (!(await h(q, r, new URL(q.url, 'http://x')))) json(r, 404, {}); });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
   const P = srv.address().port;
-  const api = (p, o) => new Promise((res) => { const rq = http.request({ host: '127.0.0.1', port: P, path: p, method: o ? 'POST' : 'GET', headers: { 'content-type': 'application/json' } }, (x) => { let d = ''; x.on('data', (c) => (d += c)); x.on('end', () => res({ s: x.statusCode, j: JSON.parse(d || '{}') })); }); rq.end(o ? JSON.stringify(o) : undefined); });
+  const api = (p, o) => new Promise((res, rej) => { const rq = http.request({ host: '127.0.0.1', port: P, path: p, method: o ? 'POST' : 'GET', headers: { 'content-type': 'application/json' } }, (x) => { let d = ''; x.on('data', (c) => (d += c)); x.on('end', () => res({ s: x.statusCode, j: JSON.parse(d || '{}') })); }); rq.on('error', rej); rq.end(o ? JSON.stringify(o) : undefined); });
 
   let st = (await api('/api/intake')).j;
   ok(st.config.on && st.model === 'qwen3-coder:30b' && st.why === 'đang nạp sẵn', 'GET: lễ tân dùng model Thư ký đang nạp sẵn');

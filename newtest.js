@@ -13,7 +13,7 @@ const fake = http.createServer((q, r) => { let b = ''; q.on('data', (d) => (b +=
   if (q.url.includes('/zipball')) { r.writeHead(200); return r.end('PK-fake'); }
   j(404, { message: 'nf' }); }); });
 const get = (p, port) => new Promise((res) => http.get({ host: '127.0.0.1', port, path: p }, (r) => { let d = ''; r.on('data', (x) => (d += x)); r.on('end', () => res({ s: r.statusCode, t: d })); }));
-const post = (p, o, port) => new Promise((res) => { const rq = http.request({ host: '127.0.0.1', port, path: p, method: 'POST' }, (r) => { let d = ''; r.on('data', (x) => (d += x)); r.on('end', () => res({ s: r.statusCode, j: JSON.parse(d || '{}') })); }); rq.end(JSON.stringify(o)); });
+const post = (p, o, port) => new Promise((res, rej) => { const rq = http.request({ host: '127.0.0.1', port, path: p, method: 'POST' }, (r) => { let d = ''; r.on('data', (x) => (d += x)); r.on('end', () => res({ s: r.statusCode, j: JSON.parse(d || '{}') })); }); rq.on('error', rej); rq.end(JSON.stringify(o)); });
 fake.listen(0, async () => {
   const fp = fake.address().port;
   fs.writeFileSync(path.join(T, 'config.json'), '{}');

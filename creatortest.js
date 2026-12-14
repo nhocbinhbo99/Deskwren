@@ -23,7 +23,7 @@ const gem = http.createServer((q, r) => { let b = ''; q.on('data', (d) => (b += 
   if (q.url.includes(':generateContent')) { gemHits.img.push(JSON.parse(b)); return j(200, { candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: png } }] } }] }); }
   if (q.url === '/v1beta/interactions') { gemHits.vid++; return j(200, { steps: [{ type: 'model_output', content: [{ type: 'video', data: fs.readFileSync(mp4).toString('base64') }] }] }); } j(404, {}); }); });
 const get = (p, port) => new Promise((res) => http.get({ host: '127.0.0.1', port, path: p }, (r) => { let d = ''; r.on('data', (x) => (d += x)); r.on('end', () => res({ s: r.statusCode, t: d, n: Number(r.headers['content-length'] || d.length) })); }));
-const post = (p, o, port) => new Promise((res) => { const rq = http.request({ host: '127.0.0.1', port, path: p, method: 'POST' }, (r) => { let d = ''; r.on('data', (x) => (d += x)); r.on('end', () => res({ s: r.statusCode, j: JSON.parse(d || '{}') })); }); rq.end(JSON.stringify(o)); });
+const post = (p, o, port) => new Promise((res, rej) => { const rq = http.request({ host: '127.0.0.1', port, path: p, method: 'POST' }, (r) => { let d = ''; r.on('data', (x) => (d += x)); r.on('end', () => res({ s: r.statusCode, j: JSON.parse(d || '{}') })); }); rq.on('error', rej); rq.end(JSON.stringify(o)); });
 gem.listen(0); cit.listen(0); img.listen(0); fake.listen(0, async () => {
   if (!gem.listening) await new Promise((r) => gem.once('listening', r));
   const bin = path.join(T, 'fakeclaude');
