@@ -237,6 +237,7 @@ Cấu trúc chính:
 | `mcp-stdio.js` | Cầu nối stdio cho Claude Desktop |
 | `public/aicore.js` | Lõi trợ lý dùng chung cho trình duyệt và Node |
 | `public/convcore.js` | Phiên bản câu hỏi, rẽ nhánh, nén hội thoại (hàm thuần) |
+| `public/mdcore.js` | Markdown an toàn cho câu trả lời của AI, dùng chung cho Trò chuyện và Deskwren Code (test `mdtest.js`) |
 | `public/artview.js` | Xem trực tiếp HTML, SVG, Mermaid, React trong khung cách ly |
 | `public/memcore.js`, `memory.js` | Trí nhớ về bạn (lõi thuần + `/api/memory/*`, lệnh `user_memory`) |
 | `public/groupcore.js` | Nhóm agent 4 chế độ (`execGroup` trong `flow.js`) |

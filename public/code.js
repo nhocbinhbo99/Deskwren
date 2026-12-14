@@ -92,71 +92,8 @@
     renderList();
   };
 
-  // ---------- markdown gọn ----------
-  function md(src) {
-    return String(src || '')
-      .split(/```/)
-      .map((b, i) => {
-        if (i % 2) {
-          const nl = b.indexOf('\n');
-          return `<pre><code>${esc(nl >= 0 ? b.slice(nl + 1) : b)}</code></pre>`;
-        }
-        let out = '',
-          list = null,
-          para = [];
-        const inline = (t) =>
-          esc(t)
-            .replace(/`([^`]+)`/g, '<code>$1</code>')
-            .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-            .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-        const close = () => {
-          if (list) {
-            out += `</${list}>`;
-            list = null;
-          }
-        };
-        const flush = () => {
-          if (para.length) {
-            out += `<p>${para.map(inline).join('<br>')}</p>`;
-            para = [];
-          }
-        };
-        for (const l of b.split('\n')) {
-          let m;
-          if ((m = /^\s*[-*•]\s+(.*)$/.exec(l))) {
-            flush();
-            if (list !== 'ul') {
-              close();
-              out += '<ul>';
-              list = 'ul';
-            }
-            out += `<li>${inline(m[1])}</li>`;
-          } else if ((m = /^\s*\d+[.)]\s+(.*)$/.exec(l))) {
-            flush();
-            if (list !== 'ol') {
-              close();
-              out += '<ol>';
-              list = 'ol';
-            }
-            out += `<li>${inline(m[1])}</li>`;
-          } else if ((m = /^#{1,4}\s+(.*)$/.exec(l))) {
-            flush();
-            close();
-            out += `<h4>${inline(m[1])}</h4>`;
-          } else if (!l.trim()) {
-            flush();
-            close();
-          } else {
-            close();
-            para.push(l);
-          }
-        }
-        flush();
-        close();
-        return out;
-      })
-      .join('');
-  }
+  // ---------- markdown gọn (public/mdcore.js) ----------
+  const md = (src) => MdCore.render(src);
 
   // ---------- diff ----------
   function diffHtml(text) {
