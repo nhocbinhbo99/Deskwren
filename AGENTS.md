@@ -5,7 +5,8 @@ Hướng dẫn chung cho mọi AI code trên repo này (Claude Code, OpenCode, C
 ## Repo này là gì
 - Deskwren: máy chủ Node chạy trên máy người dùng (`http://127.0.0.1:4777`), giao diện tĩnh ở `public/`. Màn chính là chat với trợ lý Deskwren AI; `/apps.html` liệt kê các công cụ.
 - Giấy phép AGPL-3.0 (Based on Socin by samuelmastercheef); giữ nguyên LICENSE và ghi chú bản quyền gốc.
-- **Không có thư viện ngoài**: chỉ Node 18+ và module có sẵn. Không thêm phụ thuộc npm. `playwright` là tuỳ chọn.
+- **Không có thư viện ngoài khi chạy**: chỉ Node 18+ và module có sẵn. Không thêm `dependencies`; công cụ phát triển (ESLint, Prettier) nằm ở `devDependencies`. `playwright` là tuỳ chọn.
+- Trước khi gửi PR: `npm run lint` và `npm run format:check` phải qua (`npm run format` để tự định dạng).
 - Thay đổi lớn nên mở issue trước.
 
 ## Cấu trúc

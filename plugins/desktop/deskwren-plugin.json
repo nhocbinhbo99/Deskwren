@@ -22,7 +22,5 @@
     "idleMinutes": 10
   },
   "needs": [],
-  "permissions": [
-    "desktop"
-  ]
+  "permissions": ["desktop"]
 }

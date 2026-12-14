@@ -4,7 +4,8 @@
 // Học ý tưởng từ LibreChat (artifact xem trực tiếp) và LobeChat; mã tự viết, hàm thuần dùng chung trình duyệt và Node để test.
 (function (root, factory) {
   const m = factory();
-  if (typeof module === 'object' && module.exports) module.exports = m; else root.ArtView = m;
+  if (typeof module === 'object' && module.exports) module.exports = m;
+  else root.ArtView = m;
 })(typeof self !== 'undefined' ? self : this, function () {
   const CDN = {
     mermaid: 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js',
@@ -13,12 +14,18 @@
     babel: 'https://unpkg.com/@babel/standalone@7.26.4/babel.min.js',
   };
   const KINDS = { html: 'Trang HTML', svg: 'Hình SVG', mermaid: 'Sơ đồ Mermaid', react: 'Thành phần React' };
-  const MERMAID_START = /^\s*(graph\s+(TD|TB|BT|RL|LR)|flowchart\b|sequenceDiagram|classDiagram|stateDiagram(-v2)?|erDiagram|gantt|pie\b|mindmap|timeline|journey|gitGraph|quadrantChart|xychart-beta|block-beta)/;
-  const isReact = (code) => /export\s+default\b/.test(code) && /return\s*\(?\s*</.test(code) || /\bReact\.|from\s+['"]react['"]/.test(code) && /<[A-Za-z][\w.]*[\s/>]/.test(code);
+  const MERMAID_START =
+    /^\s*(graph\s+(TD|TB|BT|RL|LR)|flowchart\b|sequenceDiagram|classDiagram|stateDiagram(-v2)?|erDiagram|gantt|pie\b|mindmap|timeline|journey|gitGraph|quadrantChart|xychart-beta|block-beta)/;
+  const isReact = (code) =>
+    (/export\s+default\b/.test(code) && /return\s*\(?\s*</.test(code)) ||
+    (/\bReact\.|from\s+['"]react['"]/.test(code) && /<[A-Za-z][\w.]*[\s/>]/.test(code));
 
   /** Khối mã ```lang có xem trước được không: 'html' | 'svg' | 'mermaid' | 'react' | null. */
   function kindOf(lang, code) {
-    const l = String(lang || '').trim().toLowerCase(); const c = String(code || '');
+    const l = String(lang || '')
+      .trim()
+      .toLowerCase();
+    const c = String(code || '');
     if (!c.trim()) return null;
     if (l === 'mermaid' || l === 'mmd') return 'mermaid';
     if (l === 'svg' || (l === 'xml' && /^\s*<svg[\s>]/i.test(c))) return 'svg';
@@ -32,10 +39,13 @@
 
   /** Các khối mã trong một câu trả lời (theo thứ tự), kèm loại xem trước. Khối chưa đóng (đang chạy chữ) bị bỏ qua. */
   function codeBlocks(text) {
-    const parts = String(text || '').split(/```/); const out = [];
+    const parts = String(text || '').split(/```/);
+    const out = [];
     for (let i = 1; i < parts.length - 1; i += 2) {
-      const b = parts[i]; const nl = b.indexOf('\n');
-      const lang = nl >= 0 ? b.slice(0, nl).trim() : ''; const code = nl >= 0 ? b.slice(nl + 1) : b;
+      const b = parts[i];
+      const nl = b.indexOf('\n');
+      const lang = nl >= 0 ? b.slice(0, nl).trim() : '';
+      const code = nl >= 0 ? b.slice(nl + 1) : b;
       out.push({ index: out.length, lang, code, kind: kindOf(lang, code) });
     }
     return out;
@@ -43,15 +53,25 @@
 
   const escText = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   // Trong <script> nội tuyến: chặn "</script" làm vỡ thẻ.
-  const jsStr = (s) => JSON.stringify(String(s)).replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-  const BASE_CSS = 'body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#0d1b2a;background:#fff}.err{color:#b42318;white-space:pre-wrap;padding:12px;font:12px/1.5 ui-monospace,monospace}';
+  const jsStr = (s) =>
+    JSON.stringify(String(s))
+      .replace(/<\/(script)/gi, '<\\/$1')
+      .replace(/<!--/g, '<\\!--')
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
+  const BASE_CSS =
+    'body{margin:0;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#0d1b2a;background:#fff}.err{color:#b42318;white-space:pre-wrap;padding:12px;font:12px/1.5 ui-monospace,monospace}';
   const OFFLINE = (what) => `<p class="err">Không tải được ${what} (cần mạng). Mã gốc:</p>`;
 
   /** Toàn bộ trang cho iframe srcdoc. */
   function srcdoc(kind, code) {
     const c = String(code || '');
-    if (kind === 'html') return /<html[\s>]|<!doctype/i.test(c) ? c : `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body>${c}</body>`;
-    if (kind === 'svg') return `<!doctype html><meta charset="utf-8"><style>${BASE_CSS}body{display:grid;place-items:center;min-height:100vh}svg{max-width:100%;height:auto}</style><body>${c}</body>`;
+    if (kind === 'html')
+      return /<html[\s>]|<!doctype/i.test(c)
+        ? c
+        : `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body>${c}</body>`;
+    if (kind === 'svg')
+      return `<!doctype html><meta charset="utf-8"><style>${BASE_CSS}body{display:grid;place-items:center;min-height:100vh}svg{max-width:100%;height:auto}</style><body>${c}</body>`;
     if (kind === 'mermaid') {
       return `<!doctype html><meta charset="utf-8"><style>${BASE_CSS}body{padding:16px}#d svg{max-width:100%;height:auto}</style><body><div id="d"></div>
 <script src="${CDN.mermaid}"></script>
@@ -87,8 +107,14 @@ const out=Babel.transform('const {useState,useEffect,useMemo,useRef,useCallback,
     const c = String(code || '');
     const t = (/<title>([^<]{1,80})<\/title>/i.exec(c) || /<h1[^>]*>([^<]{1,80})<\/h1>/i.exec(c) || [])[1];
     if (t) return t.trim();
-    if (kind === 'react') { const m = /(?:function|const|class)\s+([A-Z][\w$]*)/.exec(c); if (m) return m[1]; }
-    if (kind === 'mermaid') { const m = MERMAID_START.exec(c); return 'Sơ đồ ' + (m ? m[1].split(/\s/)[0] : ''); }
+    if (kind === 'react') {
+      const m = /(?:function|const|class)\s+([A-Z][\w$]*)/.exec(c);
+      if (m) return m[1];
+    }
+    if (kind === 'mermaid') {
+      const m = MERMAID_START.exec(c);
+      return 'Sơ đồ ' + (m ? m[1].split(/\s/)[0] : '');
+    }
     return KINDS[kind] || 'Artifact';
   }
 

@@ -1,6 +1,9 @@
 // Phần dùng chung cho S VPS
 const shQ = (s) => `'${String(s ?? '').replace(/'/g, `'\\''`)}'`;
-const exportsOf = (o) => Object.entries(o).map(([k, v]) => `export ${k}=${shQ(v)}`).join('\n') + '\n';
+const exportsOf = (o) =>
+  Object.entries(o)
+    .map(([k, v]) => `export ${k}=${shQ(v)}`)
+    .join('\n') + '\n';
 const PRE = `
 export PATH="$PATH:/usr/local/bin:/usr/local/sbin:/snap/bin:$HOME/.local/bin"; [ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh" >/dev/null 2>&1
 DK() { if docker info >/dev/null 2>&1; then docker "$@"; else asroot docker "$@"; fi; }

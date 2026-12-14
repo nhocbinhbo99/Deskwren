@@ -21,11 +21,7 @@
     "lazy": true,
     "idleMinutes": 10
   },
-  "needs": [
-    "Tiện ích Deskwren trên Chrome/Edge"
-  ],
-  "permissions": [
-    "browser"
-  ],
+  "needs": ["Tiện ích Deskwren trên Chrome/Edge"],
+  "permissions": ["browser"],
   "ui": "/browser.html"
 }

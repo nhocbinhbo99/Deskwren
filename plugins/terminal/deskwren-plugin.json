@@ -5,18 +5,13 @@
   "version": "1.0.0",
   "category": "dev",
   "description": "Terminal ngay trong Studio: AI chạy lệnh shell trên máy (hỏi bạn trước mỗi lệnh) và đọc output gần đây.",
-  "tools": [
-    "terminal_run",
-    "terminal_read"
-  ],
+  "tools": ["terminal_run", "terminal_read"],
   "skills": [],
   "run": {
     "lazy": true,
     "idleMinutes": 10
   },
   "needs": [],
-  "permissions": [
-    "process"
-  ],
+  "permissions": ["process"],
   "ui": "/terminal.html"
 }
