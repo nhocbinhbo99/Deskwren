@@ -1131,7 +1131,8 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
         ['q'],
       ),
       async run({ q, n, lang }) {
-        return webSearch(q, n, lang);
+        const r = await webSearch(q, n, lang);
+        return r.isError ? r : { ...r, text: AI.external('web_search', r.text) };
       },
     },
     {
@@ -1158,7 +1159,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
             ? `\n\n…(còn ${p.text.length - from - 10000} ký tự, gọi lại với start=${from + 10000})`
             : '';
         return {
-          text: `Nguồn: ${p.title} — ${p.url}\n\n${chunk}${more}`,
+          text: `Nguồn: ${p.title} — ${p.url}\n\n${AI.external('web_read', chunk)}${more}`,
           sources: [
             {
               title: p.title,
