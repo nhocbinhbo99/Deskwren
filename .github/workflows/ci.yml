@@ -63,3 +63,17 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm run smoke
+
+  windows-test:
+    name: test (windows-latest, Node 22)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          git config --global user.name "Deskwren CI"
+          git config --global user.email "ci@deskwren.invalid"
+      - run: npm ci
+      - run: npm test
