@@ -213,7 +213,7 @@ Lần đầu dùng model trên máy: bấm **Cài Ollama** (Homebrew trên macOS
 
 ## Bảo mật
 
-- Deskwren chỉ nghe ở `127.0.0.1` và chặn yêu cầu từ trang web khác (kiểm tra Origin). Nó có quyền vào máy chủ và khoá của bạn, nên **đừng mở cổng ra Internet**. Cần dùng từ xa thì đi qua đường hầm SSH hoặc Tailscale.
+- Deskwren chỉ nghe ở `127.0.0.1` và chặn yêu cầu từ trang web khác (kiểm tra Host, Origin và `Sec-Fetch-Site` ở `src/reqguard.js`, test `reqguardtest.js`). Nó có quyền vào máy chủ và khoá của bạn, nên **đừng mở cổng ra Internet**. Cần dùng từ xa thì đi qua đường hầm SSH hoặc Tailscale.
 - Cổng MCP mặc định tắt và cần mã Bearer.
 - Xem, đổi cổng MCP và thêm, bật tắt, gỡ máy chủ MCP cần **mã giao diện** (`uiauth.js`, test `uiauthtest.js` + `assistanttest.js`) ở `<workspace>/deskwren-studio/ui-key` (mode 600). `start.command` mở trang kèm `?k=<mã>`; server đặt cookie `deskwren_ui` (HttpOnly, SameSite=Strict) rồi bỏ `k` khỏi địa chỉ. Chương trình khác trên máy, kể cả AI đang nối qua cổng MCP, không tự nâng quyền cổng hay đọc mã khoá cổng được. `node src/server.js` in sẵn địa chỉ có mã.
 - Lệnh thay đổi lớn luôn hỏi trước.

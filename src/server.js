@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const killTree = require('./killtree');
+const ReqGuard = require('./reqguard');
 
 const WIN = process.platform === 'win32';
 const { spawn, spawnSync } = require('child_process');
@@ -793,14 +794,15 @@ const termHandle = require('./terminal')({ WS, json, body, ai: aiHandle });
 const pluginsHandle = require('./plugins')({ WS, ROOT, json, body, ai: aiHandle });
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
-  // Chặn truy cập từ trang web lạ / DNS rebinding: chỉ nhận Host và Origin là local
-  const hostOk = /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host || '');
-  const origin = req.headers.origin;
-  // Tiện ích Deskwren (chrome-extension://) chỉ được gọi các đường /api/browser/ dành riêng và phải có khoá ghép cặp (browser.js kiểm tra).
-  const extOk =
-    !!origin && /^(chrome|moz)-extension:\/\/[a-z0-9-]{10,64}$/i.test(origin) && browserHandle.extPath(u.pathname);
-  const originOk = !origin || /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin) || extOk;
-  if (!hostOk || (req.method !== 'GET' && !originOk) || (origin && /-extension:/.test(origin) && !extOk))
+  // Chặn trang web lạ, DNS rebinding, tiện ích lạ (xem reqguard.js)
+  if (
+    !ReqGuard.allowed({
+      method: req.method,
+      pathname: u.pathname,
+      headers: req.headers,
+      extPath: browserHandle.extPath,
+    })
+  )
     return json(res, 403, { error: 'forbidden' });
   // Mở trang kèm ?k=<mã giao diện> (start.command): đặt cookie rồi chuyển về địa chỉ sạch
   if (req.method === 'GET') {

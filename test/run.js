@@ -5,6 +5,8 @@ const path = require('path');
 
 const FILES = [
   'uiauthtest.js',
+  'reqguardtest.js',
+  'smoketest.js',
   'hinttest.js',
   'syscmdtest.js',
   'learntest.js',
