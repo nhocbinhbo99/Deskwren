@@ -693,7 +693,7 @@
   /** Câu tiếng Việt → lịch (dùng cho lệnh schedule_create và ô nhập nhanh). "8h sáng hằng ngày", "thứ 2 và thứ 6 lúc 9:30", "mỗi 30 phút", "mỗi giờ". */
   function parseWhen(text) {
     const n = norm(text).replace(/\s+/g, ' ');
-    const cron = /\b((?:[\d*\/,-]+\s+){4}[\d*\/,-]+)\b/.exec(String(text || ''));
+    const cron = /\b((?:[\d*/,-]+\s+){4}[\d*/,-]+)\b/.exec(String(text || ''));
     if (cron && parseCron(cron[1])) return cleanWhen({ kind: 'cron', cron: cron[1] });
     let m;
     if ((m = /moi (\d+) phut/.exec(n))) return cleanWhen({ kind: 'every', every: +m[1] });

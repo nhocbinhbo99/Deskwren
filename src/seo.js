@@ -102,7 +102,7 @@ const cut = (s, n = T.evidence) => {
 };
 function attrs(s) {
   const o = {};
-  const re = /([^\s=\/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
+  const re = /([^\s=/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
   let m;
   while ((m = re.exec(s))) o[m[1].toLowerCase()] = decode(m[2] ?? m[3] ?? m[4] ?? '');
   return o;

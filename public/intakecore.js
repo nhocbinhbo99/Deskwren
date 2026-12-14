@@ -60,7 +60,7 @@
   };
   const ROUTE_OPTS = ['auto', 'device', 'deskwren'];
   const DEFAULTS = { on: true, model: '', localEasy: true, autoThread: true, routes: {} };
-  const MODEL_RE = /^[\w.:\/-]{2,80}$/;
+  const MODEL_RE = /^[\w.:/-]{2,80}$/;
   const LIMITS = { text: 4000, summary: 200, steps: 5, step: 120, log: 200, parts: 3, part: 600 };
 
   const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);

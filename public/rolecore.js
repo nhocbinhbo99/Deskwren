@@ -124,7 +124,7 @@
   // Soát chéo: '' = tắt, 'auto' = model khác thợ (Claude Code → Gemini → AI Deskwren → Thư ký trên máy), hoặc chọn hẳn một lõi
   const REVIEW_OPTS = ['', 'auto', 'claude', 'gemini', 'deskwren', 'device'];
   const REVIEW_ORDER = ['claude', 'gemini', 'deskwren', 'device'];
-  const MODEL_RE = /^[\w.:\/-]{2,80}$/;
+  const MODEL_RE = /^[\w.:/-]{2,80}$/;
   /** Lệnh kiểm tra: một dòng, không ký tự điều khiển, tối đa 300 ký tự (người dùng vẫn duyệt khi giao việc). */
   const cleanVerify = (v) => {
     const t = String(v || '').trim();
@@ -149,9 +149,9 @@
         ? x.jcode.provider
         : 'auto';
     const jm =
-      x.jcode && typeof x.jcode.model === 'string' && /^[\w.:\/-]{0,80}$/.test(x.jcode.model) ? x.jcode.model : '';
+      x.jcode && typeof x.jcode.model === 'string' && /^[\w.:/-]{0,80}$/.test(x.jcode.model) ? x.jcode.model : '';
     const cm =
-      x.claude && typeof x.claude.model === 'string' && /^(|[a-z][\w.\[\]-]{1,60})$/.test(x.claude.model)
+      x.claude && typeof x.claude.model === 'string' && /^(|[a-z][\w.[\]-]{1,60})$/.test(x.claude.model)
         ? x.claude.model
         : '';
     const dv = {};

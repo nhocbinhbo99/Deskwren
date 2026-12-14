@@ -84,7 +84,7 @@ module.exports = function deskwrenCode({ WS, json, body }) {
   const expand = (p) =>
     String(p || '')
       .trim()
-      .replace(/^~(?=$|[\/\\])/, os.homedir());
+      .replace(/^~(?=$|[/\\])/, os.homedir());
   const workspaces = () =>
     (rj(F.ws, {}).workspaces || []).filter((w) => w && typeof w.id === 'string' && typeof w.path === 'string');
   const saveWs = (list) => wj(F.ws, { ...rj(F.ws, {}), workspaces: list.slice(0, 50) });
@@ -1151,11 +1151,11 @@ module.exports = function deskwrenCode({ WS, json, body }) {
   }
   function clone(url) {
     const u = String(url || '').trim();
-    if (!/^(https:\/\/[\w.-]+\/[\w.\/-]+?|git@[\w.-]+:[\w.\/-]+?)(\.git)?$/.test(u))
+    if (!/^(https:\/\/[\w.-]+\/[\w./-]+?|git@[\w.-]+:[\w./-]+?)(\.git)?$/.test(u))
       bad('Địa chỉ repo không hợp lệ (https://github.com/owner/repo).');
     const name = u
       .replace(/\.git$/, '')
-      .split(/[\/:]/)
+      .split(/[/:]/)
       .pop()
       .replace(/[^\w.-]/g, '_');
     const old = path.join(F.clones, name);

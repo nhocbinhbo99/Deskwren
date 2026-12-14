@@ -207,7 +207,7 @@ module.exports = function init({ WS, cfg, json, body }) {
       if (route === 'download') {
         const full = needFull(b.full);
         const ref = b.ref ? String(b.ref) : '';
-        if (ref && !/^[\w.\/-]{1,100}$/.test(ref)) bad('Tên nhánh/tag không hợp lệ');
+        if (ref && !/^[\w./-]{1,100}$/.test(ref)) bad('Tên nhánh/tag không hợp lệ');
         const r = await gh('GET', `/repos/${full}/zipball${ref ? '/' + ref : ''}`, null, { raw: true });
         const loc = r.status >= 300 && r.status < 400 ? r.headers.get('location') : null;
         const fin = loc ? await fetch(loc) : r;

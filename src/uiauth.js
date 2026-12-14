@@ -108,7 +108,7 @@ if (require.main === module && process.argv[2] === 'url') {
       JSON.parse(fs.readFileSync(process.env.SHUB_CONFIG || path.join(__dirname, '..', 'config.json'), 'utf8'))
         .workspace || ws;
   } catch {}
-  ws = ws.replace(/^~(?=$|[\/\\])/, os.homedir());
+  ws = ws.replace(/^~(?=$|[/\\])/, os.homedir());
   let k = '';
   try {
     k = fs.readFileSync(keyFile(path.join(ws, 'deskwren-studio')), 'utf8').trim();

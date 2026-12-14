@@ -44,13 +44,13 @@ Cách làm:
     /^(git (status|diff|log|show|branch|remote -v|rev-parse)|ls|pwd|cat|head|tail|wc|grep|rg|find|node -v|node --version|npm -v|npm ls|python3? --version|which|echo)(\s|$)/;
   /** File chứa bí mật: không đọc để gửi cho AI. */
   const SECRET =
-    /(^|[\/\s])(\.env(\.[\w-]+)?|id_rsa|id_ed25519|[\w.-]+\.(pem|key|p12|pfx|keystore)|credentials\.json|\.npmrc|\.netrc)(\s|$)/i;
+    /(^|[/\s])(\.env(\.[\w-]+)?|id_rsa|id_ed25519|[\w.-]+\.(pem|key|p12|pfx|keystore)|credentials\.json|\.npmrc|\.netrc)(\s|$)/i;
   const isSecretPath = (p) =>
     SECRET.test(' ' + String(p || '').replace(/\\/g, '/') + ' ') &&
     !/\.env\.(example|sample|template)\s*$/i.test(String(p || ''));
   function isSafeCommand(cmd) {
     const c = String(cmd || '').trim();
-    if (!c || c.length > 300 || /[;&|<>`$\\\n]|\.\.|(^|\s)[~\/]/.test(c)) return false; // không nối lệnh, không ra ngoài thư mục dự án
+    if (!c || c.length > 300 || /[;&|<>`$\\\n]|\.\.|(^|\s)[~/]/.test(c)) return false; // không nối lệnh, không ra ngoài thư mục dự án
     if (/\s-(exec|execdir|delete|ok|fprint\w*|fls)\b|--(output|pre|ext-diff)\b|\s-f\b/.test(c)) return false; // không ghi file, không chạy lệnh phụ, không tail -f
     if (SECRET.test(c)) return false;
     return SAFE.test(c);
