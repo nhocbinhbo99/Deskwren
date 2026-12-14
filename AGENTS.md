@@ -9,8 +9,8 @@ Hướng dẫn chung cho mọi AI code trên repo này (Claude Code, OpenCode, C
 - Thay đổi lớn nên mở issue trước.
 
 ## Cấu trúc
-- `server.js`: HTTP server, danh sách app (`DEFAULT_APPS`), nạp các module `require('./x')({ WS, cfg, json, body, ai })`.
-- Module máy chủ ở gốc repo, mỗi tính năng một tệp: `socinai.js` (sổ lệnh `TOOLS`, model, cổng MCP), `socincode.js` (Socin Code), `socinroles.js` (vai Điều phối/Thợ/Thư ký), `socinworktree.js`, `socinflow.js` (Flow, Agent), `socinproject.js`, `socinthreads.js`, `socinci.js`, `socinterminal.js`, `station.js`, `vps.js`…
+- `src/server.js`: HTTP server, danh sách app (`DEFAULT_APPS`), nạp các module `require('./x')({ WS, cfg, json, body, ai })`.
+- Module máy chủ ở `src/`, mỗi tính năng một tệp: `socinai.js` (sổ lệnh `TOOLS`, model, cổng MCP), `socincode.js` (Socin Code), `socinroles.js` (vai Điều phối/Thợ/Thư ký), `socinworktree.js`, `socinflow.js` (Flow, Agent), `socinproject.js`, `socinthreads.js`, `socinci.js`, `socinterminal.js`, `station.js`, `vps.js`…
 - `public/*core.js`: hàm thuần dùng chung cho trình duyệt và máy chủ (`aicore.js`, `codecore.js`, `rolecore.js`, `tiercore.js`…). Logic mới nên đặt ở đây để test được.
 - `public/studionav.js`: thanh trái dùng chung. Trang mới phải khai báo ở mảng `MAIN` hoặc `TOOLS` trong tệp này và nạp `<script src="/studionav.js">`.
 - `plugins/<id>/socin-plugin.json`: plugin đi kèm (tên lệnh, quyền, trang UI).
@@ -22,7 +22,8 @@ Hướng dẫn chung cho mọi AI code trên repo này (Claude Code, OpenCode, C
 - Socin Code có mức riêng trong `public/codecore.js`: `read`, `query`, `edit`, `run`.
 
 ## Test
-- `npm test` chạy bộ test chính; khi đang sửa, chạy riêng tệp test của module: `node codetest.js`, `node socinaitest.js`, `node termtest.js`… Một số test không có trong `npm test` (`rolestest.js`, `tiertest.js`, `citest.js`, `stationtest.js`…): sửa module nào thì chạy cả test của module đó.
+- Test nằm ở `test/`, chạy bằng trình chạy `node:test` có sẵn của Node (`node --test`); mỗi tệp test là một tiến trình riêng, thoát mã khác 0 khi có lỗi.
+- `npm test` chạy bộ test chính; khi đang sửa, chạy riêng tệp test của module: `node test/codetest.js`, `node test/socinaitest.js`, `node test/termtest.js`… Một số test không có trong `npm test` (`rolestest.js`, `tiertest.js`, `citest.js`, `stationtest.js`…): sửa module nào thì chạy cả test của module đó.
 - Test không cần mạng (Socin, MCP, Ollama, GitHub đều giả lập), tự lấy cổng trống qua `testport.js`. Dùng thư mục tạm (`fs.mkdtempSync`) như các test sẵn có.
 - Không tắt, bỏ qua hay nới test để cho qua.
 

@@ -19,10 +19,10 @@ Deskwren là trung tâm điều khiển của hệ sinh thái Socin, chạy trê
 - **Không cần cài thư viện.** Chỉ dùng thư viện có sẵn của Node.
 
 ## Trò chuyện kiểu Claude
-- **Trả lời chạy chữ dần:** chữ hiện ngay khi model viết, cả AI Socin lẫn model trên máy, ở Trò chuyện và Socin Code. Bấm nút vuông hoặc Esc để dừng: huỷ luôn yêu cầu tới model, giữ phần chữ đã có. AI Socin cần máy chủ Socin 0.179.0 trở lên (bản cũ tự quay về trả một lần). Test: `node streamtest.js`.
+- **Trả lời chạy chữ dần:** chữ hiện ngay khi model viết, cả AI Socin lẫn model trên máy, ở Trò chuyện và Socin Code. Bấm nút vuông hoặc Esc để dừng: huỷ luôn yêu cầu tới model, giữ phần chữ đã có. AI Socin cần máy chủ Socin 0.179.0 trở lên (bản cũ tự quay về trả một lần). Test: `node test/streamtest.js`.
 - **Sửa, hỏi lại, phiên bản:** sửa câu đã gửi hoặc bấm Hỏi lại; câu trả lời cũ giữ thành phiên bản, chuyển bằng ‹ 1/2 › dưới câu hỏi.
 - **Rẽ nhánh:** mở cuộc trò chuyện mới chứa phần hội thoại tới một câu trả lời.
-- **Nén hội thoại dài:** thư ký (model trên máy) tóm tắt phần cũ khi vượt ngưỡng token; model chỉ đọc tóm tắt + phần gần đây, màn hình vẫn giữ đủ. Ngữ cảnh → Nén ngay / Bỏ nén. Mã: `public/convcore.js`. Test: `node convtest.js`.
+- **Nén hội thoại dài:** thư ký (model trên máy) tóm tắt phần cũ khi vượt ngưỡng token; model chỉ đọc tóm tắt + phần gần đây, màn hình vẫn giữ đủ. Ngữ cảnh → Nén ngay / Bỏ nén. Mã: `public/convcore.js`. Test: `node test/convtest.js`.
 - **Duyệt quyền theo từng lệnh:** thẻ hỏi quyền có Cho phép / Cho phép trong cuộc này / Luôn cho phép lệnh này / Từ chối / Chặn lệnh này; bảng Lệnh có ô chọn Hỏi mỗi lần, Luôn cho phép (lưu ở máy), Chặn cho từng lệnh. Chặn được kiểm ở máy chủ (áp cả cổng MCP, Flow, Agent). Lệnh tốn phí luôn hỏi.
 - **Xem trực tiếp HTML, SVG, sơ đồ Mermaid, thành phần React:** khối mã trong câu trả lời có nút Xem trước / Lưu thành artifact / Sao chép. Bản xem chạy trong iframe cách ly (`sandbox="allow-scripts"`), không đọc được dữ liệu của Studio. Mermaid và React tải từ CDN (cần mạng).
 - **Trí nhớ về bạn:** điều lâu dài về bạn, chung cho mọi cuộc trò chuyện, chia nhóm Về bạn / Sở thích & cách làm / Đang làm / Điều cần nhớ. Thư ký tự rút sau vài câu hỏi, trợ lý ghi khi được nhờ "nhớ giúp", bạn xem / sửa / ghim / quên ở Ngữ cảnh. Không lưu mật khẩu, khoá, OTP, số thẻ.
@@ -34,9 +34,9 @@ Deskwren là trung tâm điều khiển của hệ sinh thái Socin, chạy trê
 - **Luồng:** việc lớn chạy song song ở server, trạng thái đang làm / chờ bạn / xong / lỗi, kết quả báo về khung chính, tin nhắn mới tự nhận diện thuộc luồng nào.
 - **Định kỳ:** hằng ngày, hằng tuần, mỗi giờ, mỗi N phút, cron cho một yêu cầu, flow hoặc agent; mỗi lần chạy là một luồng.
 - **Agent trong chat:** `create_agent` tạo bằng lời (quyền không vượt quyền khung chat), `@tên agent` để gọi, trợ lý tự gọi `ask_agent`; lệnh lớn của agent hiện thẻ Cho phép ngay trong chat.
-- **Nhập từ AI khác:** Dự án → 📥 Nhập từ AI khác, đọc file xuất của Claude, ChatGPT, Gemini (Takeout) hoặc dán tay; xem trước, chọn mục, ẩn khoá/mật khẩu, rồi thành dự án Socin (hướng dẫn, tệp, trí nhớ, luồng). Mã: `importcore.js`, `socinimport.js`. Test: `node importtest.js`.
+- **Nhập từ AI khác:** Dự án → 📥 Nhập từ AI khác, đọc file xuất của Claude, ChatGPT, Gemini (Takeout) hoặc dán tay; xem trước, chọn mục, ẩn khoá/mật khẩu, rồi thành dự án Socin (hướng dẫn, tệp, trí nhớ, luồng). Mã: `importcore.js`, `socinimport.js`. Test: `node test/importtest.js`.
 - **Skill & MCP:** màn thư viện skill và lệnh MCP theo từng sản phẩm Socin, bật tắt từng mục; lệnh tắt không đưa cho trợ lý.
-- Chi tiết thiết kế: [docs/socin-studio/ngu-canh-du-an.md](docs/socin-studio/ngu-canh-du-an.md). Mã: `socinproject.js`, `socinthreads.js`, `docextract.js`, `public/projcore.js`, `public/projui.js`. Test: `node projtest.js`.
+- Chi tiết thiết kế: [docs/socin-studio/ngu-canh-du-an.md](docs/socin-studio/ngu-canh-du-an.md). Mã: `socinproject.js`, `socinthreads.js`, `docextract.js`, `public/projcore.js`, `public/projui.js`. Test: `node test/projtest.js`.
 
 ## Socin Code (lập trình kiểu Claude Code)
 
@@ -48,7 +48,7 @@ Mở ở thanh trái Deskwren → **Socin Code** (`/code.html`). Chọn một th
 - An toàn: không ra ngoài thư mục dự án (kể cả qua symlink), không ghi vào `.git`, không đọc `.env`/khoá gửi cho AI, API chỉ nhận JSON từ trang local.
 - Ghi nhớ dự án: tự đọc `SOCIN.md` (hoặc `AGENTS.md`, `CLAUDE.md`); `/init` để agent tạo. Lệnh nhanh: `/explain`, `/review`, `/test`, `/commit`, `/clear`, `/diff`; `@file` chèn file; `!lệnh` chạy lệnh không cần model.
 - Model: dùng chung nút Model của Studio (AI Socin hoặc Ollama trên máy, lời nhắc riêng cho lập trình). Dữ liệu ở `<workspace>/socin-studio/code*.json`, bản lưu hoàn tác ở `code-snaps/`.
-- Test: `node codetest.js`.
+- Test: `node test/codetest.js`.
 
 ### Điều phối 3 tầng (Điều phối → Thợ → Kiểm định)
 - **Tầng 1 Điều phối**: agent Socin Code (Claude) lập kế hoạch, chia gói không chồng file, giao bằng `delegate_task`. Ở chế độ Kế hoạch vẫn đọc được mã và CSDL.
@@ -57,34 +57,34 @@ Mở ở thanh trái Deskwren → **Socin Code** (`/code.html`). Chọn một th
 - **Kiểm định trước khi gộp**: `list_workers` (id → diff), chạy test, rồi `apply_worker` (`apply` áp diff vào thư mục dự án, chưa commit; chồng với thay đổi đang có thì không đụng gì và báo; `discard` xoá worktree + nhánh). Gộp luôn hỏi người dùng, kể cả chế độ Tự sửa file. Bảng **Thợ** có nút Xem diff / Gộp / Bỏ.
 - **CSDL chỉ đọc**: `db_query` chạy một câu SELECT/WITH/EXPLAIN/SHOW/PRAGMA đọc trên SQLite (`sqlite3 -readonly`, không có thì `node:sqlite` chỉ đọc) hoặc Postgres (`psql`, `BEGIN READ ONLY` + `default_transaction_read_only=on`, mật khẩu qua biến môi trường). Câu ghi, nhiều câu, CTE xoá, `SELECT INTO`, hàm đọc file bị chặn trước khi chạy; tối đa 200 dòng; luôn hỏi người dùng. Gắn CSDL ở bảng **Thợ** → *CSDL chỉ đọc* (lưu `socin-studio/code-db.json` mode 600). Nên dùng tài khoản DB chỉ có quyền đọc.
 - **Kiểm định PR tự động**: Socin CI soát diff mỗi PR và báo dấu kiểm riêng **Socin Kiểm định**, xem [docs/socin-studio/socin-ci.md](docs/socin-studio/socin-ci.md#kiểm-định-pr-tầng-3).
-- Mã: `public/tiercore.js` (phạm vi, SQL chỉ đọc, soát diff, hàm thuần), `socinworktree.js`, `delegate` trong `socinroles.js`, `db_query`/`list_workers`/`apply_worker` trong `socincode.js`, `review` trong `socinci.js`. Test: `node tiertest.js`, `node citest.js`.
+- Mã: `public/tiercore.js` (phạm vi, SQL chỉ đọc, soát diff, hàm thuần), `socinworktree.js`, `delegate` trong `socinroles.js`, `db_query`/`list_workers`/`apply_worker` trong `socincode.js`, `review` trong `socinci.js`. Test: `node test/tiertest.js`, `node test/citest.js`.
 
 ### Vai trò model: Claude điều phối, model trên máy làm thư ký, lõi khác làm thợ phụ
 - **Điều phối** (mặc định AI Socin, tức Claude do admin cài; dự phòng Gemini rồi model trên máy): hiểu yêu cầu, sửa mã nhiều bước, quyết định giao việc.
 - **Thư ký** (Ollama trên máy, miễn phí): tóm tắt phần lịch sử cũ trước khi gửi cho Điều phối (đỡ token, màn hình vẫn giữ đủ lịch sử), ghi **nhật ký dự án** (xong / dở / rủi ro) ở `<workspace>/socin-studio/journal/` để đọc được cả khi mất mạng.
 - **Thợ phụ**: Gemini (khoá Google AI Studio riêng, có gói miễn phí), [jcode](https://github.com/1jehuang/jcode) (MIT), [Codex](https://github.com/openai/codex) (Apache-2.0, cần đăng nhập ChatGPT hoặc khoá API của chính người dùng), model trên máy. Điều phối gọi lệnh `delegate_task` để giao việc trọn gói; luôn hỏi người dùng trước. jcode/Codex tự sửa file trong thư mục dự án (`jcode run --json`, `codex exec -o`), xong báo file đổi theo git; Gemini/model trên máy chỉ trả mã đề xuất.
 - **Mất mạng:** kiểm tra mạng 15 giây một lần và ngay khi AI Socin rớt; mọi vai chuyển sang model trên máy, jcode tự dùng Ollama, Codex chỉ chạy nếu bật `--oss`. Có mạng lại thì quay về như cũ.
-- Cài đặt ở nút **Model** trong Socin Code → **Vai trò model** (chọn lõi cho từng vai, khoá Gemini, sổ token 7 ngày). Dữ liệu: `roles.json`, `roles-keys.json` (mode 600), `roles-usage.json`. Mã: `public/rolecore.js` (hàm thuần), `socinroles.js` (`/api/roles/*`). Test: `node rolestest.js`.
-- **Dự phòng khi lõi lỗi:** lõi vừa lỗi được cho **tạm nghỉ** để lượt sau dùng ngay lõi kế (mất kết nối/quá tải 1 phút tăng dần tới 15 phút, hết hạn mức 10 phút, khoá sai/chưa đăng nhập 30 phút; lỗi do yêu cầu không tính). Có mạng lại thì lõi đám mây nghỉ vì mất kết nối được thử lại ngay. Khung **Vai trò model** hiện lõi đang nghỉ, 5 lần chuyển gần nhất (`roles-switches.json`, giữ 50) và nút **Thử lại ngay**. Khung chat chuyển sang model trên máy cả khi AI Socin hết hạn mức (429) hoặc quá tải (5xx); AI Socin đã tự chuyển nhà cung cấp phía máy chủ (social ≥ 0.189.0) thì nhãn lõi hiện model dự phòng. Mã: `failClass`, `noteFail`, `byHealth` trong `public/rolecore.js`, `socinroles.js`. Test: `node rolestest.js`.
+- Cài đặt ở nút **Model** trong Socin Code → **Vai trò model** (chọn lõi cho từng vai, khoá Gemini, sổ token 7 ngày). Dữ liệu: `roles.json`, `roles-keys.json` (mode 600), `roles-usage.json`. Mã: `public/rolecore.js` (hàm thuần), `socinroles.js` (`/api/roles/*`). Test: `node test/rolestest.js`.
+- **Dự phòng khi lõi lỗi:** lõi vừa lỗi được cho **tạm nghỉ** để lượt sau dùng ngay lõi kế (mất kết nối/quá tải 1 phút tăng dần tới 15 phút, hết hạn mức 10 phút, khoá sai/chưa đăng nhập 30 phút; lỗi do yêu cầu không tính). Có mạng lại thì lõi đám mây nghỉ vì mất kết nối được thử lại ngay. Khung **Vai trò model** hiện lõi đang nghỉ, 5 lần chuyển gần nhất (`roles-switches.json`, giữ 50) và nút **Thử lại ngay**. Khung chat chuyển sang model trên máy cả khi AI Socin hết hạn mức (429) hoặc quá tải (5xx); AI Socin đã tự chuyển nhà cung cấp phía máy chủ (social ≥ 0.189.0) thì nhãn lõi hiện model dự phòng. Mã: `failClass`, `noteFail`, `byHealth` trong `public/rolecore.js`, `socinroles.js`. Test: `node test/rolestest.js`.
 
 ### Flow và Agent (Deskwren)
 - Menu **Flow**: thiết kế luồng công việc kéo thả, khối tròn nối đường chấm. Bước: Bắt đầu (chạy tay hoặc hằng ngày lúc HH:MM), Hỏi AI, Agent, Lệnh / app (mọi lệnh Deskwren, Socin, MCP), Điều kiện (chứa chữ hoặc hỏi AI Có/Không), Chờ duyệt, Kết quả. Bấm ＋ cạnh một bước để thêm và nối bước tiếp. Biến `{{input}}` và `{{Tên bước}}`. Có 3 mẫu và nút "AI thiết kế" từ mô tả.
 - Menu **Agent**: tên, vai trò, hướng dẫn, model (Tự động / AI Socin / Trên máy), mức quyền, lệnh được phép, dự án làm ngữ cảnh, flow được chạy. "AI tạo agent" từ mô tả nhu cầu. Kéo agent và kết nối (Deskwren, Socin, máy chủ MCP) từ cột trái lên flow; thả kết nối lên bước Agent để cho agent dùng.
 - An toàn: lệnh thay đổi lớn (`files`, `paid`) trong flow hay agent luôn dừng chờ bấm Cho phép; bước Chờ duyệt dừng chờ Duyệt / Từ chối. Quyền của flow/agent không vượt mức đã đặt.
 - Trợ lý chat (và AI khác qua cổng MCP) có thêm lệnh `list_flows`, `run_flow`, `list_agents`, `ask_agent`.
-- Dữ liệu ở `<workspace>/socin-studio/flows/`, `agents.json`, `runs.json`. Mã: `socinflow.js`, `public/flowcore.js`, `public/flowui.*`. Test: `node flowtest.js`.
+- Dữ liệu ở `<workspace>/socin-studio/flows/`, `agents.json`, `runs.json`. Mã: `socinflow.js`, `public/flowcore.js`, `public/flowui.*`. Test: `node test/flowtest.js`.
 
 ### Tìm và học từ bên ngoài (Deskwren)
 - **Tìm web tự động:** AI tự gọi `web_search` khi câu hỏi cần thông tin mới (tin tức, giá, tỷ giá, phiên bản, sự kiện gần đây), không cần bật từng lần; ngữ cảnh có dòng ngày giờ để model biết lúc nào kiến thức đã cũ. Nguồn **Tự động** (mặc định): máy chủ Socin trước nếu đã đăng nhập và admin bật Socin → Cài đặt → 🔎 Tìm web (Brave, Tavily, SearXNG; cần Socin 0.174.0), không được thì tìm ngay trên máy (`websearch.js`, mặc định DuckDuckGo bản HTML không cần khoá; hoặc khoá Brave/Tavily riêng, SearXNG tự host). Đổi ở nút **Model → Tìm web** (Tự động / Chỉ qua Socin / Chỉ trên máy, nút Thử tìm); cấu hình `websearch.json` mode 600, không dùng `.env`. Model nhỏ trên máy luôn có `web_search` và `web_read` trong 40 lệnh. Lệnh `web_read` tải trang công khai về máy này và đọc thành chữ (link GitHub tự đổi sang bản chữ thô, chặn địa chỉ nội bộ, trang dài đọc tiếp bằng `start`). Câu trả lời ghi nguồn `[1](địa chỉ)`, dưới câu trả lời có dòng chip **🌐 Nguồn**. Dùng được trong chat, chat máy trạm, Agent và Flow (cùng sổ lệnh).
 - **Học thêm có duyệt:** nút **📚 Đề xuất lưu** dưới câu trả lời nhờ AI soạn đề xuất tri thức kèm `sources` (trang đã đọc). Lệnh `knowledge_propose` luôn hiện thẻ xin phép; đề xuất vào hàng chờ, admin Socin duyệt thì mở PR lên GitHub. AI không tự lưu.
 - **Nhập agent/skill từ link:** menu Agent → ô **Nhập từ link** (SKILL.md hoặc thư mục skill trên GitHub, gist, trang mẫu prompt). Socin đọc frontmatter (`name`, `description`, `allowed-tools`), chỉ giữ lệnh Socin có thật (WebSearch → `web_search`, Read → `files_list`…), báo lệnh bị bỏ, nhờ AI chọn thêm lệnh khi skill không ghi, cảnh báo nội dung lạ (bảo bỏ qua hướng dẫn, đòi khoá, chạy script tải về; khi đó ép quyền Chỉ xem). Ra bản nháp, bấm **Lưu agent** mới lưu; nút **📚 Gửi vào thư viện skill** gửi vào kho tri thức chờ duyệt. Trong chat có lệnh `import_agent_from_link` (chỉ trả bản nháp, đồng ý thì `create_agent`).
-- Mã: `socinlearn.js`, `websearch.js`, lệnh trong `socinai.js` và `socinflow.js`. Test: `node learntest.js`, `node websearchtest.js`. Ảnh: `docs/socin-studio/hoc-ben-ngoai/`.
+- Mã: `socinlearn.js`, `websearch.js`, lệnh trong `socinai.js` và `socinflow.js`. Test: `node test/learntest.js`, `node test/websearchtest.js`. Ảnh: `docs/socin-studio/hoc-ben-ngoai/`.
 
 ### Kiểm tra SEO không cần khoá API (Deskwren)
 - Ba lệnh chỉ đọc, chạy trên máy, không cần tài khoản Socin hay khoá Google: `seo_page_check` (kiểm tra một trang: tiêu đề, mô tả, H1, canonical, noindex, HTTPS, ảnh thiếu alt, liên kết, địa chỉ, Open Graph, JSON-LD), `seo_schema` (dựng JSON-LD LocalBusiness/Organization/Product/Article/FAQPage/BreadcrumbList/WebSite, báo trường thiếu), `seo_sitemap` (robots.txt, sitemap index, .gz, bot AI bị chặn, URL lạc tên miền).
 - Mã đo và trả số liệu, model chỉ giải thích, nên model trên máy (Qwen 4B) dùng được. Không có model thì gõ "kiểm tra SEO <link>" hoặc "xem sitemap <tên miền>" vẫn chạy.
 - Ngưỡng và danh sách kiểm tra chuyển ý từ [claude-seo](https://github.com/AgriciDaniel/claude-seo) (MIT, ghi chú bản quyền ở đầu `socinseo.js`), viết lại bằng JavaScript không thư viện ngoài. Không chạy JavaScript của trang; chặn địa chỉ nội bộ.
-- Mã: `socinseo.js`, lệnh trong `socinai.js`. Test: `node seotest.js`.
+- Mã: `socinseo.js`, lệnh trong `socinai.js`. Test: `node test/seotest.js`.
 
 ## Trình duyệt (tiện ích Socin cho Chrome/Edge)
 
@@ -93,7 +93,7 @@ Mở thanh trái → **Trình duyệt** (`/browser.html`). Tiện ích `extensio
 - **Cài:** `chrome://extensions` → Chế độ nhà phát triển → Tải tiện ích đã giải nén → chọn `extension/socin-browser`. Ghép với Studio bằng mã 6 ký tự (Trình duyệt → Tạo mã ghép), hoặc đăng nhập Socin trực tiếp trong tiện ích.
 - **Studio gọi trình duyệt:** trợ lý chat, Agent, Flow và AI khác qua cổng MCP có lệnh `browser_task` (việc nhiều bước, trả chữ + CSV), `browser_read`, `browser_extract`, `browser_open`, `browser_tabs`, `browser_click`, `browser_type`, `browser_fill`, `browser_status`. Tiện ích giữ một yêu cầu chờ việc (long-poll) tới Studio, không mở cổng.
 - **An toàn:** xin phép từng trang; gửi form, đăng, mua, thanh toán, xoá, chuyển tiền luôn hỏi trước (kể cả việc Agent/Flow giao); Facebook, Messenger, Instagram, Threads, LinkedIn, Zalo chỉ đọc và soạn sẵn ("Chép + mở nhóm" để tự đăng); không đọc/điền mật khẩu, OTP, số thẻ; chữ trong trang là dữ liệu, không phải lệnh; viền + nút Dừng trên trang. Studio chỉ nhận Origin `chrome-extension://` ở các đường `/api/browser/` dành riêng và bắt buộc khoá `sbx_…` (lưu bản băm, mode 600).
-- Mã: `socinbrowser.js`, `public/browser.html`, `public/browserui.js`, `extension/socin-browser/` (chi tiết trong README của tiện ích). Tự đăng ký tài khoản: hồ sơ tự điền, CAPTCHA để người dùng tự bấm, mail xác minh qua IMAP (`socinmail.js`). Test: `node browsertest.js`, `node signuptest.js`, `node extension/socin-browser/test/e2e.js` (Chromium thật).
+- Mã: `socinbrowser.js`, `public/browser.html`, `public/browserui.js`, `extension/socin-browser/` (chi tiết trong README của tiện ích). Tự đăng ký tài khoản: hồ sơ tự điền, CAPTCHA để người dùng tự bấm, mail xác minh qua IMAP (`socinmail.js`). Test: `node test/browsertest.js`, `node test/signuptest.js`, `node extension/socin-browser/test/e2e.js` (Chromium thật).
 
 ## S Terminal (terminal ngay trong Studio)
 
@@ -103,7 +103,7 @@ Thanh trái → **Công cụ → S Terminal** (`/terminal.html`): terminal chạ
 - **Lệnh nhanh** bên phải sửa được (mỗi dòng `Nhóm | Tên | lệnh`), lưu ở `<workspace>/socin-studio/terminal.json`.
 - AI: `terminal_run` chạy lệnh ở phiên "Deskwren AI", **luôn hỏi trước từng lệnh** (không có "Luôn cho phép"), không chạy sudo, có giới hạn thời gian; `terminal_read` đọc output gần đây. Hai lệnh này không mở qua cổng MCP. Plugin `plugins/terminal`.
 - Mỗi lệnh chạy riêng bằng shell của máy (zsh/bash, đăng nhập), không cần gói native; không hợp với chương trình toàn màn hình (vim, top) hay lệnh hỏi mật khẩu.
-- Mã: `socinterminal.js`, `public/terminal.html`, `public/terminalui.js`. Test: `node termtest.js`.
+- Mã: `socinterminal.js`, `public/terminal.html`, `public/terminalui.js`. Test: `node test/termtest.js`.
 
 ## Điều khiển ứng dụng máy tính (agent-desktop)
 
@@ -112,7 +112,7 @@ Tuỳ chọn, mặc định **tắt**. Bật ở **Plugin & kết nối → Đi�
 - **Cài:** nút "Cài agent-desktop" chạy `npm install agent-desktop@1` vào `<workspace>/socin-studio/agent-desktop` (không cần quyền admin), hoặc tự cài `npm i -g agent-desktop` / `brew install agent-desktop`. macOS: cấp quyền Trợ năng (Accessibility) cho Deskwren (nút "Cấp quyền").
 - **Lệnh:** đọc `desktop_status`, `desktop_apps`, `desktop_windows`, `desktop_snapshot` (chạy ngay); thao tác `desktop_click`, `desktop_type`, `desktop_press`, `desktop_scroll`, `desktop_launch` hỏi người dùng **mỗi lần**, không có "Luôn cho phép". Dùng được trong chat, luồng, Agent, Flow, Máy trạm; tắt thì model không thấy lệnh.
 - **An toàn:** không điều khiển Facebook/Messenger (cả cửa sổ có tên Facebook), trình duyệt và Zalo (việc web dùng tiện ích trình duyệt Socin), trình quản lý mật khẩu, Keychain; không gõ vào ô mật khẩu/OTP/số thẻ; chữ gõ đi qua stdin; ref chỉ nhận từ lần chụp của Studio; không gửi phím tắt nguy hiểm (`--force`). Cổng MCP của S Hub cho AI bên ngoài không liệt kê và không chạy lệnh `desktop_*`.
-- Mã: `socindesktop.js` (`/api/desktop/*`), khung trong `public/chat.js`. Cấu hình `desktop.json` (mode 600). Test: `node desktoptest.js` (`AGENT_DESKTOP_BIN=… node desktoptest.js` để thử thêm bản thật).
+- Mã: `socindesktop.js` (`/api/desktop/*`), khung trong `public/chat.js`. Cấu hình `desktop.json` (mode 600). Test: `node test/desktoptest.js` (`AGENT_DESKTOP_BIN=… node test/desktoptest.js` để thử thêm bản thật).
 
 ## Máy trạm (chat với Studio này từ máy khác)
 
@@ -122,7 +122,7 @@ Mở thanh trái → **Máy trạm** (`/station.html`). Máy này thành máy tr
 - **Chạy ở máy trạm:** vòng lặp model ↔ lệnh (AI Socin hoặc Ollama ở máy này), lệnh S Hub/Socin/MCP, Flow, Agent, Socin Code (chọn thư mục dự án đã thêm trong Socin Code). File và kết quả đầy đủ ở lại máy này; Socin chỉ nhận chữ trả lời và tóm tắt lệnh.
 - **Ghép cặp một lần:** đã đăng nhập Socin thì bấm **Bật máy trạm**; chưa thì tạo mã ở Socin → Máy trạm và nhập vào đây. Khoá máy trạm (`sts_…`) lưu ở `<workspace>/socin-studio/station.json` (mode 600), tách khỏi khoá S Creator. **Gỡ ghép cặp** thu hồi khoá trên Socin.
 - **An toàn:** đặt quyền tối đa cho máy khác (Chỉ xem / Xem và thao tác / Đầy đủ), bật/tắt Socin Code cho máy khác. Lệnh `files`/`paid`, sửa file, chạy lệnh, commit luôn gửi thẻ **Cho phép** về máy đang chat (15 phút không trả lời thì từ chối). Trang Máy trạm có nhật ký việc được giao và nút Dừng.
-- Mã: `station.js`, `public/station.html`, `public/stationui.js`. Cần máy chủ Socin bản 0.168.0 trở lên. Test: `node stationtest.js`.
+- Mã: `station.js`, `public/station.html`, `public/stationui.js`. Cần máy chủ Socin bản 0.168.0 trở lên. Test: `node test/stationtest.js`.
 - **Nguồn AI cho cổng API AI của Socin** (tắt sẵn): tích **Cho Socin dùng model trên máy này làm nguồn AI**, chọn model cho dùng và số yêu cầu cùng lúc (1–4). Dự án khác gọi `/api/integration/ai/v1` của máy chủ Socin (chuẩn OpenAI, khoá Socin cấp); Socin chuyển yêu cầu chat/nhúng xuống qua kết nối máy trạm, máy này gọi Ollama `/v1/chat/completions` hoặc `/v1/embeddings` rồi gửi kết quả lên. Không kèm lệnh, file hay dự án nào của máy. Quá số lượt cùng lúc thì báo bận để Socin chuyển dự phòng. Cần máy chủ Socin 0.192.0 trở lên.
 
 ## Cài đặt và chạy
@@ -173,7 +173,7 @@ Lần đầu dùng model trên máy: bấm **Cài Ollama** (Homebrew trên macOS
 **AI khác gọi Deskwren.** Cổng MCP (mặc định tắt) cho Claude Desktop, Cursor, Claude Code, Windsurf, VS Code dùng các công cụ Socin:
 
 - HTTP: `http://127.0.0.1:<cổng>/mcp` với `Authorization: Bearer <mã>` (mã tạo trong trang Plugin & kết nối).
-- stdio: `node mcp-stdio.js`, hoặc bấm **Thêm vào Claude Desktop** (file cấu hình không chứa mã khoá).
+- stdio: `node src/mcp-stdio.js`, hoặc bấm **Thêm vào Claude Desktop** (file cấu hình không chứa mã khoá).
 - Ba mức quyền: chỉ xem, xem và thao tác, đầy đủ.
 
 ## Công cụ đi kèm
@@ -215,7 +215,7 @@ Lần đầu dùng model trên máy: bấm **Cài Ollama** (Homebrew trên macOS
 
 - Deskwren chỉ nghe ở `127.0.0.1` và chặn yêu cầu từ trang web khác (kiểm tra Origin). Nó có quyền vào máy chủ và khoá của bạn, nên **đừng mở cổng ra Internet**. Cần dùng từ xa thì đi qua đường hầm SSH hoặc Tailscale.
 - Cổng MCP mặc định tắt và cần mã Bearer.
-- Xem, đổi cổng MCP và thêm, bật tắt, gỡ máy chủ MCP cần **mã giao diện** (`uiauth.js`, test `uiauthtest.js` + `socinaitest.js`) ở `<workspace>/socin-studio/ui-key` (mode 600). `start.command` mở trang kèm `?k=<mã>`; server đặt cookie `socin_ui` (HttpOnly, SameSite=Strict) rồi bỏ `k` khỏi địa chỉ. Chương trình khác trên máy, kể cả AI đang nối qua cổng MCP, không tự nâng quyền cổng hay đọc mã khoá cổng được. `node server.js` in sẵn địa chỉ có mã.
+- Xem, đổi cổng MCP và thêm, bật tắt, gỡ máy chủ MCP cần **mã giao diện** (`uiauth.js`, test `uiauthtest.js` + `socinaitest.js`) ở `<workspace>/socin-studio/ui-key` (mode 600). `start.command` mở trang kèm `?k=<mã>`; server đặt cookie `socin_ui` (HttpOnly, SameSite=Strict) rồi bỏ `k` khỏi địa chỉ. Chương trình khác trên máy, kể cả AI đang nối qua cổng MCP, không tự nâng quyền cổng hay đọc mã khoá cổng được. `node src/server.js` in sẵn địa chỉ có mã.
 - Lệnh thay đổi lớn luôn hỏi trước.
 - **Chú thích lệnh MCP** (`public/aicore.js` `toolHints`, test `hinttest.js`): mỗi lệnh khai đủ `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint` theo hành vi thật (ví dụ `vps_deploy`, `desktop_click` có thể phá huỷ); cổng MCP trả đúng 4 chú thích, model không nhận trường này. Thêm lệnh mới thì khai chú thích và thêm một dòng vào bảng trong `hinttest.js`.
 - **Không ghép đầu vào vào lệnh shell** (`syscmd.js`, test `syscmdtest.js`, `selftest.js`): S Test Hub gọi `git` với URL và nhánh là tham số riêng (trước đây URL có dấu nháy chạy được lệnh chèn); tìm chương trình trong PATH, `gh auth token`, quét cổng `lsof` gọi thẳng chương trình. Shell chỉ còn ở lệnh cố định của Test Hub (npm/pip/go) và lệnh mở app người dùng tự đặt trong `config.json`.
