@@ -20,9 +20,6 @@
     "idleMinutes": 10
   },
   "needs": [],
-  "permissions": [
-    "network",
-    "process"
-  ],
+  "permissions": ["network", "process"],
   "ui": "/creator.html"
 }
