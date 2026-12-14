@@ -171,7 +171,9 @@ module.exports = function deskwrenCode({ WS, json, body }) {
     }
     if (!inside(real)) bad(`Đường dẫn "${rel}" trỏ ra ngoài thư mục dự án (symlink).`);
     const relp = path.relative(root, p).split(path.sep).join('/');
-    if (write && (relp === '.git' || relp.startsWith('.git/'))) bad('Không ghi trực tiếp vào thư mục .git.');
+    // So không phân biệt hoa thường: macOS, Windows coi .GIT là .git. Chặn cả .git của submodule ở thư mục con.
+    if (write && relp.split('/').some((seg) => seg.toLowerCase() === '.git'))
+      bad('Không ghi trực tiếp vào thư mục .git.');
     return { abs: p, rel: relp || '.' };
   }
   const isBinary = (buf) => buf.subarray(0, 8000).includes(0);
