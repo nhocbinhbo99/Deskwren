@@ -23,6 +23,7 @@ module.exports = [
         ArtView: 'readonly',
         GroupCore: 'readonly',
         MemCore: 'readonly',
+        MdCore: 'readonly',
         RoleCore: 'readonly',
       },
     },

@@ -8,6 +8,7 @@ const FILES = [
   'reqguardtest.js',
   'smoketest.js',
   'hinttest.js',
+  'mdtest.js',
   'syscmdtest.js',
   'learntest.js',
   'websearchtest.js',
