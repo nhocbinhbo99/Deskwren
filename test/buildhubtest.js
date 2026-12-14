@@ -55,6 +55,7 @@ const build = async () => (await req('/api/apps')).j.apps.find((a) => a.id === '
     env: {
       ...process.env,
       HOME: T,
+      USERPROFILE: T,
       SHUB_CONFIG: path.join(T, 'c.json'),
       SHUB_NO_TIMER: '1',
       SHUB_NO_SGAME_BOOT: '1',

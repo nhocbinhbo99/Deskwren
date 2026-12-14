@@ -1,4 +1,5 @@
 const PORT = require('./testport.js');
+const isPrivate = require('./private.js');
 const PORT_4795 = PORT();
 // Test S Zoom worker: repo git giả chứa zoom-worker giả, npm giả, Deskwren giả. Không cần mạng, không cần Chrome.
 const { spawn, execSync } = require('child_process');
@@ -138,7 +139,7 @@ deskwren.listen(0, async () => {
       'lưu cài đặt',
     );
     const raw = fs.readFileSync(path.join(WS, 'zoom', 'settings.json'), 'utf8');
-    ok((fs.statSync(path.join(WS, 'zoom', 'settings.json')).mode & 0o777) === 0o600, 'file cài đặt mode 600');
+    ok(isPrivate(path.join(WS, 'zoom', 'settings.json')), 'file cài đặt mode 600');
     ok(
       !/"token"/.test((await req('/api/zoom/status')).t) && /zwk_wrong/.test(raw),
       'API không bao giờ trả khoá, khoá chỉ nằm trong file 600',

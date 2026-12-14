@@ -34,7 +34,9 @@ const fake = http.createServer((q, r) => {
   });
 });
 const mp3 = path.join(T, 'tone.mp3');
-require('child_process').execSync(`ffmpeg -y -f lavfi -i sine=frequency=440:duration=1 -q:a 6 "${mp3}" 2>/dev/null`);
+require('child_process').execSync(`ffmpeg -y -f lavfi -i sine=frequency=440:duration=1 -q:a 6 "${mp3}"`, {
+  stdio: 'ignore',
+});
 const citHits = [];
 const cit = http.createServer((q, r) => {
   let b = '';

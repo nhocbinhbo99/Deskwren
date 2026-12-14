@@ -1,3 +1,4 @@
+const isPrivate = require('./private.js');
 // Test tìm web trên máy (websearch.js) + lệnh web_search tự chuyển nguồn (assistant.js). Không cần mạng: fetch giả.
 const fs = require('fs');
 const os = require('os');
@@ -209,7 +210,7 @@ const DDG = `<html><body>
   const st = JSON.parse(fs.readFileSync(path.join(WS, 'deskwren-studio', 'websearch.json'), 'utf8'));
   ok(
     st.key === 'bk' &&
-      (fs.statSync(path.join(WS, 'deskwren-studio', 'websearch.json')).mode & 0o777) === 0o600 &&
+      isPrivate(path.join(WS, 'deskwren-studio', 'websearch.json')) &&
       res.body.has_key &&
       !('key' in res.body),
     'khoá lưu mode 600, không trả về giao diện',
