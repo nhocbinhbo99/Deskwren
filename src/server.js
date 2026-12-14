@@ -4,6 +4,9 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const killTree = require('./killtree');
+
+const WIN = process.platform === 'win32';
 const { spawn, spawnSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
@@ -213,7 +216,7 @@ async function listRepos() {
 // cmd là chuỗi: chỉ dùng cho lệnh cố định của Test Hub (npm/pnpm/pip/go), cần shell để chạy được npm.cmd trên Windows.
 function run(cmd, cwd, emit, { timeoutMs = cfg.timeoutMinutes * 60000, env = {} } = {}) {
   return new Promise((resolve) => {
-    const opt = { cwd, env: { ...process.env, CI: '1', FORCE_COLOR: '0', ...env }, detached: true };
+    const opt = { cwd, env: { ...process.env, CI: '1', FORCE_COLOR: '0', ...env }, detached: !WIN, windowsHide: true };
     const p = Array.isArray(cmd) ? spawn(cmd[0], cmd.slice(1), opt) : spawn(cmd, { shell: true, ...opt });
     let out = '';
     const feed = (d) => {
@@ -225,9 +228,7 @@ function run(cmd, cwd, emit, { timeoutMs = cfg.timeoutMinutes * 60000, env = {} 
     p.stderr.on('data', feed);
     const t = setTimeout(() => {
       emit('\n[Test Hub] Quá thời gian, dừng lệnh\n');
-      try {
-        process.kill(-p.pid, 'SIGKILL');
-      } catch {}
+      killTree(p);
     }, timeoutMs);
     p.on('close', (code) => {
       clearTimeout(t);
@@ -333,7 +334,8 @@ async function uiTest(dir, info, emit, reportDir) {
     shell: true,
     cwd: dir,
     env: { ...process.env, BROWSER: 'none', CI: '', PORT: '0' },
-    detached: true,
+    detached: !WIN,
+    windowsHide: true,
   });
   let buf = '';
   let port = null;
@@ -344,11 +346,7 @@ async function uiTest(dir, info, emit, reportDir) {
   };
   p.stdout.on('data', onData);
   p.stderr.on('data', onData);
-  const kill = () => {
-    try {
-      process.kill(-p.pid, 'SIGKILL');
-    } catch {}
-  };
+  const kill = () => killTree(p);
   try {
     for (let i = 0; i < 60 && !port; i++) await new Promise((r) => setTimeout(r, 1000));
     if (!port) {
@@ -650,7 +648,6 @@ async function appStatus(a) {
 const BH_FILE = path.join(WS, 'buildhub.json');
 const BH_LOG = path.join(WS, 'buildhub.log');
 // Lệnh khởi động chạy qua shell: sh trên macOS/Linux, cmd.exe trên Windows (khác cách đặt nháy và cd).
-const WIN = process.platform === 'win32';
 const shq = (s) => (WIN ? `"${String(s).replace(/"/g, '""')}"` : `'${String(s).replace(/'/g, `'\\''`)}'`);
 const isDir = (p) => {
   try {

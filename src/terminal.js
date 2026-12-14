@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { spawn } = require('child_process');
+const killTree = require('./killtree');
 
 const WIN = process.platform === 'win32';
 const MARK = '__DESKWREN_CWD__';
@@ -214,22 +215,8 @@ module.exports = function deskwrenTerminal({ WS, json, body, ai, shell: shellOpt
     p.stderr.on('data', feed);
     const kill = (why) => {
       e.killed = why;
-      try {
-        process.kill(-p.pid, 'SIGTERM');
-      } catch {
-        try {
-          p.kill('SIGTERM');
-        } catch {}
-      }
-      setTimeout(() => {
-        try {
-          process.kill(-p.pid, 'SIGKILL');
-        } catch {
-          try {
-            p.kill('SIGKILL');
-          } catch {}
-        }
-      }, 1500).unref();
+      killTree(p, 'SIGTERM');
+      setTimeout(() => killTree(p), 1500).unref();
     };
     p.stop = kill;
     const timer = timeoutSec ? setTimeout(() => kill(`quá ${timeoutSec} giây`), timeoutSec * 1000) : null;

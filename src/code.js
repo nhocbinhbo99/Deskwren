@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { spawn, spawnSync } = require('child_process');
+const killTree = require('./killtree');
 const C = require('../public/codecore.js');
 const T = require('../public/tiercore.js');
 
@@ -331,13 +332,7 @@ module.exports = function deskwrenCode({ WS, json, body }) {
       p.stderr.on('data', feed);
       const kill = (why) => {
         killed = why;
-        try {
-          process.kill(-p.pid, 'SIGKILL');
-        } catch {
-          try {
-            p.kill('SIGKILL');
-          } catch {}
-        }
+        killTree(p);
       };
       p.kill2 = kill;
       const timer = setTimeout(() => kill(`quá ${t / 1000} giây`), t);
