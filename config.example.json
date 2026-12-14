@@ -61,7 +61,7 @@
       "icon": "🎥",
       "type": "internal",
       "path": "/zoom.html",
-      "desc": "Chạy zoom-worker cho Zoom giữ phòng của Socin ngay trên máy này"
+      "desc": "Chạy zoom-worker cho Zoom giữ phòng của Deskwren ngay trên máy này"
     },
     {
       "id": "creator",
@@ -69,7 +69,7 @@
       "icon": "🎬",
       "type": "internal",
       "path": "/creator.html",
-      "desc": "Tạo content, ảnh, video từ concept và đăng theo lịch qua Socin"
+      "desc": "Tạo content, ảnh, video từ concept và đăng theo lịch qua Deskwren"
     }
   ]
 }

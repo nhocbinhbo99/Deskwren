@@ -16,13 +16,13 @@
     trigger: { label: 'Bắt đầu', color: '#3FCB8A', icon: '▶', desc: 'Dữ liệu vào, chạy tay hoặc theo giờ', outs: ['out'], ins: false, cfg: ['sample', 'schedule'] },
     ai: { label: 'Hỏi AI', color: '#0B7F8F', icon: '✦', desc: 'Một lượt hỏi model, không gọi lệnh', outs: ['out'], cfg: ['system', 'prompt', 'model'] },
     agent: { label: 'Agent', color: '#5B6CFF', icon: '🤖', desc: 'Giao việc cho agent, agent tự gọi lệnh', outs: ['out'], cfg: ['agentId', 'task'] },
-    tool: { label: 'Lệnh / app', color: '#5F7A8A', icon: '⚙', desc: 'Gọi một lệnh Socin, Deskwren hoặc MCP', outs: ['out'], cfg: ['tool', 'args', 'conn'] },
+    tool: { label: 'Lệnh / app', color: '#5F7A8A', icon: '⚙', desc: 'Gọi một lệnh Deskwren, Deskwren hoặc MCP', outs: ['out'], cfg: ['tool', 'args', 'conn'] },
     condition: { label: 'Điều kiện', color: '#E09A00', icon: '◇', desc: 'Rẽ nhánh Đúng / Sai', outs: ['true', 'false'], cfg: ['how', 'value'] },
     approval: { label: 'Chờ duyệt', color: '#C4547F', icon: '✋', desc: 'Dừng lại chờ bạn bấm Duyệt', outs: ['ok', 'no'], cfg: ['message'] },
     output: { label: 'Kết quả', color: '#8E7CFF', icon: '■', desc: 'Điểm kết thúc, gom kết quả', outs: [], cfg: ['template'] },
   };
   const PORT_LABEL = { out: '', true: 'Đúng', false: 'Sai', ok: 'Duyệt', no: 'Từ chối' };
-  const MODELS = { auto: 'Tự động', socin: 'AI Socin', local: 'Trên máy' };
+  const MODELS = { auto: 'Tự động', deskwren: 'AI Deskwren', local: 'Trên máy' };
   const MODES = { read: 'Chỉ xem', edit: 'Xem và thao tác', full: 'Đầy đủ' };
   const HOW = { contains: 'Có chứa chữ', not_contains: 'Không chứa chữ', empty: 'Rỗng', ai: 'Hỏi AI (Có / Không)' };
   const LIMITS = { nodes: 60, cfg: 8000, flows: 200, agents: 50, agentSteps: 20 };
@@ -203,8 +203,8 @@ Nhu cầu: ${String(request).slice(0, 1500)}`;
     const a = cleanAgent({ ...raw, id: undefined, tools: (Array.isArray(raw.tools) ? raw.tools : []).filter((n) => names.has(n)) });
     a.id = ''; return a;
   }
-  /** Nhóm kết nối của lệnh: Deskwren, Socin, hoặc tên máy chủ MCP. */
-  function connOf(t) { return /^mcp_/.test(t.name) ? 'mcp:' + (t.plugin || '').replace(/^mcp:/, '') : t.plugin === 'socin' ? 'socin' : t.plugin === 'flow' ? 'flow' : 'shub'; }
+  /** Nhóm kết nối của lệnh: Deskwren, Deskwren, hoặc tên máy chủ MCP. */
+  function connOf(t) { return /^mcp_/.test(t.name) ? 'mcp:' + (t.plugin || '').replace(/^mcp:/, '') : t.plugin === 'deskwren' ? 'deskwren' : t.plugin === 'flow' ? 'flow' : 'shub'; }
 
   // ---------- mẫu ----------
   const TEMPLATES = [
@@ -226,19 +226,19 @@ Nhu cầu: ${String(request).slice(0, 1500)}`;
         { id: 'done', type: 'output', name: 'Đã triển khai', cfg: { template: '{{input}}' } },
         { id: 'fail', type: 'output', name: 'Dừng vì lỗi', cfg: { template: 'Kiểm thử chưa đạt hoặc chưa chạy:\n{{Kết quả kiểm thử}}' } },
       ], edges: [{ from: 'start', to: 'rep' }, { from: 'rep', to: 'pass' }, { from: 'pass', to: 'ok', port: 'true' }, { from: 'pass', to: 'fail', port: 'false' }, { from: 'ok', to: 'deploy', port: 'ok' }, { from: 'deploy', to: 'done' }] },
-    { id: 'tpl-post', icon: '✍️', name: 'Soạn bài nháp mạng xã hội', summary: 'Agent soạn bài từ ý tưởng, bạn duyệt nội dung, rồi tạo bài nháp trên Socin.',
+    { id: 'tpl-post', icon: '✍️', name: 'Soạn bài nháp mạng xã hội', summary: 'Agent soạn bài từ ý tưởng, bạn duyệt nội dung, rồi tạo bài nháp trên Deskwren.',
       nodes: [
         { id: 'start', type: 'trigger', name: 'Ý tưởng bài', cfg: { sample: 'Giới thiệu tính năng Flow của Deskwren' } },
         { id: 'write', type: 'ai', name: 'Soạn bài', cfg: { system: 'Bạn là người viết nội dung mạng xã hội, giọng thân thiện, ngắn gọn.', prompt: 'Viết một bài Threads dưới 400 chữ về: {{input}}', model: 'auto' } },
         { id: 'ok', type: 'approval', name: 'Duyệt nội dung', cfg: { message: 'Đọc bài AI soạn, duyệt để tạo bài nháp.' } },
-        { id: 'acc', type: 'tool', name: 'Tài khoản MXH', cfg: { tool: 'socin_accounts', args: '{}' } },
+        { id: 'acc', type: 'tool', name: 'Tài khoản MXH', cfg: { tool: 'deskwren_accounts', args: '{}' } },
         { id: 'out', type: 'output', name: 'Bài đã duyệt', cfg: { template: '{{Soạn bài}}' } },
       ], edges: [{ from: 'start', to: 'write' }, { from: 'write', to: 'ok' }, { from: 'ok', to: 'acc', port: 'ok' }, { from: 'acc', to: 'out' }] },
   ];
   const AGENT_TEMPLATES = [
     { name: 'Vận hành máy', icon: '🛠', role: 'Theo dõi Deskwren, Zoom worker và VPS; báo việc bất thường.', instructions: 'Luôn xem hub_status trước. Chỉ bật/tắt dịch vụ khi được giao rõ. Báo kết quả gạch đầu dòng.', mode: 'edit', tools: ['hub_status', 'list_apps', 'zoom_status', 'zoom_start', 'zoom_restart', 'vps_servers', 'vps_status', 'vps_logs'] },
     { name: 'Triển khai', icon: '🚀', role: 'Kiểm thử repo và triển khai lên VPS an toàn.', instructions: 'Chạy run_tests và đọc test_reports trước. Chỉ triển khai khi kiểm thử đạt. Việc triển khai luôn chờ người duyệt.', mode: 'full', tools: ['list_repos', 'run_tests', 'test_reports', 'vps_servers', 'vps_status', 'vps_deploy', 'vps_logs'] },
-    { name: 'Nội dung', icon: '✍️', role: 'Soạn bài mạng xã hội và tạo bài nháp trên Socin.', instructions: 'Viết tiếng Việt tự nhiên. Chỉ tạo bài NHÁP, không bao giờ tự đăng.', mode: 'full', tools: ['socin_accounts', 'socin_create_draft', 'creator_projects'] },
+    { name: 'Nội dung', icon: '✍️', role: 'Soạn bài mạng xã hội và tạo bài nháp trên Deskwren.', instructions: 'Viết tiếng Việt tự nhiên. Chỉ tạo bài NHÁP, không bao giờ tự đăng.', mode: 'full', tools: ['deskwren_accounts', 'deskwren_create_draft', 'creator_projects'] },
   ];
   function fromTemplate(t) { return layout(cleanFlow({ ...t, id: undefined, nodes: t.nodes.map((n) => ({ ...n })), edges: t.edges.map((e) => ({ port: 'out', ...e })) }, '')); }
 

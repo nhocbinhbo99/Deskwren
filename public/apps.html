@@ -104,11 +104,11 @@ button.s{padding:5px 11px;font-size:12.5px}
  <div class="nav" data-go="home"><span class="i">🏠</span><span class="n">Tổng quan</span></div>
  <div class="grp">Danh mục</div><div id="n_cats"></div>
  <div id="n_recent"></div>
- <div class="foot">© Socin.org<br><span id="clock"></span></div>
+ <div class="foot">© Deskwren.org<br><span id="clock"></span></div>
 </aside>
 <main>
  <div class="top"><button class="ghost" id="back" style="display:none">‹ Quay lại</button>
-  <div class="tt"><div class="crumb" id="crumb" style="display:none"></div><h1 id="ttl">Tổng quan</h1><div class="sub" id="sub">Mọi công cụ của Socin trong một nơi</div></div>
+  <div class="tt"><div class="crumb" id="crumb" style="display:none"></div><h1 id="ttl">Tổng quan</h1><div class="sub" id="sub">Mọi công cụ của Deskwren trong một nơi</div></div>
   <button class="ghost" id="reload" style="display:none">Tải lại</button><button class="ghost" id="pop" style="display:none">Mở cửa sổ riêng</button></div>
  <div class="view" id="home"></div><div class="view" id="catv" style="display:none"></div><iframe id="fr" style="display:none" title="app"></iframe><div class="view" id="msgv" style="display:none"><div class="msg" id="msg"></div></div>
 </main>
@@ -118,14 +118,14 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 // Danh mục: menu chính chỉ hiện danh mục, bấm vào mới thấy bảng công cụ. Công cụ lạ trong config.json: type "launch" vào "Ứng dụng trên Mac", còn lại vào "Khác".
 const CATS=[
  {id:'release',icon:'🚀',name:'Dựng & kiểm thử',desc:'Kiểm thử repo và dựng app Mac, Windows, Android, iOS trước khi phát hành.',tools:['ci','test','build']},
- {id:'server',icon:'🖥',name:'Máy chủ & thiết bị',desc:'Triển khai lên VPS, điều khiển máy Windows từ xa, chạy worker của Socin.',tools:['vps','remote','zoom']},
+ {id:'server',icon:'🖥',name:'Máy chủ & thiết bị',desc:'Triển khai lên VPS, điều khiển máy Windows từ xa, chạy worker của Deskwren.',tools:['vps','remote','zoom']},
  {id:'code',icon:'🧠',name:'Mã nguồn & AI',desc:'Quản lý repo GitHub, workflow Claude, kho file tải về, thư viện skill và lệnh MCP, terminal.',tools:['github','claude','files','skills','terminal']},
- {id:'content',icon:'🎬',name:'Nội dung',desc:'Tạo content, ảnh, video từ concept và đăng theo lịch qua Socin.',tools:['creator']},
- {id:'mac',icon:'💻',name:'Ứng dụng trên Mac',desc:'Mở nhanh các app Socin đã cài trên máy này.',tools:[]},
+ {id:'content',icon:'🎬',name:'Nội dung',desc:'Tạo content, ảnh, video từ concept và đăng theo lịch qua Deskwren.',tools:['creator']},
+ {id:'mac',icon:'💻',name:'Ứng dụng trên Mac',desc:'Mở nhanh các app Deskwren đã cài trên máy này.',tools:[]},
  {id:'other',icon:'📦',name:'Khác',desc:'Công cụ thêm trong config.json chưa thuộc danh mục nào.',tools:[]}];
 // Trang phụ không có trong /api/apps, chỉ hiện khi công cụ "cha" có mặt
 const PAGES={};
-const SUB={home:'Mọi công cụ của Socin trong một nơi',ci:'CI riêng thay GitHub Actions cho mọi repo, báo xanh/đỏ lên GitHub',build:'Dựng app Mac, Windows, Android, iOS từ repo GitHub',test:'Lint, build, test, bảo mật và giao diện cho repo GitHub',vps:'Deploy từ GitHub, backup, Docker, dọn rác tự động',zoom:'Chạy zoom-worker cho Zoom giữ phòng của Socin',remote:'Điều khiển máy Windows của bạn từ Mac này',skills:'Thư viện skill và lệnh MCP theo từng sản phẩm Socin: xem, tìm, bật tắt'};
+const SUB={home:'Mọi công cụ của Deskwren trong một nơi',ci:'CI riêng thay GitHub Actions cho mọi repo, báo xanh/đỏ lên GitHub',build:'Dựng app Mac, Windows, Android, iOS từ repo GitHub',test:'Lint, build, test, bảo mật và giao diện cho repo GitHub',vps:'Deploy từ GitHub, backup, Docker, dọn rác tự động',zoom:'Chạy zoom-worker cho Zoom giữ phòng của Deskwren',remote:'Điều khiển máy Windows của bạn từ Mac này',skills:'Thư viện skill và lệnh MCP theo từng sản phẩm Deskwren: xem, tìm, bật tắt'};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const A=id=>apps.find(a=>a.id===id)||(PAGES[id]&&apps.some(a=>a.id===PAGES[id].parent)?PAGES[id]:{});
 const catOf=id=>{const c=CATS.find(c=>c.tools.includes(id));if(c)return c.id;const a=A(id);return a.type==='launch'?'mac':'other'};
@@ -157,36 +157,36 @@ function stateOf(a){
  return a.online?'<i class="dot on"></i>Đang chạy':a.canStart?'<i class="dot"></i>Sẵn sàng khởi động':'<i class="dot off"></i>Chưa chạy'}
 // ---- Trang chủ: cấu hình chung + lối tắt nhanh + tổng quan ----
 let HS={cr:null,gh:null,env:null,zoom:null,acc:null,accErr:'',edit:false};
-const SOCIN_DEFAULT='https://app.socin.org';
+const DESKWREN_DEFAULT='';
 const SHORT={test:'Kiểm thử repo',build:'Dựng app',vps:'Triển khai VPS',remote:'Điều khiển Windows',zoom:'Zoom giữ phòng',github:'Repo GitHub',claude:'Workflow Claude',creator:'Tạo video'};
 const jget=u=>fetch(u).then(r=>r.json()).catch(()=>null);
 async function loadHome(){
  const [cr,gh,env,zoom]=await Promise.all([jget('/api/cr/settings'),jget('/api/gh/me'),jget('/api/env'),jget('/api/zoom/status')]);
  HS.cr=cr&&cr.settings;HS.gh=gh;HS.env=env;HS.zoom=zoom;
- if(HS.cr&&HS.cr.socin.hasToken&&HS.acc===null)await testSocin(true);
+ if(HS.cr&&HS.cr.deskwren.hasToken&&HS.acc===null)await testDeskwren(true);
  if(cur==='home')home()}
-async function testSocin(quiet){
- HS.accErr='';try{const r=await fetch('/api/cr/socin/accounts').then(r=>r.json());if(r.ok)HS.acc=r.accounts||[];else{HS.acc=false;HS.accErr=r.error||'Không kết nối được'}}catch{HS.acc=false;HS.accErr='Không kết nối được'}
+async function testDeskwren(quiet){
+ HS.accErr='';try{const r=await fetch('/api/cr/deskwren/accounts').then(r=>r.json());if(r.ok)HS.acc=r.accounts||[];else{HS.acc=false;HS.accErr=r.error||'Không kết nối được'}}catch{HS.acc=false;HS.accErr='Không kết nối được'}
  if(!quiet&&cur==='home')home()}
-async function saveSocin(body){
+async function saveDeskwren(body){
  const r=await fetch('/api/cr/settings/save',{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).catch(()=>({error:'Không lưu được'}));
  if(r.error||r.ok===false)return alertBox(r.error||'Không lưu được');
  HS.cr=r.settings||HS.cr;HS.edit=false;HS.acc=null;await loadHome()}
 function alertBox(m){const e=$('s_err');if(e){e.textContent=m;e.style.display='block'}}
-function socinCard(){
- const c=HS.cr;if(!c)return`<div class="cfg"><div class="ch"><span class="ce">🌐</span><b>Tài khoản Socin</b></div><p class="mut">Đang tải…</p></div>`;
- const on=c.socin.hasToken&&c.socin.baseUrl,ok=on&&Array.isArray(HS.acc);
+function deskwrenCard(){
+ const c=HS.cr;if(!c)return`<div class="cfg"><div class="ch"><span class="ce">🌐</span><b>Tài khoản Deskwren</b></div><p class="mut">Đang tải…</p></div>`;
+ const on=c.deskwren.hasToken&&c.deskwren.baseUrl,ok=on&&Array.isArray(HS.acc);
  const st=!on?'<span class="pill off">Chưa kết nối</span>':ok?'<span class="pill ok">Đã kết nối</span>':HS.acc===false?'<span class="pill bad">Lỗi kết nối</span>':'<span class="pill off">Đang kiểm tra…</span>';
- const form=`<div class="frm"><label>Địa chỉ Socin<input id="s_url" value="${esc(c.socin.baseUrl||SOCIN_DEFAULT)}" placeholder="${SOCIN_DEFAULT}"></label>
-  <label>Khoá S Creator ${c.socin.hasToken?'<span class="mut">(đã lưu, để trống nếu giữ nguyên)</span>':''}<input id="s_tok" type="password" placeholder="spcr_…" autocomplete="off"></label>
-  <div class="mut">Tạo khoá trong Socin: menu <b>Khoá S Creator</b> → Tạo khoá (tài khoản admin hoặc chủ doanh nghiệp). Khoá lưu trên Mac này (quyền 600), không gửi lại trình duyệt.</div>
+ const form=`<div class="frm"><label>Địa chỉ Deskwren<input id="s_url" value="${esc(c.deskwren.baseUrl||DESKWREN_DEFAULT)}" placeholder="${DESKWREN_DEFAULT}"></label>
+  <label>Khoá S Creator ${c.deskwren.hasToken?'<span class="mut">(đã lưu, để trống nếu giữ nguyên)</span>':''}<input id="s_tok" type="password" placeholder="spcr_…" autocomplete="off"></label>
+  <div class="mut">Tạo khoá trong Deskwren: menu <b>Khoá S Creator</b> → Tạo khoá (tài khoản admin hoặc chủ doanh nghiệp). Khoá lưu trên Mac này (quyền 600), không gửi lại trình duyệt.</div>
   <div class="err" id="s_err"></div>
   <div class="btns"><button class="cta" id="s_save">Lưu và kiểm tra</button>${on?'<button class="ghost" id="s_cancel">Huỷ</button>':''}</div></div>`;
- const info=`<div class="kv"><span>Địa chỉ</span><b>${esc((c.socin.baseUrl||'').replace(/^https?:\/\//,'')||'—')}</b></div>
+ const info=`<div class="kv"><span>Địa chỉ</span><b>${esc((c.deskwren.baseUrl||'').replace(/^https?:\/\//,'')||'—')}</b></div>
   <div class="kv"><span>Tài khoản MXH đã liên kết</span><b>${ok?HS.acc.length:'—'}</b></div>
   ${HS.accErr?`<div class="err" style="display:block">${esc(HS.accErr)}</div>`:''}
-  <div class="btns"><button class="ghost s" id="s_edit">Đổi khoá</button><button class="ghost s" id="s_test">Kiểm tra lại</button>${c.socin.baseUrl?`<a class="lnk" href="${esc(c.socin.baseUrl)}" target="_blank" rel="noopener">Mở Socin ↗</a>`:''}<button class="ghost s" id="s_clr">Đăng xuất</button></div>`;
- return`<div class="cfg wide"><div class="ch"><span class="ce">🌐</span><span><b>Tài khoản Socin</b><span class="mut">Dùng chung cho S Creator, S Zoom worker, S Remote</span></span>${st}</div>${on&&!HS.edit?info:form}</div>`}
+  <div class="btns"><button class="ghost s" id="s_edit">Đổi khoá</button><button class="ghost s" id="s_test">Kiểm tra lại</button>${c.deskwren.baseUrl?`<a class="lnk" href="${esc(c.deskwren.baseUrl)}" target="_blank" rel="noopener">Mở Deskwren ↗</a>`:''}<button class="ghost s" id="s_clr">Đăng xuất</button></div>`;
+ return`<div class="cfg wide"><div class="ch"><span class="ce">🌐</span><span><b>Tài khoản Deskwren</b><span class="mut">Dùng chung cho S Creator, S Zoom worker, S Remote</span></span>${st}</div>${on&&!HS.edit?info:form}</div>`}
 function ghCard(){
  const g=HS.gh;const ok=g&&g.ok;
  return`<div class="cfg"><div class="ch"><span class="ce">🐙</span><span><b>GitHub</b><span class="mut">S Test Hub, S Build Hub, S VPS, S GitHub</span></span>${ok?'<span class="pill ok">Đã kết nối</span>':'<span class="pill off">Chưa kết nối</span>'}</div>
@@ -214,21 +214,21 @@ function home(){
  <h2 class="sec">Lối tắt nhanh ${rec.length?`<span class="r mut">Gần đây: ${rec.slice(0,4).map(a=>`<a class="lnk" data-go="${a.id}">${a.icon||''} ${esc(a.name)}</a>`).join(' · ')}</span>`:''}</h2>
  <div class="qgrid">${visibleCats().map(c=>`<div class="qgrp"><div class="qh" data-go="c-${c.id}">${c.icon} ${esc(c.name)} <span>›</span></div><div class="qrow">${catTools(c.id).map(tile).join('')}</div></div>`).join('')}</div>
  <h2 class="sec">Kết nối &amp; cấu hình chung</h2>
- <div class="cfgs">${socinCard()}${ghCard()}${macCard()}${svcCard()}</div>
+ <div class="cfgs">${deskwrenCard()}${ghCard()}${macCard()}${svcCard()}</div>
  <h2 class="sec">Tổng quan</h2>
  <div class="kpis">
   <div class="kpi"><span>Kiểm thử gần đây</span><b>${reports.length}</b></div>
   <div class="kpi"><span>Có lỗi cần xem</span><b style="color:${fails?'var(--bad)':'var(--ok)'}">${fails}</b></div>
   <div class="kpi"><span>Server VPS</span><b>${servers.length}</b></div>
-  <div class="kpi"><span>Tài khoản MXH trên Socin</span><b>${Array.isArray(HS.acc)?HS.acc.length:'—'}</b></div>
+  <div class="kpi"><span>Tài khoản MXH trên Deskwren</span><b>${Array.isArray(HS.acc)?HS.acc.length:'—'}</b></div>
  </div>
  <div class="list" style="margin-top:14px"><div class="row"><b>Kiểm thử gần đây</b><a class="lnk" data-go="test">Mở S Test Hub ›</a></div>${reports.slice(0,5).map(p=>`<div class="row"><span>${esc(p.repo)}</span><span><span class="pill ${p.failed?'bad':'ok'}">${p.failed?p.failed+' lỗi':'đạt'}</span> <span class="mut">${new Date(p.at).toLocaleString('vi-VN')}</span></span></div>`).join('')||'<div class="row mut">Chưa có lần chạy nào.</div>'}</div>`;
  bindGo($('home'));
  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
- on('s_save',()=>{const url=$('s_url').value.trim(),tok=$('s_tok').value.trim();if(!url)return alertBox('Nhập địa chỉ Socin');if(!tok&&!(HS.cr&&HS.cr.socin.hasToken))return alertBox('Dán khoá S Creator');saveSocin({socinBaseUrl:url,socinToken:tok||undefined})});
+ on('s_save',()=>{const url=$('s_url').value.trim(),tok=$('s_tok').value.trim();if(!url)return alertBox('Nhập địa chỉ Deskwren');if(!tok&&!(HS.cr&&HS.cr.deskwren.hasToken))return alertBox('Dán khoá S Creator');saveDeskwren({deskwrenBaseUrl:url,deskwrenToken:tok||undefined})});
  on('s_cancel',()=>{HS.edit=false;home()});on('s_edit',()=>{HS.edit=true;home()});
- on('s_test',async()=>{HS.acc=null;home();await testSocin()});
- on('s_clr',()=>{if(confirm('Xoá khoá Socin trên máy này? S Creator, S Zoom worker, S Remote sẽ ngừng liên kết.'))saveSocin({clearToken:true})});
+ on('s_test',async()=>{HS.acc=null;home();await testDeskwren()});
+ on('s_clr',()=>{if(confirm('Xoá khoá Deskwren trên máy này? S Creator, S Zoom worker, S Remote sẽ ngừng liên kết.'))saveDeskwren({clearToken:true})});
  on('g_test',async()=>{HS.gh=await jget('/api/gh/me');home()})}
 function catView(cid){
  const c=CATS.find(x=>x.id===cid);if(!c)return;const t=catTools(cid);

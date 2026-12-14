@@ -14,21 +14,21 @@ function render() {
   if (!S.paired) {
     root.innerHTML = `
     <div class="box stbig"><div class="ic">🛰</div><div style="flex:1"><b>Biến máy này thành máy trạm</b>
-      <div class="mut">Chat với Deskwren trên máy này từ laptop, điện thoại hay trình duyệt khác, giống Claude Code Remote. Máy này tự nối ra Socin, không cần mở cổng. Model, Socin Code, Flow, Agent, file và lệnh đều chạy ở đây; Socin chỉ chuyển chữ.</div></div></div>
+      <div class="mut">Chat với Deskwren trên máy này từ laptop, điện thoại hay trình duyệt khác, giống Claude Code Remote. Máy này tự nối ra Deskwren, không cần mở cổng. Model, Deskwren Code, Flow, Agent, file và lệnh đều chạy ở đây; Deskwren chỉ chuyển chữ.</div></div></div>
     ${S.lastError ? `<div class="box" style="border-color:var(--bad)"><b style="color:var(--bad)">${esc(S.lastError)}</b></div>` : ''}
     <div class="grid2">
       <div class="box form"><b>Cách 1 · Một chạm</b>
-        <div class="mut sm">${S.canAccountPair ? 'Studio đang đăng nhập Socin: bấm là xong, máy trạm gắn với tài khoản đó.' : 'Cần đăng nhập Socin trong Studio trước (góc trái dưới ở màn Trò chuyện).'}</div>
+        <div class="mut sm">${S.canAccountPair ? 'Studio đang đăng nhập Deskwren: bấm là xong, máy trạm gắn với tài khoản đó.' : 'Cần đăng nhập Deskwren trong Studio trước (góc trái dưới ở màn Trò chuyện).'}</div>
         <label>Tên máy trạm<input id="nm1" value="${esc(S.hostname)}" maxlength="60"></label>
         <div class="row"><button class="cta" id="one" ${S.canAccountPair ? '' : 'disabled'}>Bật máy trạm</button></div></div>
       <div class="box form"><b>Cách 2 · Mã ghép cặp</b>
-        <ol class="how"><li>Trên máy khác: đăng nhập Socin → <b>Máy trạm</b> → <b>Tạo mã ghép cặp</b>.</li><li>Gõ mã 8 ký tự vào đây (hết hạn sau 10 phút).</li></ol>
+        <ol class="how"><li>Trên máy khác: đăng nhập Deskwren → <b>Máy trạm</b> → <b>Tạo mã ghép cặp</b>.</li><li>Gõ mã 8 ký tự vào đây (hết hạn sau 10 phút).</li></ol>
         <label>Mã ghép cặp<input id="code" class="code" placeholder="ABCD-EFGH" maxlength="9" autocomplete="off"></label>
         <label>Tên máy trạm<input id="nm2" value="${esc(S.hostname)}" maxlength="60"></label>
-        <details class="sm"><summary>Địa chỉ Socin khác</summary><label>Địa chỉ<input id="base" placeholder="https://app.socin.org" value="${esc(S.baseUrl)}"></label></details>
+        <details class="sm"><summary>Địa chỉ Deskwren khác</summary><label>Địa chỉ<input id="base" placeholder="https://cloud.example.com" value="${esc(S.baseUrl)}"></label></details>
         <div class="row"><button class="cta" id="pair">Ghép cặp</button></div></div>
     </div>
-    <div class="box"><b>An toàn</b><ul class="how"><li>Mỗi máy trạm có khoá riêng (lưu trên máy này, mode 600), gỡ trên web là thu hồi ngay.</li><li>Lệnh thay đổi lớn, sửa file, chạy lệnh luôn hiện nút <b>Cho phép</b> ở máy đang chat.</li><li>Bạn đặt mức quyền tối đa máy khác được dùng; có thể tắt Socin Code cho máy khác.</li><li>Ảnh gửi bản thu nhỏ; bản sao lịch sử dạng chữ trên Socin tắt được cho từng máy.</li></ul></div>`;
+    <div class="box"><b>An toàn</b><ul class="how"><li>Mỗi máy trạm có khoá riêng (lưu trên máy này, mode 600), gỡ trên web là thu hồi ngay.</li><li>Lệnh thay đổi lớn, sửa file, chạy lệnh luôn hiện nút <b>Cho phép</b> ở máy đang chat.</li><li>Bạn đặt mức quyền tối đa máy khác được dùng; có thể tắt Deskwren Code cho máy khác.</li><li>Ảnh gửi bản thu nhỏ; bản sao lịch sử dạng chữ trên Deskwren tắt được cho từng máy.</li></ul></div>`;
     $('one').onclick = () => act(async () => { await api('POST', '/api/station/pair-account', { name: $('nm1').value }); });
     $('pair').onclick = () => act(async () => { await api('POST', '/api/station/pair', { code: $('code').value, name: $('nm2').value, baseUrl: $('base').value }); });
     $('code').oninput = (e) => { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); e.target.value = v.length > 4 ? v.slice(0, 4) + '-' + v.slice(4) : v; };
@@ -42,9 +42,9 @@ function render() {
     <div class="box form"><b>Cài đặt</b>
       <label><span><input type="checkbox" id="en" ${S.enabled ? 'checked' : ''}> Nhận việc từ máy khác</span></label>
       <label>Quyền tối đa cho máy khác<select id="mx">${Object.entries(MODES).map(([k, v]) => `<option value="${k}" ${k === S.maxMode ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-      <label><span><input type="checkbox" id="ac" ${S.allowCode ? 'checked' : ''}> Cho máy khác dùng Socin Code (đọc, sửa file, chạy lệnh trong thư mục dự án; luôn hỏi trước)</span></label>
-      <label><span><input type="checkbox" id="ais" ${S.aiSource ? 'checked' : ''}> Cho Socin dùng model trên máy này làm nguồn AI cho các dự án (cổng API AI)</span></label>
-      ${S.aiSource ? `<div class="mut sm">Dự án gọi app.socin.org bằng khoá Socin cấp; Socin chuyển yêu cầu xuống đây, máy chạy bằng Ollama rồi trả chữ về. Không kèm lệnh, file hay dự án nào của máy này. Máy tắt hoặc bận thì Socin chuyển nhà cung cấp dự phòng.</div>
+      <label><span><input type="checkbox" id="ac" ${S.allowCode ? 'checked' : ''}> Cho máy khác dùng Deskwren Code (đọc, sửa file, chạy lệnh trong thư mục dự án; luôn hỏi trước)</span></label>
+      <label><span><input type="checkbox" id="ais" ${S.aiSource ? 'checked' : ''}> Cho Deskwren dùng model trên máy này làm nguồn AI cho các dự án (cổng API AI)</span></label>
+      ${S.aiSource ? `<div class="mut sm">Dự án gọi máy chủ đám mây bằng khoá Deskwren cấp; Deskwren chuyển yêu cầu xuống đây, máy chạy bằng Ollama rồi trả chữ về. Không kèm lệnh, file hay dự án nào của máy này. Máy tắt hoặc bận thì Deskwren chuyển nhà cung cấp dự phòng.</div>
       <label>Số yêu cầu cùng lúc<select id="aimx">${[1, 2, 3, 4].map((n) => `<option ${n === S.aiMax ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <div class="sm" id="aimods">${AIM.length ? AIM.map((m) => `<label><span><input type="checkbox" data-aim="${esc(m)}" ${!S.aiModels.length || S.aiModels.includes(m) ? 'checked' : ''}> ${esc(m)}</span></label>`).join('') : '<span class="mut">Chưa thấy model nào trong Ollama.</span>'}</div>
       <div class="mut sm">Đã phục vụ ${S.aiRun.served} yêu cầu${S.aiRun.failed ? `, lỗi ${S.aiRun.failed}` : ''}${S.aiRun.running ? `, đang chạy ${S.aiRun.running}` : ''}${S.aiRun.last ? ` · lần cuối ${esc(S.aiRun.last.model)} ${(S.aiRun.last.ms / 1000).toFixed(1)} giây` : ''}.</div>` : ''}

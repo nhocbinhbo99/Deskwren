@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Deskwren – Trợ lý trình duyệt",
+  "short_name": "Deskwren",
+  "version": "1.1.0",
+  "description": "Giao việc bằng lời: Deskwren AI đọc trang, bấm, gõ, điền form, lấy dữ liệu ra bảng/CSV, đăng ký tài khoản bằng hồ sơ của bạn. Xin phép từng trang, hỏi trước khi gửi/đăng/mua/xoá.",
+  "minimum_chrome_version": "116",
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": { "default_title": "Mở Deskwren", "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" } },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["sidePanel", "storage", "tabs", "scripting", "alarms", "notifications"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Ctrl+Shift+Y", "mac": "Command+Shift+Y" }, "description": "Mở Deskwren" }
+  },
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'self'" }
+}

@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const LIMITS = {
     instructions: 4000, memory: 60, memoryText: 400, files: 40, fileBytes: 300000, artifacts: 60, artifactBytes: 400000, versions: 20,
-    budget: { large: 3800, small: 2400, mid: 6000, big: 12000 }, // ký tự ngữ cảnh dự án gửi kèm mỗi lượt (AI Socin / model nhỏ trên máy / máy vừa ngữ cảnh 32K / máy trạm lớn ngữ cảnh 64K+)
+    budget: { large: 3800, small: 2400, mid: 6000, big: 12000 }, // ký tự ngữ cảnh dự án gửi kèm mỗi lượt (AI Deskwren / model nhỏ trên máy / máy vừa ngữ cảnh 32K / máy trạm lớn ngữ cảnh 64K+)
     threads: 80, threadMessages: 300, schedules: 40,
   };
   /** Mức chi tiết theo ngân sách: độ dài hướng dẫn, trí nhớ, số tệp/artifact liệt kê, độ dài mỗi đoạn tệp, số đoạn RAG. */

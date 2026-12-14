@@ -10,11 +10,11 @@ const uid = (t) => t + '-' + Math.random().toString(36).slice(2, 6);
 const ago = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'vừa xong' : s < 3600 ? Math.round(s / 60) + ' phút trước' : s < 86400 ? Math.round(s / 3600) + ' giờ trước' : new Date(t).toLocaleDateString('vi-VN'); };
 const ST = { running: 'Đang chạy', waiting: 'Chờ duyệt', done: 'Xong', error: 'Lỗi', stopped: 'Đã dừng', skipped: 'Bỏ qua' };
 const ACCESS = { read: 'xem', edit: 'thao tác', files: 'lớn, hỏi trước', paid: 'tốn phí' };
-const groupOf = (t) => (/^mcp_/.test(t.name) ? (t.title || '').split(':')[0] || 'MCP' : t.plugin === 'socin' ? 'Socin' : t.plugin === 'flow' ? 'Flow' : 'Deskwren');
+const groupOf = (t) => (/^mcp_/.test(t.name) ? (t.title || '').split(':')[0] || 'MCP' : t.plugin === 'deskwren' ? 'Deskwren' : t.plugin === 'flow' ? 'Flow' : 'Deskwren');
 const toast = (m, bad) => { let x = document.getElementById('fxToast'); if (!x) { x = document.createElement('div'); x.id = 'fxToast'; document.body.appendChild(x); } x.textContent = m; x.className = bad ? 'bad' : ''; x.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (x.hidden = true), 4200); };
 let agentsCache = [];
-const CONN_LABEL = (k) => (k === 'shub' ? 'Deskwren' : k === 'socin' ? 'Socin' : k.startsWith('mcp:') ? 'MCP ' + k.slice(4) : k);
-const CONN_ICON = (k) => (k === 'shub' ? '🧭' : k === 'socin' ? '🌐' : '🧩');
+const CONN_LABEL = (k) => (k === 'shub' ? 'Deskwren' : k === 'deskwren' ? 'Deskwren' : k.startsWith('mcp:') ? 'MCP ' + k.slice(4) : k);
+const CONN_ICON = (k) => (k === 'shub' ? '🧭' : k === 'deskwren' ? '🌐' : '🧩');
 function conns() { const m = {}; H.tools().filter((t) => t.plugin !== 'flow').forEach((t) => { const k = FC.connOf(t); (m[k] = m[k] || []).push(t); }); return m; }
 /** Kết nối agent đang dùng (rỗng tools = mọi kết nối hợp quyền). */
 function agentConns(a) { const m = conns(); return Object.keys(m).filter((k) => (a.tools.length ? m[k].some((t) => a.tools.includes(t.name)) : m[k].some((t) => A.allowedBy(a.mode, t.access)))); }
@@ -54,7 +54,7 @@ function renderRun(el, r) {
   el.innerHTML = `<div class="fx-runhd"><span class="fx-st ${r.status}">${ST[r.status] || r.status}</span><b>${esc(r.icon || '')} ${esc(r.title)}</b><span class="mut sm">${ago(r.startedAt)}${r.endedAt ? ' · ' + ((r.endedAt - r.startedAt) / 1000).toFixed(1) + ' giây' : ''}${r.via && r.via !== 'tay' ? ' · từ ' + esc(r.via) : ''}</span><span class="flex"></span>${live ? '<button class="ghost sm" data-stop>Dừng</button>' : ''}</div>
     ${p ? `<div class="fx-ask"><b>${p.kind === 'tool' ? '⚠ ' : '✋ '}${esc(p.title)}</b>${p.detail ? `<pre>${esc(p.detail)}</pre>` : ''}<div class="row"><button class="cta sm" data-d="ok">${p.kind === 'tool' ? 'Cho phép' : 'Duyệt'}</button><button class="ghost sm" data-d="no">Từ chối</button></div></div>` : ''}
     ${r.error ? `<p class="fx-err">${esc(r.error)}</p>` : ''}
-    <ol class="fx-steps">${r.steps.map((s, i) => `<li class="${s.status}"><details data-k="${i}" ${open.has(String(i)) || (s.status === 'error') || (i === r.steps.length - 1 && r.status !== 'running') ? 'open' : ''}><summary><i style="background:${(T[s.type] || {}).color || '#999'}"></i><b>${esc(s.name)}</b><span class="mut sm">${esc((T[s.type] || {}).label || s.type)}${s.agent ? ' · ' + esc(s.agent) : ''}${s.engine ? ' · ' + (s.engine === 'socin' ? 'AI Socin' : s.engine === 'device' ? 'trên máy' : 'bộ hiểu lệnh') : ''}${s.port ? ' → ' + esc(FC.PORT_LABEL[s.port] || s.port) : ''}</span><span class="flex"></span><span class="fx-st ${s.status}">${ST[s.status] || s.status}${s.endedAt ? ' · ' + ((s.endedAt - s.startedAt) / 1000).toFixed(1) + 's' : ''}</span></summary>
+    <ol class="fx-steps">${r.steps.map((s, i) => `<li class="${s.status}"><details data-k="${i}" ${open.has(String(i)) || (s.status === 'error') || (i === r.steps.length - 1 && r.status !== 'running') ? 'open' : ''}><summary><i style="background:${(T[s.type] || {}).color || '#999'}"></i><b>${esc(s.name)}</b><span class="mut sm">${esc((T[s.type] || {}).label || s.type)}${s.agent ? ' · ' + esc(s.agent) : ''}${s.engine ? ' · ' + (s.engine === 'deskwren' ? 'AI Deskwren' : s.engine === 'device' ? 'trên máy' : 'bộ hiểu lệnh') : ''}${s.port ? ' → ' + esc(FC.PORT_LABEL[s.port] || s.port) : ''}</span><span class="flex"></span><span class="fx-st ${s.status}">${ST[s.status] || s.status}${s.endedAt ? ' · ' + ((s.endedAt - s.startedAt) / 1000).toFixed(1) + 's' : ''}</span></summary>
       ${(s.calls || []).map((c) => `<div class="fx-call ${c.ok === false ? 'bad' : ''}"><code>${esc(c.name)}</code> <span class="mut sm">${esc(JSON.stringify(c.input)).slice(0, 160)}</span>${c.out ? `<pre>${esc(c.out)}</pre>` : ''}</div>`).join('')}
       ${s.note ? `<div class="mut sm">${esc(s.note)}</div>` : ''}${s.out ? `<pre>${esc(s.out)}</pre>` : ''}</details></li>`).join('')}</ol>
     ${r.status === 'done' && r.result ? `<div class="fx-result"><div class="mut sm">Kết quả</div><div class="fx-md">${esc(r.result)}</div></div>` : ''}`;
@@ -72,7 +72,7 @@ async function renderFlows(el, openId) {
   el.innerHTML = '<div class="page"><div class="pagein"><p class="mut">Đang tải…</p></div></div>';
   const [d, rs] = await Promise.all([H.api('GET', '/api/flow/flows').catch(() => ({ flows: [], templates: [] })), H.api('GET', '/api/flow/runs').catch(() => ({ runs: [] })), loadAgents()]);
   el.innerHTML = `<div class="page"><div class="pagein">
-    <div class="fx-hero"><div><h2>Flow cho agent</h2><p class="mut">Ghép các bước: lệnh Socin, Deskwren, MCP; hỏi AI; giao cho agent; rẽ nhánh; dừng chờ bạn duyệt. Chạy tay, theo giờ, hoặc nhờ trợ lý chat "chạy flow …".</p></div>
+    <div class="fx-hero"><div><h2>Flow cho agent</h2><p class="mut">Ghép các bước: lệnh Deskwren, Deskwren, MCP; hỏi AI; giao cho agent; rẽ nhánh; dừng chờ bạn duyệt. Chạy tay, theo giờ, hoặc nhờ trợ lý chat "chạy flow …".</p></div>
       <div class="fx-ai"><input id="fxAsk" placeholder="✨ Mô tả quy trình, ví dụ: mỗi sáng xem VPS, có lỗi thì báo và chờ mình duyệt khởi động lại"><button class="cta" id="fxAskGo">AI thiết kế</button><button class="ghost" id="fxNew">＋ Flow trống</button></div></div>
     <h2>Flow của bạn</h2>
     <div class="cards">${d.flows.map((f) => `<div class="pcard fx-card" data-open="${esc(f.id)}"><div class="hd"><span class="ic">${esc(f.icon)}</span><b>${esc(f.name)}</b></div><p>${esc(f.summary || 'Chưa có mô tả')}</p>
@@ -125,7 +125,7 @@ function openEditor(el, flow) {
   const NW = 170, R = 36, cxy = (n) => [n.x + NW / 2, n.y + R];
   const outXY = (n, i) => { const [cx, cy] = cxy(n), k = T[n.type].outs.length; if (k <= 1) return [cx + R + 7, cy]; const a = (i === 0 ? -1 : 1) * 0.72; return [cx + (R + 7) * Math.cos(a), cy + (R + 7) * Math.sin(a)]; };
   const inXY = (n) => { const [cx, cy] = cxy(n); return [cx - R - 7, cy]; };
-  const CONN_COLOR = { shub: '#0B7F8F', socin: '#2F6FED', flow: '#5F7A8A' };
+  const CONN_COLOR = { shub: '#0B7F8F', deskwren: '#2F6FED', flow: '#5F7A8A' };
   const look = (n) => {
     if (n.type === 'tool') { const t = H.tools().find((x) => x.name === n.cfg.tool); const k = t ? FC.connOf(t) : n.cfg.conn || ''; return { icon: k ? CONN_ICON(k) : T.tool.icon, color: CONN_COLOR[k] || (k.startsWith('mcp:') ? '#7A5AF8' : T.tool.color), sub: t ? t.title : k ? CONN_LABEL(k) : T.tool.label }; }
     if (n.type === 'agent') { const a = agentsCache.find((x) => x.id === n.cfg.agentId); return { icon: a ? a.icon : T.agent.icon, color: T.agent.color, sub: a ? 'Agent · ' + a.name : 'Agent' }; }
@@ -293,7 +293,7 @@ async function renderAgents(el, openId) {
   const [tpl, rs] = await Promise.all([H.api('GET', '/api/flow/agents').then((d) => d.templates || []).catch(() => []), H.api('GET', '/api/flow/runs').catch(() => ({ runs: [] }))]);
   const flows = (await H.api('GET', '/api/flow/flows').catch(() => ({ flows: [] }))).flows;
   el.innerHTML = `<div class="page"><div class="pagein">
-    <div class="row"><p class="mut" style="margin:0;flex:1">Mỗi agent có vai trò, hướng dẫn riêng, model (AI Socin hoặc trên máy), mức quyền và danh sách lệnh được dùng. Agent làm việc trong bước <b>Agent</b> của flow, khi bạn giao việc trực tiếp, hoặc khi trợ lý chat nhờ.</p><button class="cta" id="agNew">＋ Agent mới</button></div>
+    <div class="row"><p class="mut" style="margin:0;flex:1">Mỗi agent có vai trò, hướng dẫn riêng, model (AI Deskwren hoặc trên máy), mức quyền và danh sách lệnh được dùng. Agent làm việc trong bước <b>Agent</b> của flow, khi bạn giao việc trực tiếp, hoặc khi trợ lý chat nhờ.</p><button class="cta" id="agNew">＋ Agent mới</button></div>
     <div class="fx-ai" style="margin:4px 0 6px"><input id="agAsk" placeholder="✨ Mô tả agent bạn cần, ví dụ: agent theo dõi VPS, thấy ổ đĩa đầy thì báo và chờ mình duyệt dọn rác"><button class="cta" id="agAskGo">AI tạo agent</button></div>
     <div class="fx-ai fx-link" style="margin:0 0 6px"><input id="agLink" placeholder="🔗 Nhập agent/skill từ link: SKILL.md hoặc thư mục skill trên GitHub, gist, trang mẫu prompt agent"><button class="ghost" id="agLinkGo">Nhập từ link</button></div>
     <div class="cards">${agentsCache.map((a) => `<div class="pcard fx-card" data-ag="${esc(a.id)}"><div class="hd"><span class="ic">${esc(a.icon)}</span><b>${esc(a.name)}</b></div><p>${esc(a.role || 'Chưa có vai trò')}</p>
@@ -325,11 +325,11 @@ function importBanner(a, imp) {
   if (!imp) return `<div class="ag-imp"><span>🔗 Nhập từ <a href="${esc(a.source)}" target="_blank" rel="noopener">${esc(a.source.replace(/^https?:\/\//, '').slice(0, 70))}</a></span></div>`;
   const w = imp.warnings || [];
   return `<div class="ag-imp ${w.length ? 'warn' : ''}"><div><b>${imp.kind === 'skill' ? '🧩 Skill' : '🤖 Mẫu prompt'} nhập từ <a href="${esc(imp.source.url)}" target="_blank" rel="noopener">${esc((imp.source.url || '').replace(/^https?:\/\//, '').slice(0, 70))}</a></b> · bản nháp, <u>chưa lưu</u>. Xem và sửa rồi bấm <b>Lưu agent</b>.</div>
-    <ul>${imp.kept.length ? `<li>✓ Giữ ${imp.kept.length} lệnh có sẵn trong Socin: ${imp.kept.map((n) => `<code>${esc(n)}</code>`).join(' ')}${(imp.aiPicked || []).length ? ` (AI chọn thêm ${imp.aiPicked.length})` : ''}</li>` : '<li>Skill không ghi lệnh nào khớp: agent dùng mọi lệnh hợp quyền, hoặc tự chọn bên dưới.</li>'}
-      ${imp.dropped.length ? `<li>✗ Bỏ ${imp.dropped.length} lệnh Socin không có: ${imp.dropped.map((n) => `<code>${esc(n)}</code>`).join(' ')}</li>` : ''}
+    <ul>${imp.kept.length ? `<li>✓ Giữ ${imp.kept.length} lệnh có sẵn trong Deskwren: ${imp.kept.map((n) => `<code>${esc(n)}</code>`).join(' ')}${(imp.aiPicked || []).length ? ` (AI chọn thêm ${imp.aiPicked.length})` : ''}</li>` : '<li>Skill không ghi lệnh nào khớp: agent dùng mọi lệnh hợp quyền, hoặc tự chọn bên dưới.</li>'}
+      ${imp.dropped.length ? `<li>✗ Bỏ ${imp.dropped.length} lệnh Deskwren không có: ${imp.dropped.map((n) => `<code>${esc(n)}</code>`).join(' ')}</li>` : ''}
       ${w.map((x) => `<li class="bad">⚠ ${esc(x)}. Đã để quyền Chỉ xem, đọc kỹ hướng dẫn trước khi lưu.</li>`).join('')}
       ${imp.exists ? '<li class="bad">⚠ Đã có agent cùng tên, đổi tên nếu muốn giữ cả hai.</li>' : ''}</ul>
-    <div class="row"><span class="mut sm">Muốn Deskwren AI dùng skill này cho mọi người? Gửi vào thư viện skill: admin Socin duyệt rồi mở PR lên GitHub.</span><span class="flex"></span><button class="ghost sm" id="agPropose">📚 Gửi vào thư viện skill</button></div></div>`;
+    <div class="row"><span class="mut sm">Muốn Deskwren AI dùng skill này cho mọi người? Gửi vào thư viện skill: admin Deskwren duyệt rồi mở PR lên GitHub.</span><span class="flex"></span><button class="ghost sm" id="agPropose">📚 Gửi vào thư viện skill</button></div></div>`;
 }
 async function openAgent(el, a0, imp) {
   stopPoll();
@@ -368,7 +368,7 @@ async function openAgent(el, a0, imp) {
   if ($('agPropose')) $('agPropose').onclick = async () => {
     const c = collect(); const b = $('agPropose'); b.disabled = true;
     try {
-      const r = await H.api('POST', '/api/ai/call', { name: 'knowledge_propose', confirmed: true, mode: 'full', input: { type: 'skill', title: c.name, summary: (c.role || c.name).slice(0, 300), body: imp.body || c.instructions, domain: 'studio', sources: [imp.source.url].filter(Boolean), note: `Nhập từ link trong Deskwren (${imp.kind}). Lệnh Socin dùng: ${c.tools.join(', ') || 'mọi lệnh hợp quyền'}.` } });
+      const r = await H.api('POST', '/api/ai/call', { name: 'knowledge_propose', confirmed: true, mode: 'full', input: { type: 'skill', title: c.name, summary: (c.role || c.name).slice(0, 300), body: imp.body || c.instructions, domain: 'studio', sources: [imp.source.url].filter(Boolean), note: `Nhập từ link trong Deskwren (${imp.kind}). Lệnh Deskwren dùng: ${c.tools.join(', ') || 'mọi lệnh hợp quyền'}.` } });
       if (r.isError) throw new Error(r.text); toast(r.text); b.textContent = '✓ Đã gửi vào hàng chờ';
     } catch (e) { toast(e.message, 1); b.disabled = false; }
   };

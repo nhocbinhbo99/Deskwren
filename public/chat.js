@@ -12,7 +12,7 @@ const api = async (method, p, data) => { const r = await fetch(p, { method, head
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 const S = { chats: [], currentId: null, projects: [], projectId: store.get('sc.project', null), busy: false, running: null, mode: store.get('sc.mode', 'edit'), llm: null, account: { linked: false }, tools: [], apps: [], images: [], view: 'chat', engine: null, filter: '', agents: [], threads: [], threadId: null, thread: null, artTab: 'view', queue: [], queueChat: null, forceScroll: true };
-const MODE_LABEL = { auto: 'Tự động', socin: 'AI Socin', local: 'Trên máy' };
+const MODE_LABEL = { auto: 'Tự động', deskwren: 'AI Deskwren', local: 'Trên máy' };
 const SEND_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
 const STOP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>';
 const FIRST_ARG = { open_app: 'id', run_tests: 'repo', vps_status: 'server', vps_logs: 'server', vps_backup: 'server', remote_connect: 'target', list_repos: 'q', files_list: 'q', creator_projects: 'q', test_reports: 'repo', ci_status: 'repo', ci_run: 'repo', seo_page_check: 'url', seo_sitemap: 'site' };
@@ -219,29 +219,29 @@ document.querySelectorAll('.railnav a[data-view]').forEach((a) => { a.onclick = 
 
 function renderAcct() {
   const a = S.account;
-  if (!a.linked) { $('acct').innerHTML = `<div class="who"><span class="av">⌁</span><span><b>Đang dùng offline</b><small>Model trên máy, lệnh Deskwren</small></span></div><button id="loginBtn">Đăng nhập tài khoản Socin</button>`; }
+  if (!a.linked) { $('acct').innerHTML = `<div class="who"><span class="av">⌁</span><span><b>Đang dùng offline</b><small>Model trên máy, lệnh Deskwren</small></span></div><button id="loginBtn">Đăng nhập tài khoản Deskwren</button>`; }
   else {
-    const name = (a.me && (a.me.name || '')) || 'Tài khoản Socin';
+    const name = (a.me && (a.me.name || '')) || 'Tài khoản Deskwren';
     $('acct').innerHTML = `<div class="who"><span class="av">${esc(name.slice(0, 1).toUpperCase())}</span><span><b>${esc(name)}</b><small><span class="dot ${a.online && !a.error ? 'on' : 'off'}"></span>${esc(a.me && a.me.tenant ? a.me.tenant : a.baseUrl.replace(/^https?:\/\//, ''))}${a.error ? ' · ' + esc(a.error) : ''}</small></span></div><button id="loginBtn">Đổi tài khoản</button>`;
   }
   $('loginBtn').onclick = openLogin;
 }
 
-// ---------- đăng nhập Socin ----------
-const fixUrl = (u) => { u = String(u || '').trim().replace(/\/+$/, ''); if (u && !/^[a-z]+:\/\//i.test(u)) u = 'https://' + u; return /^https?:\/\/([\w-]+\.)*(sprimet?\.net|socin\.org)(:\d+)?(\/|$)/i.test(u) && !/^https?:\/\/app\.socin\.org/i.test(u) ? 'https://app.socin.org' : u; }; // tên miền cũ/gõ nhầm
+// ---------- đăng nhập Deskwren ----------
+const fixUrl = (u) => { u = String(u || '').trim().replace(/\/+$/, ''); if (u && !/^[a-z]+:\/\//i.test(u)) u = 'https://' + u; return u; };
 const lgMsg = (t, ok) => { const el = $('lgErr'); el.textContent = t; el.style.color = ok ? 'var(--ok)' : ''; };
-function openLogin() { lgMsg(''); $('lgUrl').value = fixUrl(S.account.baseUrl) || 'https://app.socin.org'; $('lgKey').value = ''; $('lgPw').value = ''; $('login').showModal(); }
+function openLogin() { lgMsg(''); $('lgUrl').value = fixUrl(S.account.baseUrl) || ''; $('lgKey').value = ''; $('lgPw').value = ''; $('login').showModal(); }
 $('lgOff').onclick = () => $('login').close();
 $('lgSave').onclick = async (e) => {
   e.preventDefault();
   const url = fixUrl($('lgUrl').value); $('lgUrl').value = url; const key = $('lgKey').value.trim();
   if (!/^https:\/\//.test(url) && !/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)) { lgMsg('Địa chỉ phải bắt đầu bằng https://'); return; }
   const user = $('lgUser').value.trim(), pw = $('lgPw').value;
-  if (!key && !(user && pw)) { lgMsg('Nhập tên đăng nhập và mật khẩu Socin (hoặc khoá S Creator)'); return; }
+  if (!key && !(user && pw)) { lgMsg('Nhập tên đăng nhập và mật khẩu Deskwren (hoặc khoá S Creator)'); return; }
   $('lgSave').disabled = true; $('lgSave').textContent = 'Đang đăng nhập…'; lgMsg('Đang kết nối ' + url.replace(/^https?:\/\//, '') + '…', true);
   try {
     if (!key && user && pw) { const r = await api('POST', '/api/ai/login', { baseUrl: url, username: user, password: pw }); if (r.error) throw new Error(r.error); }
-    else { const r = await api('POST', '/api/cr/settings/save', { socinBaseUrl: url, ...(key ? { socinToken: key } : {}) }); if (r.error) throw new Error(r.error); }
+    else { const r = await api('POST', '/api/cr/settings/save', { deskwrenBaseUrl: url, ...(key ? { deskwrenToken: key } : {}) }); if (r.error) throw new Error(r.error); }
   } catch (err) { lgMsg('Đăng nhập không được: ' + (err.message || 'lỗi không rõ')); $('lgSave').disabled = false; $('lgSave').textContent = 'Đăng nhập'; return; }
   $('lgPw').value = ''; await loadAccount(); $('lgSave').disabled = false; $('lgSave').textContent = 'Đăng nhập';
   if (S.account.error && !S.account.outdated) { lgMsg('Đã lưu khoá nhưng chưa kết nối được: ' + S.account.error); return; }
@@ -274,7 +274,7 @@ function renderHead() {
   const c = current(); const p = project(c ? c.projectId : S.projectId);
   if (S.view === 'projects') { setHead('Dự án', ''); return; }
   if (S.view === 'flows' || S.view === 'agents') return; // FlowUI tự đặt tiêu đề
-  if (S.view === 'schedules') { setHead('Định kỳ', 'Việc lặp lại cho AI Socin, mỗi lần chạy là một luồng'); return; }
+  if (S.view === 'schedules') { setHead('Định kỳ', 'Việc lặp lại cho AI Deskwren, mỗi lần chạy là một luồng'); return; }
   const t = S.threadId && S.view === 'chat' ? (S.thread || threadOf(S.threadId)) : null;
   if (t) {
     const tp = project(t.projectId);
@@ -286,7 +286,7 @@ function renderHead() {
     const a0 = $('crumb').querySelector('a'); if (a0) a0.onclick = () => go('projects', a0.dataset.p);
     return;
   }
-  if (S.view === 'plugins') { setHead('Thư viện', 'Plugin trên máy, kho plugin Socin, máy chủ MCP, cổng MCP cho AI khác'); return; }
+  if (S.view === 'plugins') { setHead('Thư viện', 'Plugin trên máy, kho plugin Deskwren, máy chủ MCP, cổng MCP cho AI khác'); return; }
   $('title').textContent = c ? c.title : 'Cuộc trò chuyện mới';
   $('crumb').innerHTML = p ? `<a data-p="${esc(p.id)}">${esc(p.icon)} ${esc(p.name)}</a>` : '';
   const a = $('crumb').querySelector('a'); if (a) a.onclick = () => go('projects', a.dataset.p);
@@ -294,8 +294,8 @@ function renderHead() {
 function renderEngine() {
   const e = S.engine; const el = $('engine');
   const ai = S.account.ai;
-  el.textContent = e === 'socin' ? `AI Socin${S.engineModel ? ' · ' + S.engineModel : ai ? ' · ' + (ai.provider_label || ai.provider) : ''}` : e === 'device' ? `Trên máy · ${S.llm ? S.llm.config.model : ''}` : e === 'rules' ? 'Bộ hiểu lệnh' : '';
-  el.title = e === 'socin' && S.engineNote ? S.engineNote : '';
+  el.textContent = e === 'deskwren' ? `AI Deskwren${S.engineModel ? ' · ' + S.engineModel : ai ? ' · ' + (ai.provider_label || ai.provider) : ''}` : e === 'device' ? `Trên máy · ${S.llm ? S.llm.config.model : ''}` : e === 'rules' ? 'Bộ hiểu lệnh' : '';
+  el.title = e === 'deskwren' && S.engineNote ? S.engineNote : '';
   el.hidden = !e || S.view !== 'chat';
 }
 function renderAll() { renderHead(); renderList(); if (S.view === 'chat') renderMsgs(); renderEngine(); }
@@ -326,7 +326,7 @@ function renderMsgs() {
       if (S.editIdx === idx && !busy) { html += `<div class="urow editing"><div class="uedit"><textarea id="ueText" rows="3" aria-label="Sửa câu hỏi">${esc(A.textOf(m))}</textarea><div class="ueb"><span class="mut">Câu trả lời cũ được giữ thành phiên bản trước.</span><button class="ghost sm" data-uecancel>Huỷ</button><button class="sm" data-uesend="${idx}">Gửi</button></div></div></div>`; return; }
       const vi = CC.versionInfo(c, idx);
       const itk = S.intake && S.intake.chatId === c.id && S.intake.idx === idx ? S.intake : null;
-      const itHtml = itk ? `<div class="mut sm intake" title="${esc(itk.reason)}${itk.by === 'model' ? ' · ' + esc(itk.model) + ' · ' + itk.ms + ' ms' : ' · phân loại bằng luật'}">🛎 ${esc(itk.badge)}${itk.suggest === 'code' ? ' · <a href="/code.html">Mở Socin Code</a>' : ''}</div>` : '';
+      const itHtml = itk ? `<div class="mut sm intake" title="${esc(itk.reason)}${itk.by === 'model' ? ' · ' + esc(itk.model) + ' · ' + itk.ms + ' ms' : ' · phân loại bằng luật'}">🛎 ${esc(itk.badge)}${itk.suggest === 'code' ? ' · <a href="/code.html">Mở Deskwren Code</a>' : ''}</div>` : '';
       html += `<div class="urow">${bubble}${itHtml}<div class="uacts">${vi ? `<span class="vnav"><button class="ghost xs" data-ver="${idx}:${vi.cur - 1}" ${vi.cur === 0 || busy ? 'disabled' : ''} aria-label="Phiên bản trước">‹</button>${vi.cur + 1}/${vi.total}<button class="ghost xs" data-ver="${idx}:${vi.cur + 1}" ${vi.cur === vi.total - 1 || busy ? 'disabled' : ''} aria-label="Phiên bản sau">›</button></span>` : ''}${busy ? '' : `<a data-ucopy="${idx}">Sao chép</a><a data-uedit="${idx}" title="Sửa câu này rồi gửi lại; câu trả lời cũ giữ thành phiên bản trước">Sửa</a>`}</div></div>`;
       return;
     }
@@ -464,7 +464,7 @@ function helloHtml() {
   const p = project(S.projectId);
   const online = S.apps.filter((a) => a.type !== 'launch').slice(0, 10);
   const starters = [
-    ['Máy đang chạy gì?', 'Xem trạng thái Deskwren, Zoom worker, VPS', 'Tình hình máy và các ứng dụng Socin hiện thế nào?'],
+    ['Máy đang chạy gì?', 'Xem trạng thái Deskwren, Zoom worker, VPS', 'Tình hình máy và các ứng dụng Deskwren hiện thế nào?'],
     ['Triển khai lên VPS', 'Cập nhật dự án từ GitHub', 'Liệt kê server VPS và dự án, mình muốn triển khai bản mới.'],
     ['Kiểm thử một repo', 'Lint, build, test, bảo mật', 'Kiểm thử repo shub giúp mình.'],
     ['Tạo agent bằng lời', 'Mô tả nhu cầu, AI soạn agent', 'Tạo agent theo dõi VPS, thấy lỗi thì báo mình.'],
@@ -502,7 +502,7 @@ $('ctxBtn').onclick = () => { if (!$('side').hidden && !$('sideBody').hidden) { 
 async function contextNow(query) {
   const c = current(); const pid = c ? c.projectId : S.projectId; const p = project(pid);
   const a = S.account;
-  const base = A.contextText({ now: new Date().toLocaleString('vi-VN'), user: a.linked && a.me ? `${a.me.name}${a.me.tenant ? ' (' + a.me.tenant + ')' : ''}` : 'chưa đăng nhập Socin (offline)', apps: S.apps.map((x) => `${x.name}[${x.id}]${x.online === true ? ' đang chạy' : ''}`).join(', ').slice(0, budget() === 'small' ? 500 : 1200) });
+  const base = A.contextText({ now: new Date().toLocaleString('vi-VN'), user: a.linked && a.me ? `${a.me.name}${a.me.tenant ? ' (' + a.me.tenant + ')' : ''}` : 'chưa đăng nhập Deskwren (offline)', apps: S.apps.map((x) => `${x.name}[${x.id}]${x.online === true ? ' đang chạy' : ''}`).join(', ').slice(0, budget() === 'small' ? 500 : 1200) });
   const open = S.threads.filter((t) => (t.parentId === (c && c.id) || (pid && t.projectId === pid)) && (t.status === 'working' || t.status === 'waiting' || Date.now() - t.updatedAt < 6 * 3600e3)).slice(0, 6);
   const thr = open.length ? `\nLuồng gần đây: ${open.map((t) => `${t.title} [${t.id}] ${PC.THREAD_STATUS[t.status]}${t.summary ? ': ' + t.summary.slice(0, 100) : ''}`).join('; ')}. Việc mới lớn/lâu → thread_start; nói về việc của một luồng → thread_message.` : '\nViệc lớn, nhiều bước hoặc chạy lâu → mở luồng riêng bằng thread_start. Nội dung dài để dùng lại → artifact_create.';
   const ags = (S.agents || []).filter((g) => !g.projectId || g.projectId === pid).slice(0, 8);
@@ -559,8 +559,8 @@ function askPermission(def, input) {
   });
 }
 async function runTool(chatId, name, input) {
-  const w = A.unwrapRun(name, input); // socin_run: hỏi quyền và chạy như gọi thẳng lệnh bên trong
-  if (w) { if (!w.name || w.name === 'socin_run') return { text: 'Thiếu tên lệnh (lấy từ socin_find)', isError: true }; const r = await runTool(chatId, w.name, w.input); return r && typeof r.text === 'string' ? { ...r, text: A.capText(r.text, w.offset) } : r; }
+  const w = A.unwrapRun(name, input); // deskwren_run: hỏi quyền và chạy như gọi thẳng lệnh bên trong
+  if (w) { if (!w.name || w.name === 'deskwren_run') return { text: 'Thiếu tên lệnh (lấy từ deskwren_find)', isError: true }; const r = await runTool(chatId, w.name, w.input); return r && typeof r.text === 'string' ? { ...r, text: A.capText(r.text, w.offset) } : r; }
   const def = toolDef(name);
   if (!def) return { text: `Không có lệnh "${name}"`, isError: true };
   if (!A.allowedBy(S.mode, def.access)) return { text: `Trợ lý đang để quyền "${A.MODES[S.mode]}", lệnh ${name} chưa được phép. Nhờ người dùng đổi ô "Quyền" dưới khung chat.`, isError: true };
@@ -652,7 +652,7 @@ async function send(text, opt = {}) {
     if ((current() || {}).messages.length >= 12 && !opt.model) { S.running = 'Đang nén phần hội thoại cũ'; renderMsgs(); await compactChat(chatId, false); S.running = null; }
     await Promise.all([loadTools(), loadApps()]);
     const visible = S.tools.filter((d) => A.allowedBy(S.mode, d.access));
-    // lệnh plugin đang cất trong Thư viện không gửi sẵn cho model (bớt token); model tìm bằng socin_find, gọi bằng socin_run
+    // lệnh plugin đang cất trong Thư viện không gửi sẵn cho model (bớt token); model tìm bằng deskwren_find, gọi bằng deskwren_run
     const apiTools = visible.filter((d) => !d.lazy).map((d) => ({ name: d.name, description: d.description, input_schema: d.inputSchema }));
     let context = await contextNow(q);
     const llm = await refreshLlm();
@@ -698,16 +698,16 @@ async function send(text, opt = {}) {
       } finally { if (S.ctl === ctl) S.ctl = null; }
     };
     const stopped = () => { const t = A.liveVisible(S.live); S.live = ''; return { ok: true, content: [{ type: 'text', text: (t ? t + '\n\n' : '') + '(đã dừng)' }] }; };
-    // AI Socin hết hạn mức (429), quá tải (5xx) hay mất mạng thì cũng chuyển sang model trên máy (máy chủ cũ chỉ báo fallback khi lỗi tạm).
+    // AI Deskwren hết hạn mức (429), quá tải (5xx) hay mất mạng thì cũng chuyển sang model trên máy (máy chủ cũ chỉ báo fallback khi lỗi tạm).
     const finish = (r, fallbackOk) => { if (r.aborted || abort) return stopped(); S.live = ''; if (r.ok) { S.engineModel = r.switched && r.model ? r.model : ''; S.engineNote = r.switched || ''; } return r.ok ? { ok: true, content: r.content } : { ok: false, fallback: fallbackOk && (!!r.fallback || !!r.offline || r.status === 429 || Number(r.status) >= 500), error: r.error || 'lỗi' }; };
     const cmp = () => (S.chats.find((x) => x.id === chatId) || {}).compact; // phần cũ đã nén thì gửi bản tóm tắt thay cho phần đó
-    const socin = S.account.linked && pref !== 'local' ? async (messages) => finish(await ask('/api/ai/socin', { messages: A.trimHistory(CC.forModel(messages, cmp())), tools: apiTools, context }), true) : null;
-    const device = llm && llm.ready && pref !== 'socin' ? async (messages) => finish(await ask('/api/ai/llm/chat', { messages: CC.forModel(messages, cmp()), tools: apiTools, context }), false) : null;
-    let onDevice = !socin || (!!it && it.route.target === 'device' && !!device);
-    const real = opt.model ? opt.model : socin || device ? async (messages) => {
-      if (!onDevice && socin) {
-        const r = await socin(messages);
-        if (r.ok) { S.engine = 'socin'; renderEngine(); return r; }
+    const deskwren = S.account.linked && pref !== 'local' ? async (messages) => finish(await ask('/api/ai/deskwren', { messages: A.trimHistory(CC.forModel(messages, cmp())), tools: apiTools, context }), true) : null;
+    const device = llm && llm.ready && pref !== 'deskwren' ? async (messages) => finish(await ask('/api/ai/llm/chat', { messages: CC.forModel(messages, cmp()), tools: apiTools, context }), false) : null;
+    let onDevice = !deskwren || (!!it && it.route.target === 'device' && !!device);
+    const real = opt.model ? opt.model : deskwren || device ? async (messages) => {
+      if (!onDevice && deskwren) {
+        const r = await deskwren(messages);
+        if (r.ok) { S.engine = 'deskwren'; renderEngine(); return r; }
         if (!r.fallback || !device) return r;
         onDevice = true;
       }
@@ -896,7 +896,7 @@ async function retry() {
 const input = $('input');
 function autosize() { input.style.height = 'auto'; input.style.height = Math.min(220, input.scrollHeight) + 'px'; }
 let slashSel = 0, slashHits = [];
-function groupOf(t) { return /^mcp_/.test(t.name) ? (t.title || '').split(':')[0] : t.plugin === 'socin' ? 'Socin' : 'Deskwren'; }
+function groupOf(t) { return /^mcp_/.test(t.name) ? (t.title || '').split(':')[0] : t.plugin === 'deskwren' ? 'Deskwren' : 'Deskwren'; }
 function openSlash() {
   const am = /^@([^\n]*)$/.exec(input.value); if (am && !/\s{2}|:/.test(am[1])) return openMention(am[1]);
   const m = /^\/([\w-]*)$/.exec(input.value.trim()); if (!m) return closeSlash();
@@ -982,7 +982,7 @@ function renderModelPop() {
   if (!l) { pop.innerHTML = '<p class="mut">Không đọc được trạng thái model.</p>'; return; }
   const ai = S.account.ai;
   const cur = A.LOCAL_MODELS.find((m) => m.id === l.config.model) || { label: l.config.model, sizeGb: '?', ramGb: '?' };
-  const socinLine = !S.account.linked ? 'Chưa đăng nhập Socin.' : ai ? (ai.enabled ? `${esc(ai.provider_label || ai.provider)} · ${esc(ai.model)} (khoá trong admin Socin)` : 'Doanh nghiệp chưa bật AI: admin cài ở Socin → Cài đặt → AI.') : 'Không đọc được AI của Socin.';
+  const deskwrenLine = !S.account.linked ? 'Chưa đăng nhập Deskwren.' : ai ? (ai.enabled ? `${esc(ai.provider_label || ai.provider)} · ${esc(ai.model)} (khoá trong admin Deskwren)` : 'Doanh nghiệp chưa bật AI: admin cài ở Deskwren → Cài đặt → AI.') : 'Không đọc được AI của Deskwren.';
   let local;
   if (l.pulling) local = `<div>Đang tải ${esc(l.pulling.model)}: ${l.pulling.percent}% <span class="mut sm">${esc(l.pulling.text)}</span></div><div class="bar"><i style="width:${l.pulling.percent}%"></i></div>`;
   else if (l.installing && l.installing.running) local = `<div>Đang cài Ollama… <span class="mut sm">${esc(l.installing.text || '')}</span></div>`;
@@ -990,8 +990,8 @@ function renderModelPop() {
   else if (!l.running) local = `<div class="mut">Ollama đã cài nhưng chưa chạy.</div><div class="row"><button class="cta sm" id="llmStart">Khởi động Ollama</button></div>`;
   else if (!l.ready) local = `<div>Chưa có model ${esc(cur.label)} trên máy. Tải khoảng ${cur.sizeGb} GB, khi chạy dùng chừng ${cur.ramGb} GB RAM. Ollama dùng chung với S Draw nên model đã tải ở đó dùng luôn được.</div><div class="row"><button class="cta sm" id="llmPull">Đồng ý tải ${esc(cur.label)}</button></div>`;
   else local = `<div><span class="tag ok">Sẵn sàng</span> ${esc(cur.label)} chạy trên máy, không cần mạng.</div>`;
-  pop.innerHTML = `<h4>Chế độ</h4><div class="modes">${['auto', 'socin', 'local'].map((m) => `<div class="opt ${l.config.mode === m ? 'on' : ''}" data-m="${m}"><b>${MODE_LABEL[m]}</b><span>${m === 'auto' ? 'AI Socin khi có mạng, mất mạng dùng model trên máy' : m === 'socin' ? 'Chỉ dùng AI của Socin' : 'Chỉ chạy trên máy, không gửi lên mạng'}</span></div>`).join('')}</div>
-    <h4>AI Socin</h4><div class="sm">${socinLine}${!S.account.linked ? ' <a href="#" id="llmLogin">Đăng nhập</a>' : ''}</div>
+  pop.innerHTML = `<h4>Chế độ</h4><div class="modes">${['auto', 'deskwren', 'local'].map((m) => `<div class="opt ${l.config.mode === m ? 'on' : ''}" data-m="${m}"><b>${MODE_LABEL[m]}</b><span>${m === 'auto' ? 'AI Deskwren khi có mạng, mất mạng dùng model trên máy' : m === 'deskwren' ? 'Chỉ dùng AI của Deskwren' : 'Chỉ chạy trên máy, không gửi lên mạng'}</span></div>`).join('')}</div>
+    <h4>AI Deskwren</h4><div class="sm">${deskwrenLine}${!S.account.linked ? ' <a href="#" id="llmLogin">Đăng nhập</a>' : ''}</div>
     <h4>Model trên máy (Ollama)</h4>
     <div class="modes" style="grid-template-columns:1fr 1fr">${A.LOCAL_MODELS.map((m) => `<div class="opt ${l.config.model === m.id ? 'on' : ''}" data-model="${esc(m.id)}"><b>${esc(m.label)}${m.recommended ? ' · đề xuất' : ''}${l.models.some((x) => x === m.id || x === m.id + ':latest') ? ' ✓' : ''}</b><span>${m.sizeGb} GB tải · ~${m.ramGb} GB RAM. ${esc(m.note)}</span></div>`).join('')}</div>
     ${local}${l.installing && !l.installing.running && l.installing.text ? `<div class="sm ${l.installing.ok ? '' : 'err'}">${esc(l.installing.text)}</div>` : ''}
@@ -1017,7 +1017,7 @@ function renderModelPop() {
 async function renderIntakeBox() {
   const el = $('intakeBox'); if (!el) return;
   let d; try { d = await api('GET', '/api/intake'); } catch (e) { el.textContent = e.message; return; }
-  const c = d.config; const st = d.stats || {}; const T = { device: 'trên máy', socin: 'AI Socin', agent: 'agent', thread: 'luồng riêng', none: 'chưa có AI' };
+  const c = d.config; const st = d.stats || {}; const T = { device: 'trên máy', deskwren: 'AI Deskwren', agent: 'agent', thread: 'luồng riêng', none: 'chưa có AI' };
   el.className = 'sm';
   el.innerHTML = `<label class="row"><input type="checkbox" id="itOn" ${c.on ? 'checked' : ''}> Model trên máy đọc tin trước, phân loại rồi giao cho AI phù hợp</label>
     <label class="row"><input type="checkbox" id="itEasy" ${c.localEasy ? 'checked' : ''}> Việc dễ (chào hỏi, tóm tắt, dịch, viết lại) để model trên máy làm, đỡ token Claude</label>
@@ -1029,14 +1029,14 @@ async function renderIntakeBox() {
   $('itEasy').onchange = (e) => save({ localEasy: e.target.checked });
   $('itThr').onchange = (e) => save({ autoThread: e.target.checked });
 }
-// Tìm web: AI tự gọi web_search khi cần. Nguồn Tự động = máy chủ Socin (nếu admin đã bật) rồi tới tìm ngay trên máy (mặc định DuckDuckGo, không cần khoá).
-const WEB_SRC = { auto: 'Tự động', socin: 'Chỉ qua Socin', device: 'Chỉ trên máy' };
+// Tìm web: AI tự gọi web_search khi cần. Nguồn Tự động = máy chủ Deskwren (nếu admin đã bật) rồi tới tìm ngay trên máy (mặc định DuckDuckGo, không cần khoá).
+const WEB_SRC = { auto: 'Tự động', deskwren: 'Chỉ qua Deskwren', device: 'Chỉ trên máy' };
 function webHtml() {
   const w = S.web; if (!w) return '';
   const p = (w.providers || []).find((x) => x.id === w.provider) || {};
-  const socinLine = !w.linked ? 'chưa đăng nhập Socin' : !w.socin ? 'không đọc được trạng thái máy chủ' : w.socin.enabled ? `máy chủ Socin đã bật (${esc(w.socin.provider || '')})` : 'admin Socin chưa bật tìm web';
-  return `<h4>Tìm web</h4><div class="sm mut">AI tự tìm trên web khi câu hỏi cần thông tin mới, không cần bật từng lần. Hiện tại: ${socinLine}.</div>
-    <div class="modes">${Object.entries(WEB_SRC).map(([k, v]) => `<div class="opt ${w.source === k ? 'on' : ''}" data-ws="${k}"><b>${v}</b><span>${k === 'auto' ? 'Socin trước, không được thì tìm trên máy' : k === 'socin' ? 'Dùng khoá tìm web của admin Socin' : 'Không qua máy chủ Socin'}</span></div>`).join('')}</div>
+  const deskwrenLine = !w.linked ? 'chưa đăng nhập Deskwren' : !w.deskwren ? 'không đọc được trạng thái máy chủ' : w.deskwren.enabled ? `máy chủ Deskwren đã bật (${esc(w.deskwren.provider || '')})` : 'admin Deskwren chưa bật tìm web';
+  return `<h4>Tìm web</h4><div class="sm mut">AI tự tìm trên web khi câu hỏi cần thông tin mới, không cần bật từng lần. Hiện tại: ${deskwrenLine}.</div>
+    <div class="modes">${Object.entries(WEB_SRC).map(([k, v]) => `<div class="opt ${w.source === k ? 'on' : ''}" data-ws="${k}"><b>${v}</b><span>${k === 'auto' ? 'Deskwren trước, không được thì tìm trên máy' : k === 'deskwren' ? 'Dùng khoá tìm web của admin Deskwren' : 'Không qua máy chủ Deskwren'}</span></div>`).join('')}</div>
     <label class="sm">Nguồn tìm trên máy <select id="wsProv">${(w.providers || []).map((x) => `<option value="${esc(x.id)}" ${x.id === w.provider ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>
     <div class="sm mut">${esc(p.help || '')}</div>
     ${p.needsKey ? `<div class="row"><input id="wsKey" type="password" autocomplete="off" placeholder="${w.has_key ? 'Đã lưu khoá (nhập để thay)' : 'Dán khoá API'}" style="flex:1"><button class="ghost sm" id="wsSaveKey">Lưu khoá</button></div>` : ''}
@@ -1049,7 +1049,7 @@ function bindWeb() {
   const pv = $('wsProv'); if (pv) pv.onchange = () => save({ provider: pv.value });
   const sk = $('wsSaveKey'); if (sk) sk.onclick = () => { const v = $('wsKey').value.trim(); if (v) save({ key: v }); };
   const su = $('wsSaveUrl'); if (su) su.onclick = () => save({ url: $('wsUrl').value.trim() });
-  const t = $('wsTest'); if (t) t.onclick = async () => { t.disabled = true; $('wsMsg').textContent = 'Đang tìm…'; try { const r = await api('POST', '/api/ai/websearch/test', { q: 'Socin' }); $('wsMsg').innerHTML = r.ok ? `✓ ${r.sources.length} kết quả: ${r.sources.slice(0, 2).map((x) => esc(x.site)).join(', ')}` : `<span class="err">${esc(r.text)}</span>`; } catch (e) { $('wsMsg').innerHTML = `<span class="err">${esc(e.message)}</span>`; } t.disabled = false; };
+  const t = $('wsTest'); if (t) t.onclick = async () => { t.disabled = true; $('wsMsg').textContent = 'Đang tìm…'; try { const r = await api('POST', '/api/ai/websearch/test', { q: 'Deskwren' }); $('wsMsg').innerHTML = r.ok ? `✓ ${r.sources.length} kết quả: ${r.sources.slice(0, 2).map((x) => esc(x.site)).join(', ')}` : `<span class="err">${esc(r.text)}</span>`; } catch (e) { $('wsMsg').innerHTML = `<span class="err">${esc(e.message)}</span>`; } t.disabled = false; };
 }
 function poll() { clearInterval(pollT); pollT = setInterval(async () => { await refreshLlm(); if (!$('modelPop').hidden) renderModelPop(); if (!S.llm || (!S.llm.pulling && !(S.llm.installing && S.llm.installing.running))) clearInterval(pollT); }, 1500); }
 document.addEventListener('mousedown', (e) => { if (!e.target.closest('#modelPop,#modelBtn')) $('modelPop').hidden = true; if (!e.target.closest('#toolPop,#toolsBtn')) $('toolPop').hidden = true; });
@@ -1100,7 +1100,7 @@ function desktopBox(d) {
   const permTxt = { granted: 'đã cấp quyền Trợ năng', denied: 'chưa cấp quyền Trợ năng', not_required: 'không cần cấp quyền' }[perm] || (perm ? 'quyền: ' + perm : '');
   return `<h2>Điều khiển ứng dụng máy tính</h2>
     <div class="box form">
-      <div class="row"><div style="flex:1"><b>🖥 Cho Deskwren AI đọc và thao tác ứng dụng trên máy</b><div class="mut sm">Finder, Excel, phần mềm kế toán... qua cây trợ năng của hệ điều hành (agent-desktop của Vercel Labs, Apache-2.0, chạy offline, không chụp màn hình). Đọc thì chạy ngay; mỗi lần bấm, gõ, nhấn phím, mở ứng dụng đều hỏi bạn. Không điều khiển Facebook, trình duyệt (dùng tiện ích trình duyệt Socin), trình quản lý mật khẩu; không gõ mật khẩu, OTP.</div></div>
+      <div class="row"><div style="flex:1"><b>🖥 Cho Deskwren AI đọc và thao tác ứng dụng trên máy</b><div class="mut sm">Finder, Excel, phần mềm kế toán... qua cây trợ năng của hệ điều hành (agent-desktop của Vercel Labs, Apache-2.0, chạy offline, không chụp màn hình). Đọc thì chạy ngay; mỗi lần bấm, gõ, nhấn phím, mở ứng dụng đều hỏi bạn. Không điều khiển Facebook, trình duyệt (dùng tiện ích trình duyệt Deskwren), trình quản lý mật khẩu; không gõ mật khẩu, OTP.</div></div>
         <span class="tag ${d.enabled ? 'ok' : ''}">${d.enabled ? 'Đang bật' : 'Đang tắt'}</span><button class="${d.enabled ? 'ghost' : 'cta'}" id="dkTog" ${d.installed || d.enabled ? '' : 'disabled title="Cài agent-desktop trước"'}>${d.enabled ? 'Tắt' : 'Bật'}</button></div>
       <div class="row sm"><span style="flex:1">${d.installed ? `✓ agent-desktop ${esc(d.version || '')} · <span class="mut">${esc(d.bin)}</span>${permTxt ? ` · <span class="${perm === 'denied' ? 'err' : ''}">${esc(permTxt)}</span>` : ''}` : d.installing ? 'Đang cài agent-desktop…' : 'Chưa cài agent-desktop trên máy này.'}${d.error ? ` · <span class="err">${esc(d.error)}</span>` : ''}</span>
         ${d.installed ? (perm && perm !== 'granted' && perm !== 'not_required' ? '<button class="ghost sm" id="dkPerm">Cấp quyền</button>' : '') : '<button class="cta sm" id="dkInst">Cài agent-desktop</button>'}</div>
@@ -1114,7 +1114,7 @@ function bindDesktop(el) {
   const inst = el.querySelector('#dkInst'); if (inst) inst.onclick = async () => { inst.disabled = true; res('Đang cài agent-desktop (npm, khoảng 1 phút)…'); try { await api('POST', '/api/desktop/install', {}); renderPlugins(); } catch (e) { inst.disabled = false; res(e.message, true); } };
   const perm = el.querySelector('#dkPerm'); if (perm) perm.onclick = async () => { const r = await api('POST', '/api/desktop/permissions', {}).catch((e) => ({ error: e.message })); res(r.error ? r.error : 'Đã mở Cài đặt hệ thống. Cấp quyền xong mở lại Thư viện để kiểm tra.', !!r.error); };
 }
-/** Plugin trên máy (plugins/<id>/socin-plugin.json): lệnh cất trong thư viện, AI gọi khi cần; tắt thì AI không thấy. */
+/** Plugin trên máy (plugins/<id>/deskwren-plugin.json): lệnh cất trong thư viện, AI gọi khi cần; tắt thì AI không thấy. */
 function libHtml(lib) {
   const list = (lib && lib.plugins) || []; if (!list.length) return '';
   const cats = lib.cats || {};
@@ -1129,7 +1129,7 @@ function libHtml(lib) {
 /** Mẫu cấu hình HTTP cho cổng MCP: Cursor/Windsurf dùng mcpServers + url; VS Code dùng servers + type "http". token '' = che. */
 function gwHttp(gw, kind, token) {
   const headers = { Authorization: 'Bearer ' + (token || '••••••') };
-  return kind === 'vscode' ? { servers: { socin: { type: 'http', url: gw.url, headers } } } : { mcpServers: { socin: { url: gw.url, headers } } };
+  return kind === 'vscode' ? { servers: { deskwren: { type: 'http', url: gw.url, headers } } } : { mcpServers: { deskwren: { url: gw.url, headers } } };
 }
 async function renderPlugins() {
   const el = $('v-plugins');
@@ -1138,17 +1138,17 @@ async function renderPlugins() {
   const servers = cat.servers || [];
   const instOf = (p) => servers.find((s) => s.pluginId === p.id);
   const a = S.account;
-  const cats = { socin: 'Socin', design: 'Thiết kế & 3D', dev: 'Lập trình', content: 'Nội dung', data: 'Dữ liệu', system: 'Hệ thống' };
+  const cats = { deskwren: 'Deskwren', design: 'Thiết kế & 3D', dev: 'Lập trình', content: 'Nội dung', data: 'Dữ liệu', system: 'Hệ thống' };
   el.innerHTML = `<div class="page"><div class="pagein">
-    <div class="box row"><div style="flex:1"><b>${a.linked ? 'Đã đăng nhập Socin' : 'Đang dùng offline'}</b><div class="mut sm">${a.linked ? `${esc((a.me && a.me.name) || '')} ${a.me && a.me.tenant ? '· ' + esc(a.me.tenant) : ''} · ${esc(a.baseUrl)}. Kho plugin lấy từ Socin.` : 'Kho plugin dùng bản có sẵn trong Deskwren. Đăng nhập để dùng AI Socin, lệnh Socin và kho plugin mới nhất.'}</div></div><button class="${a.linked ? 'ghost' : 'cta'}" id="plLogin">${a.linked ? 'Đổi tài khoản' : 'Đăng nhập Socin'}</button></div>
+    <div class="box row"><div style="flex:1"><b>${a.linked ? 'Đã đăng nhập Deskwren' : 'Đang dùng offline'}</b><div class="mut sm">${a.linked ? `${esc((a.me && a.me.name) || '')} ${a.me && a.me.tenant ? '· ' + esc(a.me.tenant) : ''} · ${esc(a.baseUrl)}. Kho plugin lấy từ Deskwren.` : 'Kho plugin dùng bản có sẵn trong Deskwren. Đăng nhập để dùng AI Deskwren, lệnh Deskwren và kho plugin mới nhất.'}</div></div><button class="${a.linked ? 'ghost' : 'cta'}" id="plLogin">${a.linked ? 'Đổi tài khoản' : 'Đăng nhập Deskwren'}</button></div>
     ${libHtml(lib)}
-    <h2>Kho plugin ${cat.source === 'socin' ? 'Socin' : '(offline)'}</h2>
-    <div class="cards">${cat.plugins.map((p) => { const s = instOf(p); const builtin = p.kind === 'builtin'; const blocked = p.needsSocin && !a.linked;
-      const state = builtin ? (blocked ? '<span class="tag warn">Cần đăng nhập Socin</span>' : '<span class="tag ok">Có sẵn</span>') : s ? (!s.enabled ? '<span class="tag">Đã tắt</span>' : s.error ? '<span class="tag warn">Chưa kết nối được</span>' : `<span class="tag ok">Đã bật${s.tools != null ? ' · ' + s.tools + ' lệnh' : ''}</span>`) : '';
+    <h2>Kho plugin ${cat.source === 'deskwren' ? 'Deskwren' : '(offline)'}</h2>
+    <div class="cards">${cat.plugins.map((p) => { const s = instOf(p); const builtin = p.kind === 'builtin'; const blocked = p.needsDeskwren && !a.linked;
+      const state = builtin ? (blocked ? '<span class="tag warn">Cần đăng nhập Deskwren</span>' : '<span class="tag ok">Có sẵn</span>') : s ? (!s.enabled ? '<span class="tag">Đã tắt</span>' : s.error ? '<span class="tag warn">Chưa kết nối được</span>' : `<span class="tag ok">Đã bật${s.tools != null ? ' · ' + s.tools + ' lệnh' : ''}</span>`) : '';
       return `<div class="pcard"><div class="hd"><span class="ic">${esc(p.icon)}</span><b>${esc(p.name)}</b></div><p>${esc(p.description)}</p>
         <div class="ft">${state}<span class="tag">${esc(cats[p.category] || p.category)}</span>${p.offline ? '<span class="tag">Chạy offline</span>' : '<span class="tag">Cần mạng</span>'}${p.requires ? `<span class="tag">cần ${esc(p.requires.join(', '))}</span>` : ''}</div>
         <div class="ft">${builtin ? (blocked ? '<button class="cta sm" data-login="1">Đăng nhập</button>' : '') : s ? `<button class="ghost sm" data-test="${esc(s.id)}">Thử</button><button class="ghost sm" data-tog="${esc(s.id)}" data-on="${s.enabled ? 0 : 1}">${s.enabled ? 'Tắt' : 'Bật'}</button>` : `<button class="cta sm" data-inst="${esc(p.id)}">Cài</button>`}${p.homepage ? `<a class="sm" href="${esc(p.homepage)}" target="_blank" rel="noopener">Trang chủ</a>` : ''}</div><div class="sm mut" data-res="${esc(s ? s.id : p.id)}"></div></div>`; }).join('')}</div>
-    ${cat.store && cat.store.length ? `<h2>Dịch vụ trong Store Socin</h2><div class="cards">${cat.store.map((i) => `<div class="pcard"><b>${esc(i.name)}</b><p>${esc(i.description)}</p><div class="ft"><span class="tag">${Number(i.price_vnd).toLocaleString('vi-VN')}đ${i.recurring ? '/tháng' : ''}</span>${cat.storeUrl ? `<a class="sm" href="${esc(cat.storeUrl)}" target="_blank" rel="noopener">Mua trong Socin</a>` : ''}</div></div>`).join('')}</div>` : ''}
+    ${cat.store && cat.store.length ? `<h2>Dịch vụ trong Store Deskwren</h2><div class="cards">${cat.store.map((i) => `<div class="pcard"><b>${esc(i.name)}</b><p>${esc(i.description)}</p><div class="ft"><span class="tag">${Number(i.price_vnd).toLocaleString('vi-VN')}đ${i.recurring ? '/tháng' : ''}</span>${cat.storeUrl ? `<a class="sm" href="${esc(cat.storeUrl)}" target="_blank" rel="noopener">Mua trong Deskwren</a>` : ''}</div></div>`).join('')}</div>` : ''}
     ${dk ? desktopBox(dk) : ''}
     <h2>Máy chủ MCP đã kết nối</h2>
     <div class="box">${servers.map((s) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><b style="min-width:150px">${esc(s.name)}</b><span class="mut sm" style="flex:1;word-break:break-all">${esc(s.kind === 'mcp-http' ? (s.url === 'auto' ? 'tự dò cổng S Draw' : s.url) : [s.command, ...(s.args || [])].join(' '))}${s.hasToken ? ' · có mã khoá' : ''}${s.error ? ` · <span class="err">${esc(s.error)}</span>` : ''}</span><span class="tag ${s.enabled ? 'ok' : ''}">${s.enabled ? 'Bật' : 'Tắt'}</span><button class="ghost sm" data-test="${esc(s.id)}">Thử</button><button class="ghost sm" data-tog="${esc(s.id)}" data-on="${s.enabled ? 0 : 1}">${s.enabled ? 'Tắt' : 'Bật'}</button>${s.builtin ? '' : `<button class="ghost sm" data-rm="${esc(s.id)}">Gỡ</button>`}</div><div class="sm mut" data-res="${esc(s.id)}"></div>`).join('') || '<p class="mut">Chưa có.</p>'}
@@ -1159,12 +1159,12 @@ async function renderPlugins() {
         <label>Mã khoá (tuỳ chọn, gửi dạng Bearer; lưu trên máy này)<input id="mxTok" type="password" autocomplete="off"></label>
         <div class="row"><span class="err" id="mxErr"></span><span class="flex"></span><button class="cta" id="mxAdd">Thêm</button></div></div></details></div>
     ${gw && gw.locked ? `<h2>Cổng MCP của Deskwren</h2><div class="box sm">${esc(gw.error)} Đóng tab này rồi mở lại Studio bằng start.command.</div>` : ''}
-    ${gw && !gw.locked ? `<h2>Cổng MCP của Deskwren: cho Claude, ChatGPT, Cursor gọi vào các ứng dụng Socin</h2>
+    ${gw && !gw.locked ? `<h2>Cổng MCP của Deskwren: cho Claude, ChatGPT, Cursor gọi vào các ứng dụng Deskwren</h2>
     <div class="box form">
       <div class="row"><b style="flex:1">Cho AI khác kết nối</b><span class="tag ${gw.enabled ? 'ok' : ''}">${gw.enabled ? 'Đang bật' : 'Đang tắt'}</span><button class="${gw.enabled ? 'ghost' : 'cta'}" id="gwTog">${gw.enabled ? 'Tắt' : 'Bật'}</button></div>
-      <label>Bộ lệnh đưa cho AI bên ngoài<select id="gwSet"><option value="all" ${gw.toolset === 'all' ? 'selected' : ''}>Đủ: mọi lệnh như trước (tốn token nhất)</option><option value="lean" ${gw.toolset === 'lean' ? 'selected' : ''}>Vừa: lệnh lõi + plugin đang dùng, plugin khác gọi qua thư viện</option><option value="compact" ${gw.toolset === 'compact' ? 'selected' : ''}>Gọn: 4 lệnh gốc (socin_find, socin_run…), ít token nhất</option></select></label>
-      <label>Quyền của AI bên ngoài<select id="gwMode"><option value="read" ${gw.mode === 'read' ? 'selected' : ''}>Chỉ xem</option><option value="edit" ${gw.mode === 'edit' ? 'selected' : ''}>Xem và thao tác (không triển khai, không tạo bài)</option><option value="full" ${gw.mode === 'full' ? 'selected' : ''}>Đầy đủ (cả triển khai VPS, tạo bài nháp Socin)</option></select></label>
-      <div class="sm"><b>Claude Desktop</b> (stdio, không lộ mã khoá trong file cấu hình): <button class="ghost sm" id="gwClaude">Thêm vào Claude Desktop</button> <span class="mut" id="gwClaudeRes"></span><pre>${esc(JSON.stringify({ mcpServers: { socin: gw.stdio } }, null, 2))}</pre></div>
+      <label>Bộ lệnh đưa cho AI bên ngoài<select id="gwSet"><option value="all" ${gw.toolset === 'all' ? 'selected' : ''}>Đủ: mọi lệnh như trước (tốn token nhất)</option><option value="lean" ${gw.toolset === 'lean' ? 'selected' : ''}>Vừa: lệnh lõi + plugin đang dùng, plugin khác gọi qua thư viện</option><option value="compact" ${gw.toolset === 'compact' ? 'selected' : ''}>Gọn: 4 lệnh gốc (deskwren_find, deskwren_run…), ít token nhất</option></select></label>
+      <label>Quyền của AI bên ngoài<select id="gwMode"><option value="read" ${gw.mode === 'read' ? 'selected' : ''}>Chỉ xem</option><option value="edit" ${gw.mode === 'edit' ? 'selected' : ''}>Xem và thao tác (không triển khai, không tạo bài)</option><option value="full" ${gw.mode === 'full' ? 'selected' : ''}>Đầy đủ (cả triển khai VPS, tạo bài nháp Deskwren)</option></select></label>
+      <div class="sm"><b>Claude Desktop</b> (stdio, không lộ mã khoá trong file cấu hình): <button class="ghost sm" id="gwClaude">Thêm vào Claude Desktop</button> <span class="mut" id="gwClaudeRes"></span><pre>${esc(JSON.stringify({ mcpServers: { deskwren: gw.stdio } }, null, 2))}</pre></div>
       <div class="sm"><b>Claude Code</b> (stdio, mọi thư mục, không lộ mã khoá): <button class="${gw.claudeCode ? 'cta' : 'ghost'} sm" id="gwCC">Thêm vào Claude Code</button> <span class="mut" id="gwCCRes">${gw.claudeCode ? '' : 'Máy này chưa có lệnh claude: cài Claude Code rồi bấm, hoặc chép lệnh dưới chạy trong Terminal.'}</span><pre>${esc(gw.claudeCodeCmd || '')}</pre></div>
       <div class="sm"><b>Gemini CLI</b> (stdio, ghi ~/.gemini/settings.json, có bản sao lưu): <button class="${gw.gemini && gw.gemini.added ? 'ghost' : 'cta'} sm" id="gwGem">${gw.gemini && gw.gemini.added ? 'Đã nối · nối lại' : 'Thêm vào Gemini CLI'}</button> <span class="mut" id="gwGemRes"></span></div>
       <div class="sm"><b>Codex</b> (CLI, app Codex, tiện ích IDE dùng chung ~/.codex/config.toml): <button class="${gw.codex && gw.codex.added ? 'ghost' : 'cta'} sm" id="gwCodex">${gw.codex && gw.codex.added ? 'Đã nối · nối lại' : 'Thêm vào Codex'}</button> <span class="mut" id="gwCodexRes"></span></div>
@@ -1181,7 +1181,7 @@ async function renderPlugins() {
   q('[data-inst]').forEach((b) => { b.onclick = async () => {
     const p = cat.plugins.find((x) => x.id === b.dataset.inst);
     let token = '';
-    if (p.tokenLabel) { token = prompt(p.tokenLabel + ' (lưu trên máy này, không gửi lên Socin)') || ''; if (!token) return; }
+    if (p.tokenLabel) { token = prompt(p.tokenLabel + ' (lưu trên máy này, không gửi lên Deskwren)') || ''; if (!token) return; }
     let args = p.args;
     if (p.id === 'filesystem') { const d = prompt('Thư mục cho AI đọc/ghi', args[args.length - 1]); if (!d) return; args = [...args.slice(0, -1), d]; }
     try { await api('POST', '/api/ai/mcp/servers', { pluginId: p.id, id: p.id, name: p.name, kind: p.kind, url: p.url, command: p.command, args, token }); await loadTools(); renderPlugins(); } catch (e) { alert(e.message); }

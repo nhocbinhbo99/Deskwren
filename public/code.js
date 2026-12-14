@@ -1,5 +1,5 @@
-// Socin Code: màn lập trình kiểu Claude Code trong Deskwren.
-// Vòng lặp agent chạy ở trình duyệt (AICore.runTurn), model qua /api/ai/socin hoặc /api/ai/llm/chat (profile code),
+// Deskwren Code: màn lập trình kiểu Claude Code trong Deskwren.
+// Vòng lặp agent chạy ở trình duyệt (AICore.runTurn), model qua /api/ai/deskwren hoặc /api/ai/llm/chat (profile code),
 // lệnh đọc/sửa/chạy qua /api/code/* (server giữ mọi thao tác trong thư mục dự án, kiểm tra quyền lần nữa).
 (() => {
 'use strict';
@@ -10,8 +10,8 @@ const api = async (method, p, data, signal) => { const r = await fetch(p, { meth
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 const S = { sessions: [], currentId: null, workspaces: [], wsId: store.get('scode.ws', ''), projects: [], tools: [], mode: K.cleanMode(store.get('scode.mode', 'ask')), llm: null, account: { linked: false }, busy: false, queue: [], pending: null, phase: null, turn: null, engine: null, panel: null, mentions: [], ctx: null, changes: null, compact: {}, roles: null, offline: false, saved: 0 };
-const MODE_LABEL = { auto: 'Tự động', socin: 'AI Socin', local: 'Trên máy' };
-const ENGINE_NAME = { auto: 'Tự chọn', socin: 'AI Socin (Claude)', claude: 'Claude Code', device: 'Model trên máy', gemini: 'Gemini', jcode: 'jcode', opencode: 'OpenCode', codex: 'Codex' };
+const MODE_LABEL = { auto: 'Tự động', deskwren: 'AI Deskwren', local: 'Trên máy' };
+const ENGINE_NAME = { auto: 'Tự chọn', deskwren: 'AI Deskwren (Claude)', claude: 'Claude Code', device: 'Model trên máy', gemini: 'Gemini', jcode: 'jcode', opencode: 'OpenCode', codex: 'Codex' };
 const ws = () => S.workspaces.find((w) => w.id === S.wsId) || null;
 const current = () => S.sessions.find((c) => c.id === S.currentId) || null;
 const project = (id) => S.projects.find((p) => p.id === id) || null;
@@ -86,7 +86,7 @@ $('newSess').onclick = () => { if (S.busy) return; S.currentId = null; renderAll
 $('wsBtn').onclick = () => openPicker();
 function renderAcct() {
   const a = S.account;
-  $('acct').innerHTML = a.linked ? `<div class="who"><span class="av">${esc(((a.me && a.me.name) || 'S').slice(0, 1).toUpperCase())}</span><span><b>${esc((a.me && a.me.name) || 'Tài khoản Socin')}</b><small><span class="dot ${a.online && !a.error ? 'on' : 'off'}"></span>${esc(a.me && a.me.tenant ? a.me.tenant : (a.baseUrl || '').replace(/^https?:\/\//, ''))}</small></span></div>`
+  $('acct').innerHTML = a.linked ? `<div class="who"><span class="av">${esc(((a.me && a.me.name) || 'S').slice(0, 1).toUpperCase())}</span><span><b>${esc((a.me && a.me.name) || 'Tài khoản Deskwren')}</b><small><span class="dot ${a.online && !a.error ? 'on' : 'off'}"></span>${esc(a.me && a.me.tenant ? a.me.tenant : (a.baseUrl || '').replace(/^https?:\/\//, ''))}</small></span></div>`
     : `<div class="who"><span class="av">⌁</span><span><b>Đang dùng offline</b><small>Model trên máy · đăng nhập ở Trò chuyện</small></span></div>`;
 }
 
@@ -95,7 +95,7 @@ function renderHead() {
   const c = current(); const w = ws();
   $('title').textContent = c ? c.title : 'Phiên lập trình mới';
   const g = S.ctx && S.ctx.git;
-  $('crumb').innerHTML = w ? `📂 ${esc(w.name)}${g ? ` · <span class="mono">⎇ ${esc(g.branch)}</span>${g.status ? ` · ${g.status.split('\n').length} file đổi` : ''}` : ' · chưa là repo git'}${S.ctx && S.ctx.memory ? ` · đọc ${esc(S.ctx.memory.file)}` : ''}` : 'Socin Code';
+  $('crumb').innerHTML = w ? `📂 ${esc(w.name)}${g ? ` · <span class="mono">⎇ ${esc(g.branch)}</span>${g.status ? ` · ${g.status.split('\n').length} file đổi` : ''}` : ' · chưa là repo git'}${S.ctx && S.ctx.memory ? ` · đọc ${esc(S.ctx.memory.file)}` : ''}` : 'Deskwren Code';
   const todos = c ? c.todos || [] : [];
   const doneN = todos.filter((t) => t.status === 'done').length;
   $('todoN').textContent = todos.length ? `${doneN}/${todos.length}` : '';
@@ -103,7 +103,7 @@ function renderHead() {
   const pb = $('planBar');
   if (pb) { pb.hidden = !todos.length || !now || S.busy; if (!pb.hidden) pb.innerHTML = `<span class="pg"><i style="width:${Math.round(doneN / todos.length * 100)}%"></i></span><span>${doneN}/${todos.length}</span><b>${now ? (now.status === 'doing' ? '▶ ' : '') + esc(now.content) : 'Xong cả kế hoạch'}</b><span>Xem</span>`; }
   const e = S.engine; const ai = S.account.ai;
-  $('engine').textContent = (S.offline ? '⚡ Mất mạng · ' : '') + (e === 'socin' ? `AI Socin${ai ? ' · ' + (ai.provider_label || ai.provider) : ''}` : e === 'device' ? `Trên máy · ${S.llm ? S.llm.config.model : ''}` : e === 'gemini' ? 'Gemini' : e === 'claude' ? `Claude Code${S.roles && S.roles.config.claude && S.roles.config.claude.model ? ' · ' + S.roles.config.claude.model : ''}` : e === 'rules' ? 'Không có model' : '') + (S.saved ? ` · thư ký gọn ${S.saved.toLocaleString('vi-VN')} token` : '');
+  $('engine').textContent = (S.offline ? '⚡ Mất mạng · ' : '') + (e === 'deskwren' ? `AI Deskwren${ai ? ' · ' + (ai.provider_label || ai.provider) : ''}` : e === 'device' ? `Trên máy · ${S.llm ? S.llm.config.model : ''}` : e === 'gemini' ? 'Gemini' : e === 'claude' ? `Claude Code${S.roles && S.roles.config.claude && S.roles.config.claude.model ? ' · ' + S.roles.config.claude.model : ''}` : e === 'rules' ? 'Không có model' : '') + (S.saved ? ` · thư ký gọn ${S.saved.toLocaleString('vi-VN')} token` : '');
   $('engine').title = S.engineWhy || '';
   $('engine').hidden = !e;
 }
@@ -193,14 +193,14 @@ function askHtml(p) {
   else if (pv.kind === 'term') { what = 'Chạy lệnh này?'; body = `<div class="term"><div class="th"><span>$</span><code>${esc(pv.command)}</code></div></div>`; always = `Có, và không hỏi lại với <code>${esc(K.commandKey(pv.command))}</code>`; }
   else if (pv.kind === 'delegate' && pv.tasks && pv.tasks.length) {
     what = `Giao ${pv.tasks.length} gói cho ${pv.tasks.length} thợ chạy song song (mỗi thợ một worktree riêng)?`;
-    body = pv.tasks.map((t, i) => `<div class="term"><div class="th"><span>🛠</span><code>${esc((t.name || 'Gói ' + (i + 1)) + ' · ' + (ENGINE_NAME[t.engine] || 'Tự chọn'))}</code></div><div class="sm mut" style="padding:2px 10px">Phạm vi: ${esc(t.scope.join(', ') || 'cả dự án')}</div><pre>${esc(t.task)}</pre>${t.verify ? `<div class="sm mut" style="padding:2px 10px">Kiểm tra: <code>${esc(t.verify)}</code></div>` : ''}</div>`).join('') + (pv.overlap && pv.overlap.length ? `<p class="err sm">Phạm vi chồng nhau (${esc(pv.overlap.join('; '))}): Socin Code sẽ từ chối, bảo agent chia lại.</p>` : '');
+    body = pv.tasks.map((t, i) => `<div class="term"><div class="th"><span>🛠</span><code>${esc((t.name || 'Gói ' + (i + 1)) + ' · ' + (ENGINE_NAME[t.engine] || 'Tự chọn'))}</code></div><div class="sm mut" style="padding:2px 10px">Phạm vi: ${esc(t.scope.join(', ') || 'cả dự án')}</div><pre>${esc(t.task)}</pre>${t.verify ? `<div class="sm mut" style="padding:2px 10px">Kiểm tra: <code>${esc(t.verify)}</code></div>` : ''}</div>`).join('') + (pv.overlap && pv.overlap.length ? `<p class="err sm">Phạm vi chồng nhau (${esc(pv.overlap.join('; '))}): Deskwren Code sẽ từ chối, bảo agent chia lại.</p>` : '');
   }
   else if (pv.kind === 'delegate') { what = 'Giao việc này cho thợ phụ?'; body = `<div class="term"><div class="th"><span>🛠</span><code>${esc(ENGINE_NAME[pv.engine] || 'Tự chọn theo Vai trò')}</code></div><div class="sm mut" style="padding:2px 10px">Phạm vi: ${esc((pv.scope || []).join(', ') || 'cả dự án')}${pv.isolate ? ' · thợ chạy trong worktree riêng, chưa đụng thư mục dự án' : ''}</div><pre>${esc(pv.task)}</pre>${pv.verify ? `<div class="sm mut" style="padding:2px 10px">Lệnh kiểm tra sau khi xong: <code>${esc(pv.verify)}</code></div>` : ''}${pv.attempts > 1 ? `<div class="sm mut" style="padding:2px 10px">${pv.attempts} thợ làm thử song song, giữ bản qua kiểm tra và gọn nhất.</div>` : ''}</div>`; }
   else if (pv.kind === 'query') { what = 'Chạy truy vấn chỉ đọc này?'; body = `<div class="term"><div class="th"><span>🗄</span><code>${esc(pv.db)}</code></div><pre>${esc(pv.sql)}</pre></div><p class="sm mut">Kết quả (tối đa 200 dòng) sẽ gửi cho AI. Câu lệnh ghi bị chặn, kết nối mở chỉ đọc.</p>`; always = 'Có, và không hỏi lại truy vấn trong phiên này'; }
   else if (pv.kind === 'worker') { what = pv.action === 'discard' ? `Bỏ việc của thợ ${pv.name || pv.id}?` : `Gộp việc của thợ ${pv.name || pv.id} vào thư mục dự án?`; body = `<div class="sm mut">Nhánh <code>${esc(pv.branch)}</code> · ${pv.files.length} file: ${esc(pv.files.join(', '))}</div>${pv.diff ? String(pv.diff).split(/^diff --git /m).filter(Boolean).map((d) => `<div class="fcard"><div class="fh"><span class="fn">${esc((/ b\/(.+)\n/.exec(d) || [])[1] || '')}</span></div>${diffHtml(d.slice(d.indexOf('\n@@') + 1))}</div>`).join('') : ''}`; }
   else if (pv.kind === 'commit') { what = 'Tạo commit này?'; body = `<div class="term"><div class="th"><span>$</span><code>git commit -m "${esc(pv.message)}"</code></div>${pv.status ? `<pre>${esc(pv.status)}</pre>` : ''}</div>`; }
   else what = `${p.def.title || p.def.name}?`;
-  const opts = [['once', 'Có'], ...(always ? [['always', always]] : []), ['deny', 'Không, bảo Socin Code làm khác']];
+  const opts = [['once', 'Có'], ...(always ? [['always', always]] : []), ['deny', 'Không, bảo Deskwren Code làm khác']];
   return `<div class="ask2" id="ask2"><div class="aq">${esc(what)}</div>${body}
     <div class="aopts">${opts.map(([v, l], i) => `<button class="aopt ${i === 0 ? 'first' : ''}" data-v="${v}"><kbd>${i + 1}</kbd><span>${l}</span></button>`).join('')}</div>
     <input id="askWhy" placeholder="Muốn làm khác thế nào? (Enter để gửi, bỏ trống = chỉ từ chối)">
@@ -216,14 +216,14 @@ function helloHtml() {
   const w = ws(); const c = S.ctx;
   const starters = [
     ['/explain', 'Giải thích dự án', 'Cấu trúc, luồng chạy, file quan trọng'],
-    ['/init', 'Tạo SOCIN.md', 'Ghi nhớ lệnh build/test, quy ước cho agent'],
+    ['/init', 'Tạo DESKWREN.md', 'Ghi nhớ lệnh build/test, quy ước cho agent'],
     ['/review', 'Review thay đổi', 'Đọc git diff, tìm lỗi trước khi commit'],
     ['/test', 'Chạy test và sửa', 'Chạy test, đọc lỗi, sửa đến khi qua'],
   ];
   return `<div class="hello"><h2>Hôm nay mình code gì trong ${esc(w.name)}?</h2>
-    <p class="mut">Giao việc như cho một lập trình viên: Socin Code tự đọc mã, sửa file, chạy lệnh và báo từng bước. Sửa file hay chạy lệnh đều hỏi bạn trước (trừ khi bạn cho phép).</p>
+    <p class="mut">Giao việc như cho một lập trình viên: Deskwren Code tự đọc mã, sửa file, chạy lệnh và báo từng bước. Sửa file hay chạy lệnh đều hỏi bạn trước (trừ khi bạn cho phép).</p>
     <div class="starters">${starters.map((s) => `<button class="starter" data-q="${esc(s[0])}"><b>${esc(s[1])}</b><span>${esc(s[2])}</span></button>`).join('')}</div>
-    <div class="tips"><div><code>@src/app.js</code> chèn nội dung file vào câu hỏi</div><div><code>!npm test</code> chạy lệnh ngay, không cần model</div><div><kbd>Shift</kbd>+<kbd>Tab</kbd> đổi chế độ: Hỏi trước · Tự sửa file · Kế hoạch</div><div>Đang chạy vẫn gõ tiếp được: tin nhắn được chuyển cho agent ở bước sau. <kbd>Esc</kbd> để dừng.</div><div>${c && c.memory ? `Đang đọc <code>${esc(c.memory.file)}</code> làm ghi nhớ dự án` : 'Chưa có <code>SOCIN.md</code>: gõ <code>/init</code> để tạo'}</div></div></div>`;
+    <div class="tips"><div><code>@src/app.js</code> chèn nội dung file vào câu hỏi</div><div><code>!npm test</code> chạy lệnh ngay, không cần model</div><div><kbd>Shift</kbd>+<kbd>Tab</kbd> đổi chế độ: Hỏi trước · Tự sửa file · Kế hoạch</div><div>Đang chạy vẫn gõ tiếp được: tin nhắn được chuyển cho agent ở bước sau. <kbd>Esc</kbd> để dừng.</div><div>${c && c.memory ? `Đang đọc <code>${esc(c.memory.file)}</code> làm ghi nhớ dự án` : 'Chưa có <code>DESKWREN.md</code>: gõ <code>/init</code> để tạo'}</div></div></div>`;
 }
 function statusHtml() {
   if (!S.busy) return '';
@@ -437,14 +437,14 @@ async function send(text) {
     const p = project((ws() || {}).projectId);
     // Ngữ cảnh dự án kiểu Claude: hướng dẫn + trí nhớ + đoạn tệp khớp yêu cầu (máy chủ chọn độ dài theo ngữ cảnh model trên máy: 16K gọn, 64K+ đầy đủ)
     const projectText = p ? await api('GET', `/api/proj/context?project=${encodeURIComponent(p.id)}&budget=local&q=${encodeURIComponent(q.slice(0, 300))}`).then((r) => r.text || '').catch(() => '') : '';
-    // Máy chủ Socin mới có chế độ "code" (lời nhắc lập trình, ngữ cảnh 24k); máy chủ cũ thì nhét luật Socin Code vào 6000 ký tự ngữ cảnh
+    // Máy chủ Deskwren mới có chế độ "code" (lời nhắc lập trình, ngữ cảnh 24k); máy chủ cũ thì nhét luật Deskwren Code vào 6000 ký tự ngữ cảnh
     const codeProfile = !!(S.account.ai && Array.isArray(S.account.ai.profiles) && S.account.ai.profiles.includes('code'));
     const ctxText = (max) => K.contextText({ ...(ctxRaw || {}), project: p, projectText, todos: (sessOf(sessId) || {}).todos }, max) + (S.mode === 'plan' ? '\nCHẾ ĐỘ KẾ HOẠCH: chỉ đọc mã, cuối cùng trình bày kế hoạch từng bước để người dùng duyệt; chưa sửa file, chưa chạy lệnh.' : '');
     const llm = await refreshLlm(); const pref = llm ? llm.config.mode : 'auto';
-    // Vai trò model: Điều phối = AI Socin (Claude), dự phòng Gemini rồi model trên máy; mất mạng thì tự sang model trên máy.
+    // Vai trò model: Điều phối = AI Deskwren (Claude), dự phòng Gemini rồi model trên máy; mất mạng thì tự sang model trên máy.
     // Thư ký (model trên máy) tóm tắt phần lịch sử cũ trước khi gửi để đỡ token; lịch sử trên màn hình giữ nguyên.
     const roles = S.roles || (S.roles = await api('GET', '/api/roles/status').catch(() => null));
-    const useRoles = !!roles && pref !== 'local' && pref !== 'socin';
+    const useRoles = !!roles && pref !== 'local' && pref !== 'deskwren';
     const compact = (messages) => { const k = S.compact[sessId]; return k && messages.length > k.cut ? [...k.head, ...messages.slice(k.cut)] : messages; };
     if (useRoles) {
       const all = (S.sessions.find((x) => x.id === sessId) || {}).messages || [];
@@ -454,23 +454,23 @@ async function send(text) {
         if (c && c.compressed) { S.compact[sessId] = { cut: c.cut, head: c.messages.slice(0, 2) }; S.saved = (S.saved || 0) + c.saved; }
       }
     }
-    const socin = (S.account.linked || useRoles) && pref !== 'local' ? async (messages) => {
+    const deskwren = (S.account.linked || useRoles) && pref !== 'local' ? async (messages) => {
       if (useRoles) {
         const r = await api('POST', '/api/roles/ask', { role: 'lead', messages: A.trimHistory(K.forModel(compact(messages))), tools: apiTools, context: codeProfile ? ctxText(22000) : ctxText(), profile: 'code' }, signal);
         if (r.ok) { S.engine = r.engine; S.offline = !!r.offline; S.engineWhy = r.reason || ''; renderHead(); return { ok: true, content: r.content }; }
         S.offline = !!r.offline; return { ok: false, fallback: false, error: r.error || 'lỗi' };
       }
       const msgs = A.trimHistory(K.forModel(messages));
-      const r = await streamAsk('/api/ai/socin', codeProfile ? { messages: msgs, tools: apiTools, context: ctxText(22000), profile: 'code' } : { messages: msgs, tools: apiTools, context: K.socinContext(ctxText()) }, sessId, signal);
+      const r = await streamAsk('/api/ai/deskwren', codeProfile ? { messages: msgs, tools: apiTools, context: ctxText(22000), profile: 'code' } : { messages: msgs, tools: apiTools, context: K.deskwrenContext(ctxText()) }, sessId, signal);
       return r.ok ? { ok: true, content: r.content } : { ok: false, fallback: !!r.fallback, error: r.error || 'lỗi' };
     } : null;
-    const device = llm && llm.ready && pref !== 'socin' ? async (messages) => {
+    const device = llm && llm.ready && pref !== 'deskwren' ? async (messages) => {
       const r = await streamAsk('/api/ai/llm/chat', { messages: K.forModel(messages), tools: apiTools, context: ctxText(), profile: 'code' }, sessId, signal);
       return r.ok ? { ok: true, content: r.content } : { ok: false, fallback: false, error: r.error };
     } : null;
-    let onDevice = !socin;
-    const model = socin || device ? async (messages) => {
-      if (!onDevice && socin) { const r = await socin(messages); if (r.ok) { if (!useRoles) S.engine = 'socin'; renderHead(); return r; } if (!r.fallback || !device) return r; onDevice = true; }
+    let onDevice = !deskwren;
+    const model = deskwren || device ? async (messages) => {
+      if (!onDevice && deskwren) { const r = await deskwren(messages); if (r.ok) { if (!useRoles) S.engine = 'deskwren'; renderHead(); return r; } if (!r.fallback || !device) return r; onDevice = true; }
       S.engine = 'device'; renderHead(); return device(messages);
     } : null;
     if (!model || q.startsWith('!')) {
@@ -513,7 +513,7 @@ function setBusy() {
   const b = $('send'); const typing = S.busy && $('input').value.trim();
   b.innerHTML = S.busy && !typing ? STOP_ICON : SEND_ICON; b.className = S.busy && !typing ? 'busy' : '';
   b.title = S.busy ? (typing ? 'Gửi thêm cho agent (Enter)' : 'Dừng (Esc)') : 'Gửi (Enter)'; b.setAttribute('aria-label', S.busy && !typing ? 'Dừng' : 'Gửi');
-  $('input').placeholder = S.busy ? 'Gõ thêm để chỉnh hướng, agent đọc ở bước sau… (Esc dừng)' : 'Giao việc cho Socin Code… (/ lệnh nhanh, @ chèn file, ! chạy lệnh)';
+  $('input').placeholder = S.busy ? 'Gõ thêm để chỉnh hướng, agent đọc ở bước sau… (Esc dừng)' : 'Giao việc cho Deskwren Code… (/ lệnh nhanh, @ chèn file, ! chạy lệnh)';
 }
 setBusy();
 function stop() {
@@ -586,10 +586,10 @@ $('modelBtn').onclick = async () => {
   const l = await refreshLlm(); pop.hidden = false;
   if (!l) { pop.innerHTML = '<p class="mut">Không đọc được trạng thái model.</p>'; return; }
   const ai = S.account.ai;
-  pop.innerHTML = `<h4>Model cho Socin Code</h4><div class="modes">${['auto', 'socin', 'local'].map((m) => `<div class="opt ${l.config.mode === m ? 'on' : ''}" data-m="${m}"><b>${MODE_LABEL[m]}</b><span>${m === 'auto' ? 'AI Socin khi có mạng, mất mạng dùng model trên máy' : m === 'socin' ? 'Chỉ AI Socin (Claude/GPT/Gemini do admin cài)' : 'Chỉ chạy trên máy, mã không rời máy'}</span></div>`).join('')}</div>
-    <div class="sm">AI Socin: ${S.account.linked ? (ai && ai.enabled ? `${esc(ai.provider_label || ai.provider)} · ${esc(ai.model)}` : 'doanh nghiệp chưa bật AI') : 'chưa đăng nhập (đăng nhập ở màn Trò chuyện)'}</div>
+  pop.innerHTML = `<h4>Model cho Deskwren Code</h4><div class="modes">${['auto', 'deskwren', 'local'].map((m) => `<div class="opt ${l.config.mode === m ? 'on' : ''}" data-m="${m}"><b>${MODE_LABEL[m]}</b><span>${m === 'auto' ? 'AI Deskwren khi có mạng, mất mạng dùng model trên máy' : m === 'deskwren' ? 'Chỉ AI Deskwren (Claude/GPT/Gemini do admin cài)' : 'Chỉ chạy trên máy, mã không rời máy'}</span></div>`).join('')}</div>
+    <div class="sm">AI Deskwren: ${S.account.linked ? (ai && ai.enabled ? `${esc(ai.provider_label || ai.provider)} · ${esc(ai.model)}` : 'doanh nghiệp chưa bật AI') : 'chưa đăng nhập (đăng nhập ở màn Trò chuyện)'}</div>
     <div class="sm">Trên máy: ${l.ready ? `<span class="tag ok">Sẵn sàng</span> ${esc(l.config.model)}` : l.installed ? `chưa có model ${esc(l.config.model)}` : 'chưa cài Ollama'} · <a href="/#model">Cài đặt model</a></div>
-    <div class="sm mut">Lập trình nhiều bước cần model mạnh: nên dùng Claude (AI Socin, hoặc Claude Code bằng gói của anh: chọn ở Vai trò model → Điều phối). Model 4B trên máy hợp với việc nhỏ, đọc và giải thích mã.</div>`;
+    <div class="sm mut">Lập trình nhiều bước cần model mạnh: nên dùng Claude (AI Deskwren, hoặc Claude Code bằng gói của anh: chọn ở Vai trò model → Điều phối). Model 4B trên máy hợp với việc nhỏ, đọc và giải thích mã.</div>`;
   pop.querySelectorAll('[data-m]').forEach((el) => { el.onclick = async () => { S.llm = await api('POST', '/api/ai/llm/config', { mode: el.dataset.m }); renderModelBtn(); $('modelPop').hidden = true; }; });
   pop.insertAdjacentHTML('beforeend', '<div id="rolesBox" class="roles"><p class="sm mut">Đang đọc vai trò model…</p></div>');
   renderRoles(await api('GET', '/api/roles/status?refresh=1').catch(() => null));
@@ -608,7 +608,7 @@ function teamBox(st) {
       <select id="teamRounds" title="Số lần thợ tự sửa khi test đỏ">${[0, 1, 2, 3, 4, 5].map((k) => `<option value="${k}" ${t.rounds === k ? 'selected' : ''}>tự sửa ${k} lần</option>`).join('')}</select><button class="ghost sm" id="teamSave">Lưu</button></div>
     <h4>Đội mạnh hơn</h4>
     <div class="row sm"><span style="width:110px">Thử nhiều bản</span><select id="teamAttempts" title="Cùng một việc giao nhiều thợ làm song song, giữ bản qua test và gọn nhất">${[1, 2, 3].map((k) => `<option value="${k}" ${(t.attempts || 1) === k ? 'selected' : ''}>${k === 1 ? '1 bản (tắt)' : k + ' bản song song'}</option>`).join('')}</select></div>
-    <div class="row sm"><span style="width:110px">Soát chéo</span><select id="teamReview" title="Model khác thợ đọc diff, kết luận ĐẠT / CẦN SỬA">${[['', 'Tắt'], ['auto', 'Tự chọn model khác thợ'], ['claude', 'Claude Code'], ['gemini', 'Gemini'], ['socin', 'AI Socin'], ['device', 'Thư ký trên máy']].map(([v, l]) => `<option value="${v}" ${(t.review == null ? 'auto' : t.review) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="row sm"><span style="width:110px">Soát chéo</span><select id="teamReview" title="Model khác thợ đọc diff, kết luận ĐẠT / CẦN SỬA">${[['', 'Tắt'], ['auto', 'Tự chọn model khác thợ'], ['claude', 'Claude Code'], ['gemini', 'Gemini'], ['deskwren', 'AI Deskwren'], ['device', 'Thư ký trên máy']].map(([v, l]) => `<option value="${v}" ${(t.review == null ? 'auto' : t.review) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <label class="sm" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="teamMemory" ${t.memory !== false ? 'checked' : ''}><span><b>Trí nhớ đội</b>: ghi lỗi đã sửa + ý soát chéo, thợ đọc trước khi làm.</span> <a href="#" id="teamLessons">Xem</a></label>
     <div class="sm mut" id="teamLessonsBox" hidden></div>
     ${m ? `<div class="sm mut">${m.ramGb} GB RAM · ${esc(p.label)} · ngữ cảnh ${Math.round(m.numCtx / 1024)}K.${p.id === 'big' ? ' Thợ + Thư ký cùng nạp (~23 GB + 18 GB) vừa bộ nhớ GPU; tránh model trên 50 GB khi chạy song song (macOS chỉ cho GPU ~75% RAM).' : ''}</div>` : ''}`;
@@ -624,7 +624,7 @@ function failoverBox(st) {
     ${sw.map((x) => `<div class="sm mut">${t(x.at)} · ${esc((st.roles[x.role] || {}).label || x.role)}: ${name(x.from)} → ${x.to ? name(x.to) : 'dừng'} · ${esc(x.why)}</div>`).join('')}
     ${cool.length ? '<button class="ghost sm" id="coolReset">Thử lại ngay</button>' : ''}`;
 }
-/** Lõi Claude Code: dùng lệnh claude đã đăng nhập trên máy (gói Pro/Max hoặc khoá API), không qua máy chủ Socin. */
+/** Lõi Claude Code: dùng lệnh claude đã đăng nhập trên máy (gói Pro/Max hoặc khoá API), không qua máy chủ Deskwren. */
 function claudeBox(st) {
   const c = (st.config.claude || {}); const list = st.claudeModels || ['', 'sonnet', 'opus', 'haiku'];
   return `<div class="row sm"><span style="flex:1">${st.health.claude ? '✓' : '✗'} <b>Claude Code</b> ${st.health.claude ? 'đã cài' : 'chưa cài (cài rồi gõ claude để đăng nhập)'}</span>
@@ -640,13 +640,13 @@ function renderRoles(st) {
   box.innerHTML = `<h4>Vai trò model ${h.online ? '' : '<span class="tag">⚡ Mất mạng</span>'}</h4>
     ${Object.entries(st.roles).map(([id, r]) => `<div class="role"><span class="ri">${r.icon}</span><span class="rt"><b>${esc(r.label)}</b><small>${esc(r.desc)}</small><small>Đang dùng: <b>${esc(st.picks[id].label)}</b>${st.picks[id].reason ? ' · ' + esc(st.picks[id].reason) : ''}</small></span>
       <select data-role="${id}"><option value="auto">Tự chọn</option>${r.engines.map((e) => `<option value="${e}" ${st.config.roles[id] === e ? 'selected' : ''}>${esc(st.engines[e].label)}</option>`).join('')}</select></div>`).join('')}
-    <div class="sm">Lõi: ${['socin', 'claude', 'device', 'gemini', 'jcode', 'opencode', 'codex'].map((e) => `${dot(h[e])}${esc(ENGINE_NAME[e])}`).join(' · ')}</div>
+    <div class="sm">Lõi: ${['deskwren', 'claude', 'device', 'gemini', 'jcode', 'opencode', 'codex'].map((e) => `${dot(h[e])}${esc(ENGINE_NAME[e])}`).join(' · ')}</div>
     <div class="row sm"><input id="gemKey" type="password" placeholder="${st.geminiKey ? 'Đã có khoá Gemini (nhập để đổi)' : 'Khoá Gemini (aistudio.google.com/apikey)'}" style="flex:1;min-width:150px;padding:5px 8px;font-size:12.5px">
       <select id="gemModel">${st.geminiModels.map((m) => `<option ${st.config.gemini.model === m ? 'selected' : ''}>${m}</option>`).join('')}</select><button class="ghost sm" id="gemSave">Lưu</button></div>
     ${failoverBox(st)}
     ${claudeBox(st)}
     ${teamBox(st)}
-    <div class="sm mut">7 ngày: đám mây ${n(u.cloud)} token · trên máy ${n(u.local)} token · thư ký tiết kiệm ${n(u.saved)} token. Chưa có jcode/Codex thì cài theo hướng dẫn của từng dự án, Socin tự nhận.</div>`;
+    <div class="sm mut">7 ngày: đám mây ${n(u.cloud)} token · trên máy ${n(u.local)} token · thư ký tiết kiệm ${n(u.saved)} token. Chưa có jcode/Codex thì cài theo hướng dẫn của từng dự án, Deskwren tự nhận.</div>`;
   box.querySelectorAll('select[data-role]').forEach((el) => { el.onchange = async () => renderRoles(await api('POST', '/api/roles/config', { roles: { [el.dataset.role]: el.value } }).catch((e) => (alert(e.message), st))); });
   const saveRoles = async (patch) => renderRoles(await api('POST', '/api/roles/config', patch).catch((e) => (alert(e.message), st)));
   box.querySelectorAll('select[data-dev]').forEach((el) => { el.onchange = () => saveRoles({ device: { [el.dataset.dev]: el.value } }); });
@@ -737,8 +737,8 @@ async function renderPanel() {
     const txt = c ? K.contextText({ ...c, project: pj, projectText, todos: (current() || {}).todos }) : '';
     body.innerHTML = `<label class="mut sm">Gắn với dự án Studio (hướng dẫn, trí nhớ và đoạn tệp liên quan của dự án đi kèm mỗi lượt)</label><select id="ctxProj"><option value="">Không gắn</option>${S.projects.map((x) => `<option value="${esc(x.id)}" ${x.id === w.projectId ? 'selected' : ''}>${esc(x.icon + ' ' + x.name)}</option>`).join('')}</select>
       <div class="sm mut">Agent nhận kèm mỗi lượt (${txt.length} ký tự):</div><pre class="viewer" style="white-space:pre-wrap">${esc(txt)}</pre>
-      <div class="sm mut">Ghi nhớ dự án: ${c && c.memory ? `<b>${esc(c.memory.file)}</b>` : 'chưa có SOCIN.md (gõ /init để agent tạo)'} · ${S.tools.length} lệnh agent dùng được.</div>
-      <div class="row"><button class="ghost sm" id="ctxRm">Gỡ thư mục khỏi Socin Code</button></div>`;
+      <div class="sm mut">Ghi nhớ dự án: ${c && c.memory ? `<b>${esc(c.memory.file)}</b>` : 'chưa có DESKWREN.md (gõ /init để agent tạo)'} · ${S.tools.length} lệnh agent dùng được.</div>
+      <div class="row"><button class="ghost sm" id="ctxRm">Gỡ thư mục khỏi Deskwren Code</button></div>`;
     $('ctxProj').onchange = async (e) => { w.projectId = e.target.value || ''; await api('POST', '/api/code/workspaces/update', { id: w.id, projectId: w.projectId }).catch(() => {}); renderPanel(); };
     $('ctxRm').onclick = async () => { if (!confirm(`Gỡ ${w.name} khỏi danh sách? (Không xoá file nào trên máy.)`)) return; await api('POST', '/api/code/workspaces/remove', { id: w.id }); S.wsId = ''; store.set('scode.ws', ''); closePanel(); await loadWorkspaces(); renderAll(); };
   }
@@ -755,9 +755,9 @@ async function showFile(f) {
 function renderPickView() {
   const sug = S.suggest || [];
   $('v-pick').innerHTML = `<div class="pick"><h2>Mở một thư mục dự án để bắt đầu</h2>
-    <p class="mut">Socin Code làm việc như một lập trình viên ngồi cạnh bạn: đọc mã, sửa file, chạy test, dùng git. Mọi thao tác chỉ trong thư mục bạn chọn, sửa và chạy lệnh đều hỏi trước.</p>
+    <p class="mut">Deskwren Code làm việc như một lập trình viên ngồi cạnh bạn: đọc mã, sửa file, chạy test, dùng git. Mọi thao tác chỉ trong thư mục bạn chọn, sửa và chạy lệnh đều hỏi trước.</p>
     <div class="row"><button class="cta" id="pvNew">Tạo dự án mới…</button><button class="ghost" id="pvPick">Chọn thư mục có sẵn…</button><button class="ghost" id="pvClone">Clone repo GitHub…</button></div>
-    <p class="sm mut">Dự án mới và repo clone được tạo tự động trong <span class="mono">${esc(S.root || '~/SocinProjects')}</span> (đổi ở hộp chọn thư mục).</p>
+    <p class="sm mut">Dự án mới và repo clone được tạo tự động trong <span class="mono">${esc(S.root || '~/DeskwrenProjects')}</span> (đổi ở hộp chọn thư mục).</p>
     ${S.workspaces.length ? `<h2 class="mut" style="font-size:13px">Đã mở trước đây</h2><div class="cards">${S.workspaces.map((w) => `<div class="pcard" data-w="${esc(w.id)}" style="cursor:pointer"><div class="hd"><span class="ic">📂</span><b>${esc(w.name)}</b></div><p class="mono" style="font-size:11.5px;word-break:break-all">${esc(w.path)}</p>${w.exists === false ? '<span class="tag warn">Không còn trên máy</span>' : ''}</div>`).join('')}</div>` : ''}
     ${sug.length ? `<h2 class="mut" style="font-size:13px">Gợi ý trên máy này</h2><div class="cards">${sug.slice(0, 9).map((s) => `<div class="pcard" data-s="${esc(s.path)}" style="cursor:pointer"><b>${esc(s.path.split(/[\\/]/).pop())}</b><p class="mono" style="font-size:11.5px;word-break:break-all">${esc(s.path)}</p><span class="tag">${esc(s.why)}</span></div>`).join('')}</div>` : ''}</div>`;
   $('pvPick').onclick = () => openPicker();

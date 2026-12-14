@@ -1,5 +1,5 @@
-// Lõi Socin Code (lập trình kiểu Claude Code trong Deskwren), dùng chung cho trình duyệt (window.CodeCore) và server Node.
-// - Lời nhắc hệ thống cho agent lập trình, ngữ cảnh thư mục dự án (gọn để vừa giới hạn 6000 ký tự của AI Socin).
+// Lõi Deskwren Code (lập trình kiểu Claude Code trong Deskwren), dùng chung cho trình duyệt (window.CodeCore) và server Node.
+// - Lời nhắc hệ thống cho agent lập trình, ngữ cảnh thư mục dự án (gọn để vừa giới hạn 6000 ký tự của AI Deskwren).
 // - So sánh dòng (diff) để xem trước thay đổi, chế độ quyền, lệnh an toàn được tự chạy, lệnh nhanh "/init", "/review"...
 // - Làm sạch dữ liệu phiên lập trình trước khi lưu.
 (function (root, factory) {
@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
-  const CODE_SYSTEM = `Bạn là Socin Code, agent lập trình chạy ngay trên máy người dùng, làm việc trong MỘT thư mục dự án. Trả lời bằng tiếng Việt, ngắn gọn.
+  const CODE_SYSTEM = `Bạn là Deskwren Code, agent lập trình chạy ngay trên máy người dùng, làm việc trong MỘT thư mục dự án. Trả lời bằng tiếng Việt, ngắn gọn.
 Cách làm:
 - Đọc trước khi sửa: dùng list_files, search, read_file để hiểu mã; không đoán nội dung file.
 - Sửa bằng edit_file (thay đúng một đoạn, old_string phải khớp từng ký tự và chỉ xuất hiện một lần); chỉ dùng write_file cho file mới hoặc viết lại toàn bộ.
@@ -111,7 +111,7 @@ Cách làm:
 
   // ---------- lệnh nhanh ----------
   const SLASH = [
-    { name: 'init', title: 'Tạo SOCIN.md', prompt: 'Đọc cấu trúc dự án (package.json/README, thư mục chính, lệnh build/test) rồi tạo file SOCIN.md ở gốc dự án: mô tả ngắn dự án, lệnh hay dùng (cài, chạy, test, build), cấu trúc thư mục, quy ước viết mã. Ngắn gọn, dưới 80 dòng. Nếu đã có SOCIN.md thì cập nhật.' },
+    { name: 'init', title: 'Tạo DESKWREN.md', prompt: 'Đọc cấu trúc dự án (package.json/README, thư mục chính, lệnh build/test) rồi tạo file DESKWREN.md ở gốc dự án: mô tả ngắn dự án, lệnh hay dùng (cài, chạy, test, build), cấu trúc thư mục, quy ước viết mã. Ngắn gọn, dưới 80 dòng. Nếu đã có DESKWREN.md thì cập nhật.' },
     { name: 'review', title: 'Review thay đổi', prompt: 'Xem git_diff (cả chưa stage) và review như một kỹ sư cẩn thận: lỗi logic, trường hợp biên, bảo mật, test còn thiếu. Liệt kê theo mức nghiêm trọng, chỉ ra file và dòng. Chưa sửa gì.' },
     { name: 'test', title: 'Chạy test và sửa', prompt: 'Tìm lệnh test của dự án, chạy, nếu lỗi thì đọc lỗi, sửa mã và chạy lại đến khi qua. Báo kết quả.' },
     { name: 'commit', title: 'Tạo commit', prompt: 'Xem git_status và git_diff, rồi tạo commit với thông điệp ngắn gọn bằng tiếng Việt mô tả thay đổi (git_commit). Không push.' },
@@ -124,7 +124,7 @@ Cách làm:
   function localPlan(text, ctx) {
     const raw = String(text || '').trim();
     const names = new Set(ctx.toolNames || []);
-    const help = () => ({ text: 'Đang chạy không có model AI. Bạn vẫn dùng được:\n• `!lệnh` để chạy lệnh terminal (ví dụ `!npm test`)\n• `/read_file path=src/app.js`, `/search pattern=TODO`, `/git_status`, `/git_diff`\n• "git status", "xem thay đổi", "danh sách file"\nMuốn agent tự đọc, sửa mã thì bật model ở nút Model (AI Socin hoặc model trên máy).', calls: [] });
+    const help = () => ({ text: 'Đang chạy không có model AI. Bạn vẫn dùng được:\n• `!lệnh` để chạy lệnh terminal (ví dụ `!npm test`)\n• `/read_file path=src/app.js`, `/search pattern=TODO`, `/git_status`, `/git_diff`\n• "git status", "xem thay đổi", "danh sách file"\nMuốn agent tự đọc, sửa mã thì bật model ở nút Model (AI Deskwren hoặc model trên máy).', calls: [] });
     if (!raw) return help();
     if (raw.startsWith('!') && names.has('run_command')) return { text: '', calls: [{ name: 'run_command', input: { command: raw.slice(1).trim() } }] };
     if (raw.startsWith('/')) {
@@ -166,8 +166,8 @@ Cách làm:
     }
     return text.slice(0, max);
   }
-  /** Gói gửi AI Socin: máy chủ chỉ nhận context ≤ 6000 ký tự nên đặt luật Socin Code ở đầu context. */
-  const socinContext = (ctx) => `${CODE_SYSTEM}\n\n${ctx}`.slice(0, 6000);
+  /** Gói gửi AI Deskwren: máy chủ chỉ nhận context ≤ 6000 ký tự nên đặt luật Deskwren Code ở đầu context. */
+  const deskwrenContext = (ctx) => `${CODE_SYSTEM}\n\n${ctx}`.slice(0, 6000);
 
   // ---------- dòng thời gian kiểu Claude Code ----------
   /** Lệnh chỉ đọc liền nhau được gom thành một dòng "Đã xem …". */
@@ -280,5 +280,5 @@ Cách làm:
       }));
   }
 
-  return { CODE_SYSTEM, MODES, isSecretPath, cleanMode, allowed, needsAsk, isSafeCommand, commandKey, splitLines, diffOps, diffHunks, unified, SLASH, localPlan, contextText, socinContext, cleanTodos, cleanSessions, EXPLORE, toolSummary, timeline, groupSummary, rewindTo, forModel, cleanMarks, repairHistory };
+  return { CODE_SYSTEM, MODES, isSecretPath, cleanMode, allowed, needsAsk, isSafeCommand, commandKey, splitLines, diffOps, diffHunks, unified, SLASH, localPlan, contextText, deskwrenContext, cleanTodos, cleanSessions, EXPLORE, toolSummary, timeline, groupSummary, rewindTo, forModel, cleanMarks, repairHistory };
 });
