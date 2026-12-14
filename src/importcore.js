@@ -159,7 +159,7 @@ function fromPaste(o) {
   return { source: 'paste', projects: [{ key: 'paste:1', name, description: str(o.description), instructions: str(o.instructions), memory: memLines(o.memory), docs }], conversations: [] };
 }
 
-// ---------- chuyển sang Socin ----------
+// ---------- chuyển sang Deskwren ----------
 const WHO = { claude: 'Claude', chatgpt: 'ChatGPT', gemini: 'Gemini', paste: 'AI' };
 const day = (t) => (t ? new Date(t).toLocaleDateString('vi-VN') : '');
 function transcript(c, source) {

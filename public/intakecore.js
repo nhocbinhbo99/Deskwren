@@ -2,7 +2,7 @@
 // Lễ tân là một model trên máy (Ollama, dùng model đang nạp sẵn) đọc tin nhắn ĐẦU VÀO trước mọi AI khác:
 //   1. phân tích: ý chính, các bước, có dữ liệu riêng tư không, cần mạng không;
 //   2. phân loại: loại việc + độ khó 1–3;
-//   3. phân phối: chọn AI nhận việc (model trên máy, AI Socin/Claude, agent, gợi ý Socin Code / luồng riêng).
+//   3. phân phối: chọn AI nhận việc (model trên máy, AI Deskwren/Claude, agent, gợi ý Deskwren Code / luồng riêng).
 // Phiếu phân tích được gửi kèm làm ngữ cảnh cho AI nhận việc, để AI đó khỏi phải đoán lại.
 // Không có model trên máy thì phân loại bằng luật từ khoá (vẫn chạy, kém tinh hơn).
 // File này chỉ có hàm thuần (không gọi mạng).
@@ -20,7 +20,7 @@
     content: { label: 'Nội dung', icon: '✍️', easy: false, desc: 'viết bài đăng, kịch bản video, caption, SEO, kế hoạch nội dung' },
     design: { label: 'Thiết kế', icon: '📐', easy: false, desc: 'S Draw, nội thất, bản vẽ, dựng 3D, Figma, Blender' },
     media: { label: 'Ảnh / video', icon: '🎬', easy: false, desc: 'tạo hoặc sửa ảnh, video, giọng đọc (cần GPU)' },
-    ops: { label: 'Vận hành', icon: '🛠', easy: false, desc: 'mở ứng dụng, VPS, máy chủ, Zoom, kho file, tài khoản Socin' },
+    ops: { label: 'Vận hành', icon: '🛠', easy: false, desc: 'mở ứng dụng, VPS, máy chủ, Zoom, kho file, tài khoản Deskwren' },
     research: { label: 'Tìm hiểu', icon: '🔎', easy: false, desc: 'tìm web, so sánh, nghiên cứu nhiều nguồn, tin mới' },
     plan: { label: 'Việc lớn', icon: '🧭', easy: false, desc: 'việc nhiều bước, kế hoạch, dự án, cần chia nhỏ giao nhiều AI' },
   };
@@ -28,11 +28,11 @@
   // Nơi nhận việc
   const TARGETS = {
     device: { label: 'Model trên máy', icon: '🖥' },
-    socin: { label: 'AI Socin (Claude)', icon: '☁️' },
+    deskwren: { label: 'AI Deskwren (Claude)', icon: '☁️' },
     agent: { label: 'Agent', icon: '🤖' },
     thread: { label: 'Luồng riêng', icon: '🧵' },
   };
-  const ROUTE_OPTS = ['auto', 'device', 'socin'];
+  const ROUTE_OPTS = ['auto', 'device', 'deskwren'];
   const DEFAULTS = { on: true, model: '', localEasy: true, autoThread: true, routes: {} };
   const MODEL_RE = /^[\w.:\/-]{2,80}$/;
   const LIMITS = { text: 4000, summary: 200, steps: 5, step: 120, log: 200, parts: 3, part: 600 };
@@ -40,7 +40,7 @@
   const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
   const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();
 
-  /** Cấu hình lễ tân (lưu ở <workspace>/socin-studio/intake.json). */
+  /** Cấu hình lễ tân (lưu ở <workspace>/deskwren-studio/intake.json). */
   function cleanConfig(c) {
     const x = isObj(c) ? c : {};
     const routes = {};
@@ -73,7 +73,7 @@
     ['content', /(viet bai|bai dang|caption|kich ban|content|\bseo\b|hashtag|tieu de video|bai facebook|bai tiktok|threads|youtube|ke hoach noi dung)/],
     ['design', /(s ?draw|noi that|ban ve|tu ao|tu bep|dung 3d|mo hinh 3d|\b3d\b|blender|figma|mat bang|phoi canh)/],
     ['media', /(tao anh|ve anh|sinh anh|anh bia|thumbnail|tao video|dung video|long tieng|giong doc|text to speech|\btts\b|comfyui|\bgpu\b)/],
-    ['ops', /(mo ung dung|mo app|\bvps\b|may chu|server|zoom|kho file|s hub|s build|docker|khoi dong lai|restart|cai dat|tai khoan socin)/],
+    ['ops', /(mo ung dung|mo app|\bvps\b|may chu|server|zoom|kho file|s hub|s build|docker|khoi dong lai|restart|cai dat|tai khoan deskwren)/],
     ['research', /(tim tren mang|tim web|tra cuu|nghien cuu|so sanh|tin moi|tin tuc|gia hien tai|moi nhat|hom nay)/],
     ['hello', /^(xin chao|chao( ban| em| anh| chi)?|hi|hello|alo|ok(e|ay)?|cam on|thanks?|thank you|duoc( roi)?|vang|da|uh?m)( (nhe|nha|nhieu|ban|em|anh|chi|a|ah|nhe ban|ban nhieu|nhieu nhe))*[\s!.,]*$/],
     ['quick', /(tom tat|tom luoc|dich (sang|qua|giup)|translate|viet lai|sua chinh ta|giai thich (ngan|doan))/],
@@ -125,34 +125,34 @@
   }
 
   /** Chọn nơi nhận việc.
-   *  env: { linked (đã đăng nhập Socin), online, deviceReady (Ollama có model), mode ('auto'|'socin'|'local'), hasImages, agents }
-   *  Trả { target: device|socin|agent|none, agent?, reason, suggest?: 'code'|'thread' }. */
+   *  env: { linked (đã đăng nhập Deskwren), online, deviceReady (Ollama có model), mode ('auto'|'deskwren'|'local'), hasImages, agents }
+   *  Trả { target: device|deskwren|agent|none, agent?, reason, suggest?: 'code'|'thread' }. */
   function route(ticket, env, cfg) {
     const c = cleanConfig(cfg); const e = env || {}; const t = ticket || {};
-    const socinOk = !!e.linked && e.online !== false && e.mode !== 'local';
-    const deviceOk = !!e.deviceReady && e.mode !== 'socin';
+    const deskwrenOk = !!e.linked && e.online !== false && e.mode !== 'local';
+    const deviceOk = !!e.deviceReady && e.mode !== 'deskwren';
     const suggest = t.cat === 'code' && t.difficulty >= 2 ? 'code' : t.difficulty >= 3 && (t.cat === 'plan' || t.cat === 'research') ? 'thread' : undefined;
     const out = (target, reason, extra) => ({ target, reason, ...(suggest ? { suggest } : {}), ...(extra || {}) });
     const ag = t.agent && (Array.isArray(e.agents) ? e.agents : []).find((a) => a.name === t.agent);
     if (ag) return out('agent', `Khớp vai trò agent ${ag.name}`, { agent: { id: ag.id, name: ag.name } });
     if (t.private) {
       if (deviceOk) return out('device', 'Có dữ liệu riêng tư: chỉ xử lý trên máy');
-      if (socinOk) return out('socin', 'Có dữ liệu riêng tư nhưng máy chưa có model: vẫn gửi AI Socin như trước', { warn: true });
+      if (deskwrenOk) return out('deskwren', 'Có dữ liệu riêng tư nhưng máy chưa có model: vẫn gửi AI Deskwren như trước', { warn: true });
     }
     const forced = c.routes[t.cat];
     if (forced === 'device' && deviceOk) return out('device', `Bạn đặt loại ${CATS[t.cat] ? CATS[t.cat].label : t.cat} chạy trên máy`);
-    if (forced === 'socin' && socinOk) return out('socin', `Bạn đặt loại ${CATS[t.cat] ? CATS[t.cat].label : t.cat} dùng AI Socin`);
+    if (forced === 'deskwren' && deskwrenOk) return out('deskwren', `Bạn đặt loại ${CATS[t.cat] ? CATS[t.cat].label : t.cat} dùng AI Deskwren`);
     // Việc lớn (độ khó 3, không phải code) hoặc nhiều việc độc lập: tự mở luồng riêng chạy song song, khung chính rảnh tay.
-    // Code nhiều bước thì để Socin Code (có thợ song song riêng); riêng tư thì không tách (luồng có thể dùng AI Socin).
+    // Code nhiều bước thì để Deskwren Code (có thợ song song riêng); riêng tư thì không tách (luồng có thể dùng AI Deskwren).
     const multi = Array.isArray(t.parts) && t.parts.length >= 2;
-    if (c.autoThread && e.threads !== false && (socinOk || deviceOk) && t.cat !== 'code' && t.cat !== 'hello' && (multi || t.difficulty >= 3))
+    if (c.autoThread && e.threads !== false && (deskwrenOk || deviceOk) && t.cat !== 'code' && t.cat !== 'hello' && (multi || t.difficulty >= 3))
       return { target: 'thread', reason: multi ? `${t.parts.length} việc độc lập: mỗi việc một luồng chạy song song` : 'Việc lớn nhiều bước: tách luồng riêng chạy nền, khung chính vẫn trò chuyện tiếp', tasks: multi ? t.parts.slice() : [] };
-    if (!socinOk) return deviceOk ? out('device', e.mode === 'local' ? 'Chế độ Trên máy' : !e.linked ? 'Chưa đăng nhập Socin' : 'Mất mạng: model trên máy làm tiếp') : out('none', 'Chưa có AI nào dùng được');
-    if (!deviceOk) return out('socin', 'Máy chưa có model: dùng AI Socin');
-    if (e.hasImages) return out('socin', 'Có ảnh: AI Socin đọc ảnh tốt hơn');
-    if (t.web) return out('socin', 'Cần thông tin mới trên mạng');
+    if (!deskwrenOk) return deviceOk ? out('device', e.mode === 'local' ? 'Chế độ Trên máy' : !e.linked ? 'Chưa đăng nhập Deskwren' : 'Mất mạng: model trên máy làm tiếp') : out('none', 'Chưa có AI nào dùng được');
+    if (!deviceOk) return out('deskwren', 'Máy chưa có model: dùng AI Deskwren');
+    if (e.hasImages) return out('deskwren', 'Có ảnh: AI Deskwren đọc ảnh tốt hơn');
+    if (t.web) return out('deskwren', 'Cần thông tin mới trên mạng');
     if (c.localEasy && t.difficulty === 1 && CATS[t.cat] && CATS[t.cat].easy) return out('device', 'Việc dễ: model trên máy làm, đỡ token Claude');
-    return out('socin', t.difficulty >= 3 ? 'Việc khó, nhiều bước: Claude lập kế hoạch' : 'Cần công cụ hoặc nhiều bước: AI Socin');
+    return out('deskwren', t.difficulty >= 3 ? 'Việc khó, nhiều bước: Claude lập kế hoạch' : 'Cần công cụ hoặc nhiều bước: AI Deskwren');
   }
 
   /** Đoạn ngữ cảnh gửi kèm cho AI nhận việc ("phiếu lễ tân"). Việc dễ không có bước thì gọn. */
@@ -161,7 +161,7 @@
     const lines = [`Phiếu lễ tân (model trên máy đã đọc trước): loại ${CATS[t.cat].label}, độ khó ${t.difficulty}/3${t.private ? ', CÓ dữ liệu riêng tư (không đưa ra dịch vụ ngoài, không lặp lại khoá/mật khẩu)' : ''}${t.web ? ', cần thông tin mới' : ''}.`];
     if (t.summary && t.difficulty > 1) lines.push('Ý chính: ' + t.summary);
     if (t.steps && t.steps.length) lines.push('Các bước gợi ý: ' + t.steps.map((s, i) => `${i + 1}) ${s}`).join(' '));
-    if (r && r.suggest === 'code') lines.push('Việc code nhiều bước: nếu cần sửa nhiều file, gợi ý người dùng mở Socin Code.');
+    if (r && r.suggest === 'code') lines.push('Việc code nhiều bước: nếu cần sửa nhiều file, gợi ý người dùng mở Deskwren Code.');
     if (r && r.target === 'thread') lines.push('Bạn đang chạy trong một LUỒNG riêng do lễ tân mở: làm trọn việc, không mở luồng lồng nhau.');
     if (r && r.suggest === 'thread') lines.push('Việc lớn: có thể tách thành luồng riêng (thread_create) để chạy song song.');
     return lines.join('\n');

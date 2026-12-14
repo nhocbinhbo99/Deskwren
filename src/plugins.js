@@ -1,20 +1,20 @@
 // Deskwren: Thư viện plugin.
-// Mỗi plugin là một thư mục có socin-plugin.json (plugins/<id>/ đi kèm Deskwren, <workspace>/socin-studio/plugins/<id>/ do người dùng cài):
+// Mỗi plugin là một thư mục có deskwren-plugin.json (plugins/<id>/ đi kèm Deskwren, <workspace>/deskwren-studio/plugins/<id>/ do người dùng cài):
 //   { id, name, icon, version, category, description, tools: [tên lệnh], skills, run: { lazy, idleMinutes }, needs, permissions, ui }
 // - Tắt plugin: lệnh của nó không đưa cho AI, gọi cũng bị từ chối.
-// - Plugin "lazy": lệnh không nằm sẵn trong danh sách gửi cho model (bớt token mỗi lượt). AI tìm bằng socin_find, gọi bằng socin_run;
+// - Plugin "lazy": lệnh không nằm sẵn trong danh sách gửi cho model (bớt token mỗi lượt). AI tìm bằng deskwren_find, gọi bằng deskwren_run;
 //   gọi rồi thì plugin "đang dùng" và lệnh hiện thẳng cho model; rảnh quá idleMinutes (mặc định 10 phút) thì cất lại vào thư viện.
-// Trạng thái bật/tắt lưu ở <workspace>/socin-studio/plugins.json.
+// Trạng thái bật/tắt lưu ở <workspace>/deskwren-studio/plugins.json.
 const fs = require('fs');
 const path = require('path');
 const AI = require('../public/aicore.js');
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const TOOL_RE = /^[a-z][a-z0-9_]{1,63}$/;
-const CATS = { socin: 'Socin', system: 'Hệ thống', dev: 'Lập trình', content: 'Nội dung', design: 'Thiết kế & 3D', data: 'Dữ liệu' };
+const CATS = { deskwren: 'Deskwren', system: 'Hệ thống', dev: 'Lập trình', content: 'Nội dung', design: 'Thiết kế & 3D', data: 'Dữ liệu' };
 const strs = (a, n = 40, len = 200) => (Array.isArray(a) ? a : []).map((x) => String(x || '').trim().slice(0, len)).filter(Boolean).slice(0, n);
 
-/** Kiểm tra và chuẩn hoá socin-plugin.json; sai thì trả null. */
+/** Kiểm tra và chuẩn hoá deskwren-plugin.json; sai thì trả null. */
 function cleanManifest(m, source) {
   if (!m || typeof m !== 'object' || !ID_RE.test(String(m.id || ''))) return null;
   const run = m.run && typeof m.run === 'object' ? m.run : {};
@@ -27,9 +27,9 @@ function cleanManifest(m, source) {
   };
 }
 
-module.exports = function socinPlugins({ WS, ROOT, json, body, ai, now = () => Date.now() }) {
-  const DIRS = [{ dir: path.join(ROOT, 'plugins'), source: 'builtin' }, { dir: path.join(WS, 'socin-studio', 'plugins'), source: 'user' }];
-  const PREFS = path.join(WS, 'socin-studio', 'plugins.json');
+module.exports = function deskwrenPlugins({ WS, ROOT, json, body, ai, now = () => Date.now() }) {
+  const DIRS = [{ dir: path.join(ROOT, 'plugins'), source: 'builtin' }, { dir: path.join(WS, 'deskwren-studio', 'plugins'), source: 'user' }];
+  const PREFS = path.join(WS, 'deskwren-studio', 'plugins.json');
   const rj = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
   const bad = (m, code = 400) => { const e = new Error(m); e.code = code; throw e; };
   let plugins = new Map(); let byTool = new Map();
@@ -40,7 +40,7 @@ module.exports = function socinPlugins({ WS, ROOT, json, body, ai, now = () => D
     for (const { dir, source } of DIRS) {
       let names = []; try { names = fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name); } catch {}
       for (const n of names.sort()) {
-        const m = cleanManifest(rj(path.join(dir, n, 'socin-plugin.json'), null), source);
+        const m = cleanManifest(rj(path.join(dir, n, 'deskwren-plugin.json'), null), source);
         if (m && m.id === n && !(source === 'user' && next.has(m.id))) next.set(m.id, m); // người dùng không ghi đè plugin đi kèm
       }
     }
@@ -54,7 +54,7 @@ module.exports = function socinPlugins({ WS, ROOT, json, body, ai, now = () => D
   const active = (p) => !p.run.lazy || now() - (lastUse.get(p.id) || 0) < p.run.idleMinutes * 60000;
   const pluginOf = (name) => plugins.get(byTool.get(name)) || null;
 
-  /** Cổng cho sổ lệnh (socinai): lệnh nào bị tắt, lệnh nào đang cất trong thư viện, ghi nhận lần dùng. */
+  /** Cổng cho sổ lệnh (deskwrenai): lệnh nào bị tắt, lệnh nào đang cất trong thư viện, ghi nhận lần dùng. */
   const gate = {
     disabled: (name) => { const p = pluginOf(name); return !!p && off().has(p.id); },
     lazy: (name) => { const p = pluginOf(name); return !!p && !active(p); },
@@ -77,11 +77,11 @@ module.exports = function socinPlugins({ WS, ROOT, json, body, ai, now = () => D
   };
   const summary = () => { const o = off(); return [...plugins.values()].filter((p) => !o.has(p.id)).map((p) => `${p.name} (${p.id})`).join(', '); };
   ai.register([
-    { name: 'socin_find', title: 'Tìm lệnh trong thư viện', access: 'read', annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }, plugin: 'studio', root: true,
-      get description() { return `Tìm lệnh trong Thư viện Socin theo việc cần làm, trả tên lệnh, mô tả và tham số để gọi bằng socin_run. Plugin có trong thư viện: ${summary() || 'chưa có'}. Lệnh của plugin không nằm sẵn trong danh sách, hãy tìm ở đây trước khi nói là không làm được.`; },
+    { name: 'deskwren_find', title: 'Tìm lệnh trong thư viện', access: 'read', annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }, plugin: 'studio', root: true,
+      get description() { return `Tìm lệnh trong Thư viện Deskwren theo việc cần làm, trả tên lệnh, mô tả và tham số để gọi bằng deskwren_run. Plugin có trong thư viện: ${summary() || 'chưa có'}. Lệnh của plugin không nằm sẵn trong danh sách, hãy tìm ở đây trước khi nói là không làm được.`; },
       inputSchema: { type: 'object', properties: { q: { type: 'string', description: 'việc cần làm, ví dụ "xem log vps", "chạy test repo"' }, plugin: { type: 'string', description: 'tuỳ chọn: chỉ tìm trong một plugin (id)' } } },
       async run(a) {
-        const o = off(); const defs = (await ai.allTools(false)).filter((d) => d.name !== 'socin_find' && d.name !== 'socin_run');
+        const o = off(); const defs = (await ai.allTools(false)).filter((d) => d.name !== 'deskwren_find' && d.name !== 'deskwren_run');
         const pid = String(a.plugin || '').trim();
         let hits = defs.map((d) => ({ d, p: pluginOf(d.name) })).filter((x) => !pid || (x.p && x.p.id === pid));
         if (a.q) hits = hits.map((x) => ({ ...x, s: score(a.q, x.d, x.p) })).filter((x) => x.s > 0).sort((x, y) => y.s - x.s);
@@ -90,12 +90,12 @@ module.exports = function socinPlugins({ WS, ROOT, json, body, ai, now = () => D
         for (const x of hits.slice(0, 3)) if (x.p) lastUse.set(x.p.id, now()); // chỉ mở plugin của vài kết quả đầu
         return JSON.stringify(hits.map(({ d, p }) => ({ name: d.name, title: d.title, plugin: p ? p.id : 'lõi', access: d.access, description: String(d.description || '').slice(0, 240), input: d.inputSchema })), null, 1).slice(0, 12000);
       } },
-    { name: 'socin_run', title: 'Gọi lệnh trong thư viện', access: 'edit', annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }, plugin: 'studio', root: true,
-      description: 'Gọi một lệnh trong Thư viện Socin theo tên (lấy từ socin_find), arguments là tham số JSON của lệnh đó. Lệnh lớn vẫn hỏi người dùng như gọi thẳng. Kết quả dài được cắt 4.000 ký tự; đọc tiếp bằng offset.',
+    { name: 'deskwren_run', title: 'Gọi lệnh trong thư viện', access: 'edit', annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }, plugin: 'studio', root: true,
+      description: 'Gọi một lệnh trong Thư viện Deskwren theo tên (lấy từ deskwren_find), arguments là tham số JSON của lệnh đó. Lệnh lớn vẫn hỏi người dùng như gọi thẳng. Kết quả dài được cắt 4.000 ký tự; đọc tiếp bằng offset.',
       inputSchema: { type: 'object', properties: { name: { type: 'string' }, arguments: { type: 'object' }, offset: { type: 'number', description: 'đọc tiếp kết quả từ ký tự này' } }, required: ['name'] },
       async run(a, ctx) {
-        const w = AI.unwrapRun('socin_run', a);
-        if (!w.name || w.name === 'socin_run') return { text: 'Thiếu tên lệnh (lấy từ socin_find)', isError: true };
+        const w = AI.unwrapRun('deskwren_run', a);
+        if (!w.name || w.name === 'deskwren_run') return { text: 'Thiếu tên lệnh (lấy từ deskwren_find)', isError: true };
         const r = await ai.callTool(w.name, w.input, { confirmed: false, mode: ctx.mode, via: ctx.via, ctx });
         return { ...r, text: AI.capText(r.text, w.offset) };
       } },

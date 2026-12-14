@@ -1,13 +1,13 @@
 // Mã giao diện (ui-key): chỉ giao diện Studio mở từ start.command (hoặc địa chỉ có ?k= server in ra) mới được quản lý
 // cổng MCP và máy chủ MCP. Chương trình khác trên máy (kể cả AI đang nối qua cổng MCP) gọi thẳng 127.0.0.1:4777
 // không có mã này nên không tự nâng quyền cổng, không đọc được mã khoá cổng, không tự thêm máy chủ MCP (lệnh chạy trên máy).
-// Mã lưu ở <workspace>/socin-studio/ui-key (mode 600), trình duyệt giữ trong cookie HttpOnly, SameSite=Strict.
+// Mã lưu ở <workspace>/deskwren-studio/ui-key (mode 600), trình duyệt giữ trong cookie HttpOnly, SameSite=Strict.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const COOKIE = 'socin_ui';
-const HEADER = 'x-socin-ui';
+const COOKIE = 'deskwren_ui';
+const HEADER = 'x-deskwren-ui';
 const MAX_AGE = 365 * 24 * 3600;
 
 /** Đường cần mã giao diện. GET cổng MCP cũng cần vì trả về mã khoá cổng. */
@@ -44,7 +44,7 @@ function same(a, b) {
   return x.length > 0 && x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-/** Yêu cầu có mã đúng (cookie của giao diện hoặc header x-socin-ui) không. */
+/** Yêu cầu có mã đúng (cookie của giao diện hoặc header x-deskwren-ui) không. */
 function authorized(headers, key) {
   const h = headers || {};
   return same(cookieOf(h.cookie), key) || same(h[HEADER], key);
@@ -72,6 +72,6 @@ if (require.main === module && process.argv[2] === 'url') {
   let ws = '~/TestHubWorkspace';
   try { ws = JSON.parse(fs.readFileSync(process.env.SHUB_CONFIG || path.join(__dirname, '..', 'config.json'), 'utf8')).workspace || ws; } catch {}
   ws = ws.replace(/^~(?=$|[\/\\])/, os.homedir());
-  let k = ''; try { k = fs.readFileSync(keyFile(path.join(ws, 'socin-studio')), 'utf8').trim(); } catch {}
+  let k = ''; try { k = fs.readFileSync(keyFile(path.join(ws, 'deskwren-studio')), 'utf8').trim(); } catch {}
   process.stdout.write(`http://127.0.0.1:${port}/${/^[A-Za-z0-9_-]{32,}$/.test(k) ? '?k=' + k : ''}`);
 }

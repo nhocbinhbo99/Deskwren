@@ -1,5 +1,5 @@
 // Deskwren: thanh trái dùng chung (Trò chuyện, Code, Trình duyệt, Máy trạm).
-// Bốn mục chính luôn hiện (Trò chuyện, Dự án, Socin Code, Thư viện); các công cụ ít dùng gom vào nhóm "Công cụ" (nhớ mở/đóng). Thanh trái thu gọn được.
+// Bốn mục chính luôn hiện (Trò chuyện, Dự án, Deskwren Code, Thư viện); các công cụ ít dùng gom vào nhóm "Công cụ" (nhớ mở/đóng). Thanh trái thu gọn được.
 // Trang chat dùng data-view (chat.js gắn sự kiện), trang khác dùng liên kết /#view.
 (() => {
 'use strict';
@@ -32,7 +32,7 @@ window.StudioIcon = ICON;
 const MAIN = [
   ['chat', 'Trò chuyện', 'chat', '/', 'chat'],
   ['projects', 'Dự án', 'projects', '/#projects', null],
-  ['code', 'Socin Code', null, '/code.html', 'code'],
+  ['code', 'Deskwren Code', null, '/code.html', 'code'],
   ['plugins', 'Thư viện', 'plugins', '/#plugins', null],
 ];
 const TOOLS = [

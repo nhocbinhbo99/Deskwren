@@ -27,7 +27,7 @@ const claudeZip = zip({
     { uuid: 'c3', name: 'Rỗng', chat_messages: [] },
   ]),
   'projects.json': JSON.stringify([
-    { uuid: 'p1', name: 'Ra mắt Socin', description: 'Dự án marketing', prompt_template: 'Luôn trả lời tiếng Việt, giọng thân thiện.', docs: [{ filename: 'thuong-hieu.md', content: '# Thương hiệu\nMàu chính xanh lá.' }, { filename: 'trong.md', content: '  ' }] },
+    { uuid: 'p1', name: 'Ra mắt Deskwren', description: 'Dự án marketing', prompt_template: 'Luôn trả lời tiếng Việt, giọng thân thiện.', docs: [{ filename: 'thuong-hieu.md', content: '# Thương hiệu\nMàu chính xanh lá.' }, { filename: 'trong.md', content: '  ' }] },
     { uuid: 'p0', name: 'How to use Claude', is_starter_project: true, prompt_template: '', docs: [] },
   ]),
   'memories.json': JSON.stringify([{ conversations_memory: '- Người dùng là chủ doanh nghiệp nhỏ\n- Thích câu trả lời ngắn', project_memories: { p1: '**Bối cảnh**\n- Ra mắt vào tháng 12\n- Ngân sách 50 triệu' } }]),
@@ -59,7 +59,7 @@ const gemini = [
   ok(IC.scrub('Mật khẩu: abc12345 nhé').text === 'Mật khẩu: [đã ẩn] nhé' && IC.scrub('mật khẩu ngắn').hidden === 0, 'ẩn mật khẩu tiếng Việt, không ẩn nhầm câu thường');
 
   const c = IC.parseExport('data-2026.zip', claudeZip);
-  ok(c.source === 'claude' && c.projects.length === 1 && c.projects[0].name === 'Ra mắt Socin', 'Claude: đọc dự án từ projects.json, bỏ dự án mẫu');
+  ok(c.source === 'claude' && c.projects.length === 1 && c.projects[0].name === 'Ra mắt Deskwren', 'Claude: đọc dự án từ projects.json, bỏ dự án mẫu');
   ok(c.projects[0].instructions.includes('tiếng Việt') && c.projects[0].docs.length === 1 && c.projects[0].docs[0].name === 'thuong-hieu.md', 'Claude: hướng dẫn (prompt_template) và tài liệu, bỏ tài liệu trống');
   ok(c.projects[0].memory.join('|') === 'Ra mắt vào tháng 12|Ngân sách 50 triệu' && c.generalMemory.length === 2, 'Claude: trí nhớ dự án và trí nhớ chung từ memories.json');
   ok(c.conversations.length === 2 && c.conversations[0].messages[0].text.includes('Ra mắt ngày 15/12') && c.conversations[0].messages[1].text === 'Kế hoạch 3 bước: teaser, beta, ra mắt.', 'Claude: cuộc trò chuyện gồm nội dung tệp đính kèm, bỏ khối lệnh, bỏ cuộc rỗng');
@@ -92,9 +92,9 @@ const gemini = [
   let asked = null;
   const json = (res, code, obj) => { res.code = code; res.body = obj; };
   const ai = { ask: async ({ messages }) => { asked = messages[0].content[0].text; return { ok: true, content: [{ type: 'text', text: 'Tóm tắt:\n- Ra mắt app ngày 15/12\n- Khoá sk-ant-api03-zzzzzzzzzzzzzzzzzzzzzzzzzz\nkhông phải gạch đầu dòng' }] }; }, register() {}, allTools: async () => [] };
-  const proj = require('../src/socinproject.js')({ WS, json, ai, fetchImpl: async () => { throw new Error('offline'); }, ollamaUrl: 'http://127.0.0.1:9' });
-  const threads = require('../src/socinthreads.js')({ WS, json, body: async () => ({}), ai, proj, flow: {}, tickMs: 1e9 });
-  const imp = require('../src/socinimport.js')({ json, ai, proj, threads });
+  const proj = require('../src/project.js')({ WS, json, ai, fetchImpl: async () => { throw new Error('offline'); }, ollamaUrl: 'http://127.0.0.1:9' });
+  const threads = require('../src/threads.js')({ WS, json, body: async () => ({}), ai, proj, flow: {}, tickMs: 1e9 });
+  const imp = require('../src/import.js')({ json, ai, proj, threads });
   const call = async (r, b) => { const req = new (require('stream').Readable)({ read() {} }); req.method = 'POST'; req.push(JSON.stringify(b)); req.push(null); const res = {}; await imp(req, res, new URL('http://x/api/import/' + r)); return res; };
 
   let r = await call('preview', { name: 'claude.zip', b64: claudeZip.toString('base64') });
@@ -102,9 +102,9 @@ const gemini = [
   ok(r.body.hidden === 2 && !JSON.stringify(r.body).includes('hunter2pass'), 'xem trước: đã ẩn khoá và mật khẩu, báo số mục ẩn');
   ok(r.body.conversations[0].title === 'Kế hoạch ra mắt' && !('messages' in r.body.conversations[0] && Array.isArray(r.body.conversations[0].messages)), 'xem trước gọn: không gửi toàn bộ tin nhắn về trình duyệt');
   const id = r.body.importId;
-  r = await call('commit', { importId: id, projects: ['claude:p1'], names: { 'claude:p1': 'Ra mắt Socin 2026' }, conversations: ['claude:c1', 'claude:c2'], looseTarget: 'proj:claude:p1', threads: true, summarize: true });
+  r = await call('commit', { importId: id, projects: ['claude:p1'], names: { 'claude:p1': 'Ra mắt Deskwren 2026' }, conversations: ['claude:c1', 'claude:c2'], looseTarget: 'proj:claude:p1', threads: true, summarize: true });
   ok(r.code === 200 && r.body.results.length === 2 && r.body.results[1].projectId === r.body.results[0].projectId, 'nhập: dự án gốc và trò chuyện lẻ vào cùng dự án đã chọn');
-  const made = proj.all().find((x) => x.name === 'Ra mắt Socin 2026');
+  const made = proj.all().find((x) => x.name === 'Ra mắt Deskwren 2026');
   ok(made && made.instructions.includes('tiếng Việt') && made.files.some((f) => f.name === 'thuong-hieu.md'), 'nhập: dự án mới có hướng dẫn và tài liệu thành Tệp');
   ok(made.files.some((f) => /^Trò chuyện Claude/.test(f.name)), 'nhập: bản ghi trò chuyện thành Tệp tra cứu được');
   ok(made.memory.some((x) => x.text === 'Ngân sách 50 triệu') && made.memory.some((x) => x.text === 'Ra mắt app ngày 15/12') && made.memory.some((x) => x.text === 'Thích câu trả lời ngắn'), 'nhập: trí nhớ từ file xuất, trí nhớ chung và AI tóm tắt');
@@ -113,7 +113,7 @@ const gemini = [
   ok(hits.length && /teaser/.test(hits[0].text), 'trợ lý tìm được nội dung trò chuyện cũ trong Tệp');
   const ths = [...threads.threads.values()].filter((t) => t.projectId === made.id);
   ok(ths.length === 2 && ths.every((t) => t.status === 'done' && t.via === 'import') && ths.some((t) => t.messages.length === 2 && /teaser/.test(t.result)), 'nhập: cuộc trò chuyện thành luồng đã xong, nhắn tiếp được');
-  const fileText = fs.readFileSync(path.join(WS, 'socin-studio', 'project-data', made.id, 'files', made.files.find((f) => /^Trò chuyện/.test(f.name)).id + '.txt'), 'utf8');
+  const fileText = fs.readFileSync(path.join(WS, 'deskwren-studio', 'project-data', made.id, 'files', made.files.find((f) => /^Trò chuyện/.test(f.name)).id + '.txt'), 'utf8');
   ok(!/sk-ant-api03-abc|hunter2pass/.test(fileText) && /\[đã ẩn\]/.test(fileText), 'tệp lưu trên máy không chứa khoá, mật khẩu');
 
   r = await call('preview', { name: 'conversations.json', b64: Buffer.from(JSON.stringify(gptConvs)).toString('base64') });

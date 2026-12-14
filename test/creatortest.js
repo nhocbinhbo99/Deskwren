@@ -1,5 +1,5 @@
 const PORT = require('./testport.js'); const PORT_4793 = PORT();
-// Test S Creator: Claude giả, ffmpeg thật, Socin giả.
+// Test S Creator: Claude giả, ffmpeg thật, Deskwren giả.
 const { spawn } = require('child_process'); const http = require('http'); const fs = require('fs'); const os = require('os'); const path = require('path');
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'shubc-')); const WS = path.join(T, 'ws');
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : (fail++, console.log('FAIL', m)); if (c) console.log('ok  ', m); };
@@ -39,7 +39,7 @@ else echo ok; fi\n`, { mode: 0o755 });
   try {
     ok((await post('/api/cr/project/save', { name: 'x', concept: 'a' }, P)).s === 400, 'concept quá ngắn bị chặn');
     ok((await post('/api/cr/project/save', { name: 'x', concept: 'abc def', channels: [{ platform: 'bogus' }] }, P)).s === 400, 'kênh lạ bị chặn');
-    const pr = await post('/api/cr/project/save', { name: 'Mẹo vốn', concept: 'Chuỗi video mẹo quản lý vốn', channels: [{ platform: 'tiktok', accountId: 'acc1', accountName: 'alter.sam96', adapter: 'socin' }, { platform: 'threads', adapter: 'export' }] }, P); ok(pr.j.ok && pr.j.project.id === 'meo-von', 'tạo dự án');
+    const pr = await post('/api/cr/project/save', { name: 'Mẹo vốn', concept: 'Chuỗi video mẹo quản lý vốn', channels: [{ platform: 'tiktok', accountId: 'acc1', accountName: 'alter.sam96', adapter: 'deskwren' }, { platform: 'threads', adapter: 'export' }] }, P); ok(pr.j.ok && pr.j.project.id === 'meo-von', 'tạo dự án');
     const id = 'meo-von';
     ok(JSON.parse((await get('/api/cr/settings', P)).t).settings.aiMode === 'offline', 'mặc định ưu tiên AI trên máy'); await post('/api/cr/settings/save', { aiMode: 'claude' }, P); // test này dùng Claude giả
     const ide = await post('/api/cr/ai/ideas', { id }, P); ok(ide.j.project.ideas.length === 2 && ide.j.project.step === 'ideas', 'Claude đề xuất ý tưởng');
@@ -108,15 +108,15 @@ else echo ok; fi\n`, { mode: 0o755 });
     cit.close(); await post('/api/cr/video/render', { id, voice: true, captions: false }, P);
     for (let i = 0; i < 60; i++) { await new Promise((r) => setTimeout(r, 1000)); v = JSON.parse((await get('/api/cr/project?id=' + id, P)).t).project; if (v.video.status !== 'rendering') break; }
     ok(v.video.status === 'done' && v.video.voiceEngine !== 'CIT', 'CIT tắt thì video vẫn dựng được (dự phòng): ' + v.video.voiceEngine);
-    // cài đặt + Socin
-    ok((await post('/api/cr/settings/save', { socinBaseUrl: 'http://evil.example.com', socinToken: 'tok_1234567890abcdef' }, P)).j.ok, 'lưu cài đặt Socin');
+    // cài đặt + Deskwren
+    ok((await post('/api/cr/settings/save', { deskwrenBaseUrl: 'http://evil.example.com', deskwrenToken: 'tok_1234567890abcdef' }, P)).j.ok, 'lưu cài đặt Deskwren');
     ok(!JSON.stringify(JSON.parse((await get('/api/cr/settings', P)).t)).includes('tok_1234'), 'token không bị trả về client');
-    ok((await get('/api/cr/socin/accounts', P)).s === 400, 'chặn địa chỉ Socin http không phải localhost');
-    await post('/api/cr/settings/save', { socinBaseUrl: 'http://127.0.0.1:' + fake.address().port }, P);
-    ok(JSON.parse((await get('/api/cr/socin/accounts', P)).t).accounts[0].id === 'acc1', 'lấy tài khoản Socin bằng Bearer token');
+    ok((await get('/api/cr/deskwren/accounts', P)).s === 400, 'chặn địa chỉ Deskwren http không phải localhost');
+    await post('/api/cr/settings/save', { deskwrenBaseUrl: 'http://127.0.0.1:' + fake.address().port }, P);
+    ok(JSON.parse((await get('/api/cr/deskwren/accounts', P)).t).accounts[0].id === 'acc1', 'lấy tài khoản Deskwren bằng Bearer token');
     const pl = await post('/api/cr/schedule/plan', { id, startDate: new Date(Date.now() + 864e5).toISOString().slice(0, 10), hours: [19], gapMinutes: 10 }, P); ok(pl.j.project.schedule.length === 2, 'lên lịch 2 kênh');
     const items = pl.j.project.schedule; const t0 = new Date(items[0].runAt), t1 = new Date(items[1].runAt); ok(t1 - t0 === 10 * 60000, 'giãn cách 10 phút giữa kênh');
-    const s1 = await post('/api/cr/schedule/send', { id, item: items[0].id }, P); ok(s1.j.ok && got.length === 1 && got[0].platform === 'tiktok' && got[0].account_id === 'acc1' && got[0].video_size > 5000, 'gửi sang Socin kèm metadata video');
+    const s1 = await post('/api/cr/schedule/send', { id, item: items[0].id }, P); ok(s1.j.ok && got.length === 1 && got[0].platform === 'tiktok' && got[0].account_id === 'acc1' && got[0].video_size > 5000, 'gửi sang Deskwren kèm metadata video');
     ok((await post('/api/cr/schedule/send', { id, item: items[0].id }, P)).s === 400, 'không gửi lặp mục đã gửi');
     const s2 = await post('/api/cr/schedule/send', { id, item: items[1].id }, P); ok(s2.j.ok && fs.existsSync(s2.j.project.schedule[1].result.exported + '/noi-dung.txt'), 'kênh "xuất gói" copy nội dung + video');
     const st = JSON.parse((await get('/api/cr/stats', P)).t); ok(st.videos >= 1 && st.byStatus.sent === 2, 'thống kê');

@@ -221,7 +221,7 @@ body.rail-off .railopen{display:grid}
 .pjside .danger{border:0;margin-top:10px;align-self:flex-start}
 .cards .pcard.art{min-height:0}
 
-/* ---------- Socin Code ---------- */
+/* ---------- Deskwren Code ---------- */
 .seg{border:0;background:transparent;gap:2px;border-radius:0}
 .seg button{border:0!important;border-radius:8px;color:var(--mut);padding:5px 10px}
 .seg button:hover{background:var(--soft);color:var(--tx)}
@@ -381,7 +381,7 @@ body:has(#side:not([hidden])) .pjpane{display:none}
 .ppstrip:empty{display:none}
 .pjpane.docked .ppbody{padding-bottom:20px}
 
-/* ===== Socin Code: hội thoại kiểu Claude Code (dòng thời gian bước công cụ, hỏi quyền tại chỗ, trạng thái đang chạy) ===== */
+/* ===== Deskwren Code: hội thoại kiểu Claude Code (dòng thời gian bước công cụ, hỏi quyền tại chỗ, trạng thái đang chạy) ===== */
 #v-code .msg-ai{gap:2px}
 .step{font-size:13.5px}
 .step .sr{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:8px;min-height:28px;color:var(--mut);min-width:0}
@@ -447,7 +447,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-width:20px
 #v-code .composer-wrap{position:relative}
 .jump{position:absolute;top:-42px;left:50%;transform:translateX(-50%);border-radius:99px;padding:5px 14px;font-size:12.5px;background:var(--page);color:var(--tx);border:1px solid var(--line);box-shadow:0 4px 14px rgba(11,31,42,.12);z-index:3}
 .hello .tips kbd{height:18px;min-width:18px;font-size:10.5px}
-/* Vai trò model (Socin Code): Điều phối / Thư ký / Thợ phụ */
+/* Vai trò model (Deskwren Code): Điều phối / Thư ký / Thợ phụ */
 .modelpop{max-height:78vh;overflow:auto}
 .roles{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
 .roles h4{display:flex;gap:8px;align-items:center}

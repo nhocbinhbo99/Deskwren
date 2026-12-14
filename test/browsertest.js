@@ -1,10 +1,10 @@
-// Test Trình duyệt Socin: luật an toàn của tiện ích (policy.js), vòng lặp model ↔ lệnh (agentcore.js),
-// và phía Studio (socinbrowser.js): ghép cặp bằng mã, khoá, hỏi model, hàng việc long-poll, lệnh browser_* cho chat/Agent/Flow/MCP,
-// lưu bảng thành artifact, chặn Origin lạ ở server.js. Không cần mạng, không cần trình duyệt (test trình duyệt thật: extension/socin-browser/test/e2e.js).
+// Test Trình duyệt Deskwren: luật an toàn của tiện ích (policy.js), vòng lặp model ↔ lệnh (agentcore.js),
+// và phía Studio (browser.js): ghép cặp bằng mã, khoá, hỏi model, hàng việc long-poll, lệnh browser_* cho chat/Agent/Flow/MCP,
+// lưu bảng thành artifact, chặn Origin lạ ở server.js. Không cần mạng, không cần trình duyệt (test trình duyệt thật: extension/deskwren-browser/test/e2e.js).
 const http = require('http'); const fs = require('fs'); const os = require('os'); const path = require('path');
-const P = require('../extension/socin-browser/policy.js');
-const A = require('../extension/socin-browser/agentcore.js');
-const socinBrowser = require('../src/socinbrowser.js');
+const P = require('../extension/deskwren-browser/policy.js');
+const A = require('../extension/deskwren-browser/agentcore.js');
+const deskwrenBrowser = require('../src/browser.js');
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : (fail++, console.log('FAIL', m)); if (c) console.log('ok  ', m); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -75,7 +75,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   };
   const json = (res, code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
   const body = (req) => new Promise((r) => { let b = ''; req.on('data', (d) => (b += d)); req.on('end', () => { try { r(JSON.parse(b || '{}')); } catch { r({}); } }); });
-  const H = socinBrowser({ WS, json, body, ai, pollMs: 400 });
+  const H = deskwrenBrowser({ WS, json, body, ai, pollMs: 400 });
   // Dùng đúng chặn Origin của server.js
   const srv = http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://x');
@@ -105,8 +105,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const pr = await call('/api/browser/pair', { code: c.code.toLowerCase(), name: 'Chrome trên Mac' }, { origin: EXT });
   ok(pr.status === 200 && /^sbx_/.test(pr.j.token), 'ghép bằng mã đúng (không phân biệt hoa thường), nhận khoá sbx_');
   ok((await call('/api/browser/pair', { code: c.code }, { origin: EXT })).status === 401, 'mã chỉ dùng một lần');
-  const saved = fs.readFileSync(path.join(WS, 'socin-studio', 'browser.json'), 'utf8');
-  ok(!saved.includes(pr.j.token) && (fs.statSync(path.join(WS, 'socin-studio', 'browser.json')).mode & 0o777) === 0o600, 'chỉ lưu bản băm khoá, file mode 600');
+  const saved = fs.readFileSync(path.join(WS, 'deskwren-studio', 'browser.json'), 'utf8');
+  ok(!saved.includes(pr.j.token) && (fs.statSync(path.join(WS, 'deskwren-studio', 'browser.json')).mode & 0o777) === 0o600, 'chỉ lưu bản băm khoá, file mode 600');
   const AUTH = { origin: EXT, authorization: 'Bearer ' + pr.j.token };
   ok((await call('/api/browser/ask', {}, { origin: EXT, authorization: 'Bearer sbx_' + 'x'.repeat(40) })).status === 401, 'khoá sai bị từ chối');
 
@@ -142,7 +142,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // trang Studio thấy trạng thái, gỡ ghép
   const s1 = await call('/api/browser/status', null, {}, 'GET');
-  ok(s1.j.browsers.length === 1 && s1.j.log.length > 0 && /socin-browser$/.test(s1.j.extDir), 'trang Studio: danh sách trình duyệt, nhật ký, thư mục tiện ích');
+  ok(s1.j.browsers.length === 1 && s1.j.log.length > 0 && /deskwren-browser$/.test(s1.j.extDir), 'trang Studio: danh sách trình duyệt, nhật ký, thư mục tiện ích');
   ok((await call('/api/browser/status', null, { origin: EXT }, 'GET')).status === 403, 'tiện ích không đọc được trang quản lý');
   await call('/api/browser/unpair', { id: s1.j.browsers[0].id });
   ok((await call('/api/browser/poll', {}, AUTH)).status === 401, 'gỡ ghép thì khoá hết hiệu lực');
@@ -153,9 +153,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok((await call('/api/browser/pair', { code: c2 }, { origin: EXT })).status === 429, 'sai quá 5 lần thì mã bị huỷ');
 
   // tiện ích không đọc được file mở rộng: manifest hợp lệ
-  const man = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'extension/socin-browser/manifest.json'), 'utf8'));
+  const man = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'extension/deskwren-browser/manifest.json'), 'utf8'));
   ok(man.manifest_version === 3 && man.optional_host_permissions.includes('https://*/*') && !(man.host_permissions || []).some((h) => /\*:\/\/\*|<all_urls>|https:\/\/\*\//.test(h)), 'manifest MV3: không xin sẵn quyền mọi trang, xin theo từng trang');
-  for (const f of ['background.js', 'content.js', 'sidepanel.html', 'sidepanel.js', 'policy.js', 'agentcore.js', 'icons/icon128.png']) ok(fs.existsSync(path.join(__dirname, '..', 'extension/socin-browser', f)), 'có ' + f);
+  for (const f of ['background.js', 'content.js', 'sidepanel.html', 'sidepanel.js', 'policy.js', 'agentcore.js', 'icons/icon128.png']) ok(fs.existsSync(path.join(__dirname, '..', 'extension/deskwren-browser', f)), 'có ' + f);
 
   srv.close();
   console.log(`\n${pass} đạt, ${fail} lỗi`);

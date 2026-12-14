@@ -1,5 +1,5 @@
 const PORT = require('./testport.js'); const PORT_4794 = PORT();
-// Test Socin Code: lõi (diff, quyền, lệnh an toàn, ngữ cảnh) và API /api/code/* trên server thật với repo git mẫu.
+// Test Deskwren Code: lõi (diff, quyền, lệnh an toàn, ngữ cảnh) và API /api/code/* trên server thật với repo git mẫu.
 // Không cần mạng, không cần model.
 const { spawn, execSync } = require('child_process'); const http = require('http'); const fs = require('fs'); const os = require('os'); const path = require('path');
 const K = require('../public/codecore.js');
@@ -21,9 +21,9 @@ const req = (p, o, headers = {}) => new Promise((res, rej) => { const rq = http.
   ok(K.isSecretPath('.env') && K.isSecretPath('config/prod.pem') && !K.isSecretPath('.env.example') && !K.isSecretPath('src/env.js'), 'nhận file bí mật');
   ok(K.localPlan('!npm test', { toolNames: ['run_command'] }).calls[0].input.command === 'npm test', 'không model: !lệnh → run_command');
   ok(K.localPlan('/read_file src/a.js', { toolNames: ['read_file'], parseArgs: require('../public/aicore.js').parseArgs }).calls[0].input.path === 'src/a.js', 'không model: /read_file tham số đầu');
-  const ctx = K.contextText({ workspace: { name: 'demo', path: '/x/demo' }, git: { branch: 'main', status: ' M a.js' }, tree: ['src/', 'package.json'], memory: { file: 'SOCIN.md', text: 'Lệnh test: npm test' } });
-  ok(/nhánh main/.test(ctx) && /SOCIN\.md/.test(ctx) && K.socinContext(ctx).length <= 6000 && K.socinContext('x'.repeat(9000)).length === 6000, 'ngữ cảnh gọn, vừa giới hạn AI Socin');
-  ok(K.contextText({ workspace: { name: 'd', path: '/d' }, memory: { file: 'SOCIN.md', text: 'm'.repeat(15000) + 'CUOI' } }, 22000).includes('CUOI') && !K.contextText({ memory: { file: 'SOCIN.md', text: 'm'.repeat(15000) + 'CUOI' } }).includes('CUOI'), 'chế độ code của AI Socin: ngữ cảnh dài hơn (SOCIN.md đầy đủ)');
+  const ctx = K.contextText({ workspace: { name: 'demo', path: '/x/demo' }, git: { branch: 'main', status: ' M a.js' }, tree: ['src/', 'package.json'], memory: { file: 'DESKWREN.md', text: 'Lệnh test: npm test' } });
+  ok(/nhánh main/.test(ctx) && /DESKWREN\.md/.test(ctx) && K.deskwrenContext(ctx).length <= 6000 && K.deskwrenContext('x'.repeat(9000)).length === 6000, 'ngữ cảnh gọn, vừa giới hạn AI Deskwren');
+  ok(K.contextText({ workspace: { name: 'd', path: '/d' }, memory: { file: 'DESKWREN.md', text: 'm'.repeat(15000) + 'CUOI' } }, 22000).includes('CUOI') && !K.contextText({ memory: { file: 'DESKWREN.md', text: 'm'.repeat(15000) + 'CUOI' } }).includes('CUOI'), 'chế độ code của AI Deskwren: ngữ cảnh dài hơn (DESKWREN.md đầy đủ)');
   ok(K.cleanTodos([{ content: 'a', status: 'in_progress' }, { content: '', status: 'todo' }, { content: 'b', status: 'completed' }]).map((t) => t.status).join() === 'doing,done', 'kế hoạch: nhận cả status kiểu Claude');
 
   // ---- hội thoại kiểu Claude Code ----
@@ -55,7 +55,7 @@ const req = (p, o, headers = {}) => new Promise((res, rej) => { const rq = http.
   fs.writeFileSync(path.join(REPO, 'src', 'math.js'), 'function add(a, b) {\n  return a - b;\n}\nmodule.exports = { add };\n');
   fs.writeFileSync(path.join(REPO, 'test.js'), "const { add } = require('./src/math');\nif (add(2, 3) !== 5) { console.error('add sai'); process.exit(1); }\nconsole.log('ok');\n");
   fs.writeFileSync(path.join(REPO, '.env'), 'SECRET=abc\n');
-  fs.writeFileSync(path.join(REPO, 'SOCIN.md'), '# demo\nTest: npm test\n');
+  fs.writeFileSync(path.join(REPO, 'DESKWREN.md'), '# demo\nTest: npm test\n');
   execSync('git init -q -b main && git add -A && git -c user.email=a@b -c user.name=t commit -qm init', { cwd: REPO });
   fs.symlinkSync('/etc', path.join(REPO, 'ra-ngoai'));
   fs.writeFileSync(path.join(T, 'config.json'), JSON.stringify({ port: P, workspace: WS }));
@@ -63,11 +63,11 @@ const req = (p, o, headers = {}) => new Promise((res, rej) => { const rq = http.
   try {
     for (let i = 0; i < 40; i++) { await new Promise((r) => setTimeout(r, 150)); const r = await req('/api/code/tools').catch(() => null); if (r && r.s === 200) break; }
     const tools = (await req('/api/code/tools')).j.tools || [];
-    ok(['read_file', 'edit_file', 'write_file', 'run_command', 'search', 'git_diff', 'git_commit', 'todo_write'].every((n) => tools.some((t) => t.name === n)), 'sổ lệnh Socin Code đủ đọc/sửa/chạy/git/kế hoạch');
+    ok(['read_file', 'edit_file', 'write_file', 'run_command', 'search', 'git_diff', 'git_commit', 'todo_write'].every((n) => tools.some((t) => t.name === n)), 'sổ lệnh Deskwren Code đủ đọc/sửa/chạy/git/kế hoạch');
     ok((await req('/api/code/workspaces', { path: os.homedir() })).s === 400, 'không cho chọn cả thư mục nhà');
     const w = (await req('/api/code/workspaces', { path: REPO })).j.workspace; ok(w && w.name === 'demo', 'thêm thư mục dự án');
     const call = (name, input, o = {}) => req('/api/code/call', { name, input, ws: w.id, session: 'sess1', mode: 'ask', ...o }).then((r) => r.j);
-    const ctxr = (await req('/api/code/context?ws=' + w.id)).j; ok(ctxr.git && ctxr.git.branch === 'main' && ctxr.memory.file === 'SOCIN.md' && ctxr.tree.includes('src/'), 'ngữ cảnh: nhánh git, SOCIN.md, cây thư mục');
+    const ctxr = (await req('/api/code/context?ws=' + w.id)).j; ok(ctxr.git && ctxr.git.branch === 'main' && ctxr.memory.file === 'DESKWREN.md' && ctxr.tree.includes('src/'), 'ngữ cảnh: nhánh git, DESKWREN.md, cây thư mục');
     const rd = await call('read_file', { path: 'src/math.js' }); ok(/2→  return a - b;/.test(rd.text), 'read_file có số dòng');
     ok((await call('read_file', { path: '.env' })).isError, 'read_file từ chối .env');
     ok((await call('read_file', { path: '../../etc/passwd' })).isError && (await call('read_file', { path: '/etc/hosts' })).isError, 'chặn đường dẫn ra ngoài thư mục');
@@ -105,7 +105,7 @@ const req = (p, o, headers = {}) => new Promise((res, rej) => { const rq = http.
     ok((await new Promise((res, rej) => { const rq = http.request({ host: '127.0.0.1', port: P, path: '/api/code/call', method: 'POST', headers: { 'content-type': 'text/plain' } }, (r) => res(r.statusCode)); rq.on('error', rej); rq.end('{}'); })) === 415, 'POST không phải JSON bị từ chối');
     const bw = (await req('/api/code/browse?path=' + encodeURIComponent(T))).j; ok(bw.dirs.includes('demo'), 'duyệt thư mục để chọn');
     const ROOT = path.join(T, 'projects');
-    const rt = (await req('/api/code/root', { root: ROOT })).j; ok(rt.root === ROOT && fs.existsSync(ROOT) && /SocinProjects$/.test(rt.defaultRoot), 'đặt thư mục gốc cho dự án mới');
+    const rt = (await req('/api/code/root', { root: ROOT })).j; ok(rt.root === ROOT && fs.existsSync(ROOT) && /DeskwrenProjects$/.test(rt.defaultRoot), 'đặt thư mục gốc cho dự án mới');
     const nw = (await req('/api/code/workspaces', { create: true, name: 'shop online', git: true })).j.workspace;
     ok(nw && nw.path === fs.realpathSync(path.join(ROOT, 'shop online')) && fs.existsSync(path.join(ROOT, 'shop online', '.git')), 'tạo dự án mới: tự tạo thư mục trong thư mục gốc + git init');
     const nw2 = (await req('/api/code/workspaces', { create: true, name: '../thoat', parent: T })).j.workspace; ok(nw2 && path.dirname(nw2.path) === fs.realpathSync(T) && !fs.existsSync(path.join(path.dirname(T), 'thoat')), 'tạo dự án ở thư mục đang xem, tên không thoát ra ngoài');
@@ -113,9 +113,9 @@ const req = (p, o, headers = {}) => new Promise((res, rej) => { const rq = http.
     ok((await req('/api/code/workspaces', { path: miss })).s === 400, 'thư mục chưa có: báo để hỏi tạo');
     const nw3 = (await req('/api/code/workspaces', { path: miss, create: true })).j.workspace; ok(nw3 && fs.existsSync(miss) && !fs.existsSync(path.join(miss, '.git')), 'tạo thư mục theo đường dẫn gõ tay');
     ok((await req('/api/code/workspaces', { create: true, name: '' })).s === 400, 'tạo dự án cần tên');
-    const lw = (await req('/api/code/workspaces')).j; ok(lw.root === ROOT && lw.suggestions.some((x) => x.why === 'thư mục dự án Socin'), 'danh sách: có thư mục gốc + gợi ý dự án Socin');
+    const lw = (await req('/api/code/workspaces')).j; ok(lw.root === ROOT && lw.suggestions.some((x) => x.why === 'thư mục dự án Deskwren'), 'danh sách: có thư mục gốc + gợi ý dự án Deskwren');
     const page = await new Promise((res) => http.get(`http://127.0.0.1:${P}/code.html`, (r) => { let d = ''; r.on('data', (x) => (d += x)); r.on('end', () => res(d)); }));
-    ok(/codecore\.js/.test(page) && /Socin Code/.test(page), 'trang /code.html');
+    ok(/codecore\.js/.test(page) && /Deskwren Code/.test(page), 'trang /code.html');
   } finally { srv.kill(); }
   console.log(`\n${pass} đạt, ${fail} lỗi`); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

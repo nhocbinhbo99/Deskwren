@@ -1,8 +1,8 @@
-// Test S Terminal (socinterminal.js): chạy lệnh, giữ thư mục sau cd, output dần, gửi chữ vào lệnh đang chờ, dừng lệnh,
+// Test S Terminal (terminal.js): chạy lệnh, giữ thư mục sau cd, output dần, gửi chữ vào lệnh đang chờ, dừng lệnh,
 // phiên, lệnh nhanh, lệnh AI (terminal_run luôn hỏi, không qua cổng MCP), và server.js nối đúng (trang, menu, ứng dụng). Không cần mạng.
 const PORT = require('./testport.js');
 const { spawn } = require('child_process'); const http = require('http'); const fs = require('fs'); const os = require('os'); const path = require('path');
-const term = require('../src/socinterminal.js'); const C = term.core;
+const term = require('../src/terminal.js'); const C = term.core;
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : (fail++, console.log('FAIL', m)); if (c) console.log('ok  ', m); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // realpath: trên macOS os.tmpdir() là /var/folders/… còn pwd trả /private/var/folders/…

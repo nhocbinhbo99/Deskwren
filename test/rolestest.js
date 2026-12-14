@@ -1,4 +1,4 @@
-// Test "nhiều model theo vai trò": lõi thuần (public/rolecore.js) và socinroles.js với AI Socin, Ollama, Gemini giả,
+// Test "nhiều model theo vai trò": lõi thuần (public/rolecore.js) và roles.js với AI Deskwren, Ollama, Gemini giả,
 // jcode/Codex giả (script shell). Không cần mạng, không cần model thật.
 const fs = require('fs'); const os = require('os'); const path = require('path'); const { execSync } = require('child_process');
 const R = require('../public/rolecore.js');
@@ -10,8 +10,8 @@ const a = (s) => ({ role: 'assistant', content: txt(s) });
 
 (async () => {
   // ---- chọn lõi ----
-  const all = { online: true, socin: true, device: true, gemini: true, jcode: true, codex: true };
-  ok(R.pick('lead', {}, all).engines.join() === 'socin,gemini,device', 'Điều phối: Claude (AI Socin) trước, rồi Gemini, rồi trên máy');
+  const all = { online: true, deskwren: true, device: true, gemini: true, jcode: true, codex: true };
+  ok(R.pick('lead', {}, all).engines.join() === 'deskwren,gemini,device', 'Điều phối: Claude (AI Deskwren) trước, rồi Gemini, rồi trên máy');
   ok(R.pick('clerk', {}, all).engines[0] === 'device', 'Thư ký: model trên máy');
   ok(R.pick('worker', {}, all).engines.join() === 'gemini,jcode,codex,device', 'Thợ phụ: Gemini, jcode, Codex, trên máy');
   const off = { ...all, online: false };
@@ -28,10 +28,10 @@ const a = (s) => ({ role: 'assistant', content: txt(s) });
 
   // ---- lõi lỗi thì tạm nghỉ ----
   ok(R.failClass({ status: 429 }) === 'quota' && R.failClass({ status: 401 }) === 'auth' && R.failClass({ offline: true }) === 'network' && R.failClass({ status: 529 }) === 'server' && R.failClass({ error: 'Not logged in' }) === 'auth' && R.failClass({ status: 400, error: 'Thiếu tin nhắn' }) === 'other', 'phân loại lỗi lõi');
-  let cl = R.noteFail({}, 'socin', { status: 429, error: 'hết hạn mức' }, 1000);
-  ok(cl.socin.until === 1000 + 600000 && R.cooling(cl, 'socin', 2000), 'AI Socin hết hạn mức: nghỉ 10 phút');
-  ok(R.pick('lead', {}, all, cl, 2000).engines.join() === 'gemini,device,socin' && /tạm nghỉ/.test(R.pick('lead', {}, all, cl, 2000).reason), 'lõi đang nghỉ xếp cuối, lý do nói rõ');
-  ok(R.pick('lead', {}, all, cl, 1000 + 600001).engines[0] === 'socin', 'hết giờ nghỉ: quay về lõi chính');
+  let cl = R.noteFail({}, 'deskwren', { status: 429, error: 'hết hạn mức' }, 1000);
+  ok(cl.deskwren.until === 1000 + 600000 && R.cooling(cl, 'deskwren', 2000), 'AI Deskwren hết hạn mức: nghỉ 10 phút');
+  ok(R.pick('lead', {}, all, cl, 2000).engines.join() === 'gemini,device,deskwren' && /tạm nghỉ/.test(R.pick('lead', {}, all, cl, 2000).reason), 'lõi đang nghỉ xếp cuối, lý do nói rõ');
+  ok(R.pick('lead', {}, all, cl, 1000 + 600001).engines[0] === 'deskwren', 'hết giờ nghỉ: quay về lõi chính');
   ok(R.noteFail({}, 'gemini', { status: 400, error: 'yêu cầu sai' }).gemini === undefined, 'lỗi do yêu cầu không cho nghỉ');
   ok(R.coolMs('server', 1) === 60000 && R.coolMs('server', 3) === 240000 && R.coolMs('network', 9) === 900000, 'mất kết nối/quá tải: nghỉ 1 phút tăng dần tới 15 phút');
 
@@ -53,19 +53,19 @@ const a = (s) => ({ role: 'assistant', content: txt(s) });
   ok(back[0].text === 'xem' && back[1].type === 'tool_use' && back[1].input.pattern === 'a', 'đổi trả lời OpenAI về khối Anthropic');
 
   // ---- sổ token ----
-  let L = R.addUsage({}, { engine: 'socin', input: 1000, output: 200 }); L = R.addUsage(L, { engine: 'device', input: 500, output: 100, saved: 4000 });
+  let L = R.addUsage({}, { engine: 'deskwren', input: 1000, output: 200 }); L = R.addUsage(L, { engine: 'device', input: 500, output: 100, saved: 4000 });
   const sm = R.usageSummary(L, 7); ok(sm.cloud === 1200 && sm.local === 600 && sm.saved === 4000, 'sổ token: đám mây, trên máy, tiết kiệm');
   ok(/✓ đã sửa/.test(R.journalLine({ text: 'đã sửa', kind: 'done' })), 'dòng nhật ký');
 
-  // ---- socinroles.js với lõi giả ----
-  const WS = path.join(T, 'ws'); fs.mkdirSync(path.join(WS, 'socin-studio'), { recursive: true });
-  const calls = []; let socinUp = true, socinFails = false;
+  // ---- roles.js với lõi giả ----
+  const WS = path.join(T, 'ws'); fs.mkdirSync(path.join(WS, 'deskwren-studio'), { recursive: true });
+  const calls = []; let deskwrenUp = true, deskwrenFails = false;
   const ai = {
-    socinPing: async () => socinUp, socinLinked: () => true, listModels: async () => ['qwen3.5:4b'], llmStatus: async () => ({ ready: true, config: { model: 'qwen3.5:4b' } }),
-    socinAgent: async (b) => { calls.push(['socin', b]); return socinFails ? { ok: false, error: 'Không kết nối được Socin (mất mạng?)', fallback: true, offline: true } : { ok: true, content: txt('Claude trả lời') }; },
+    deskwrenPing: async () => deskwrenUp, deskwrenLinked: () => true, listModels: async () => ['qwen3.5:4b'], llmStatus: async () => ({ ready: true, config: { model: 'qwen3.5:4b' } }),
+    deskwrenAgent: async (b) => { calls.push(['deskwren', b]); return deskwrenFails ? { ok: false, error: 'Không kết nối được Deskwren (mất mạng?)', fallback: true, offline: true } : { ok: true, content: txt('Claude trả lời') }; },
     llmChat: async (m) => { calls.push(['device', m]); const q = R.msgText(m[0]); return { ok: true, content: txt(/Tóm tắt/.test(q) ? '- mục tiêu: sửa add\n- đã sửa src/math.js' : /nhật ký/.test(q) ? 'XONG: sửa hàm add\nRỦI RO: chưa chạy test' : 'trên máy trả lời') }; },
   };
-  const gemFetch = async (url, o) => { if (/openai\/chat/.test(url)) { calls.push(['gemini', JSON.parse(o.body)]); return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'Gemini trả lời' } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }) }; } if (!socinUp) throw new Error('mất mạng'); return { ok: true, status: 200, json: async () => ({}) }; };
+  const gemFetch = async (url, o) => { if (/openai\/chat/.test(url)) { calls.push(['gemini', JSON.parse(o.body)]); return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'Gemini trả lời' } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }) }; } if (!deskwrenUp) throw new Error('mất mạng'); return { ok: true, status: 200, json: async () => ({}) }; };
   // jcode/codex giả: ghi file và in kết quả
   const BIN = path.join(T, 'bin'); fs.mkdirSync(BIN);
   fs.writeFileSync(path.join(BIN, 'jcode'), '#!/bin/sh\necho "$@" > "$PWD/.jcode-args"\necho fix > fixed.txt\necho \'{"final_text":"jcode đã sửa fixed.txt"}\'\n', { mode: 0o755 });
@@ -73,28 +73,28 @@ const a = (s) => ({ role: 'assistant', content: txt(s) });
   fs.writeFileSync(path.join(BIN, 'codex'), '#!/bin/sh\nwhile [ $# -gt 0 ]; do if [ "$1" = "-o" ]; then shift; echo "codex xong" > "$1"; fi; shift; done\n', { mode: 0o755 });
   // Claude Code giả: ghi tham số + lời nhắc, trả JSON kiểu `claude -p --output-format json`; có tệp .cc-nologin thì báo chưa đăng nhập
   fs.writeFileSync(path.join(BIN, 'claude'), `#!/bin/sh\nprintf '%s\\n' "$@" > "${T}/cc-args"\ncat > "${T}/cc-prompt"\nif [ -f "${T}/.cc-nologin" ]; then echo '{"type":"result","subtype":"success","is_error":true,"result":"Not logged in · Please run /login"}'; exit 1; fi\nprintf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"Em đọc file trước.\\n<tool_call>{\\"name\\":\\"read_file\\",\\"input\\":{\\"path\\":\\"a.js\\"}}</tool_call>\\nKết quả: bịa","usage":{"input_tokens":120,"cache_read_input_tokens":30,"output_tokens":20}}'\n`, { mode: 0o755 });
-  const roles = require('../src/socinroles.js')({ WS, json: () => {}, body: async () => ({}), ai, fetchImpl: gemFetch, bins: { jcode: path.join(BIN, 'jcode'), codex: path.join(BIN, 'codex'), opencode: path.join(BIN, 'opencode'), claude: '' } });
-  const rolesCC = require('../src/socinroles.js')({ WS, json: () => {}, body: async () => ({}), ai, fetchImpl: gemFetch, bins: { jcode: '', codex: '', opencode: '', claude: path.join(BIN, 'claude') } });
+  const roles = require('../src/roles.js')({ WS, json: () => {}, body: async () => ({}), ai, fetchImpl: gemFetch, bins: { jcode: path.join(BIN, 'jcode'), codex: path.join(BIN, 'codex'), opencode: path.join(BIN, 'opencode'), claude: '' } });
+  const rolesCC = require('../src/roles.js')({ WS, json: () => {}, body: async () => ({}), ai, fetchImpl: gemFetch, bins: { jcode: '', codex: '', opencode: '', claude: path.join(BIN, 'claude') } });
   let st = await roles.status(true);
-  ok(st.picks.lead.engine === 'socin' && st.picks.clerk.engine === 'device' && st.health.jcode && !st.geminiKey, 'trạng thái: Claude điều phối, thư ký trên máy, thấy jcode');
+  ok(st.picks.lead.engine === 'deskwren' && st.picks.clerk.engine === 'device' && st.health.jcode && !st.geminiKey, 'trạng thái: Claude điều phối, thư ký trên máy, thấy jcode');
   let r = await roles.ask({ role: 'lead', messages: [u('chào')], profile: 'code' });
-  ok(r.ok && r.engine === 'socin' && calls[calls.length - 1][1].profile === 'code', 'hỏi Điều phối: đi AI Socin, chế độ code');
-  socinFails = true; calls.length = 0;
+  ok(r.ok && r.engine === 'deskwren' && calls[calls.length - 1][1].profile === 'code', 'hỏi Điều phối: đi AI Deskwren, chế độ code');
+  deskwrenFails = true; calls.length = 0;
   r = await roles.ask({ role: 'lead', messages: [u('chào')] });
-  ok(r.ok && r.engine === 'device' && /chuyển sang/.test(r.reason) && calls.map((c) => c[0]).join() === 'socin,device', 'AI Socin rớt mạng giữa chừng: tự chuyển sang model trên máy');
+  ok(r.ok && r.engine === 'device' && /chuyển sang/.test(r.reason) && calls.map((c) => c[0]).join() === 'deskwren,device', 'AI Deskwren rớt mạng giữa chừng: tự chuyển sang model trên máy');
   r = await roles.ask({ role: 'lead', messages: [u('chào')] });
   ok(r.ok && r.engine === 'device' && r.offline, 'sau khi rớt mạng: đi thẳng model trên máy, báo đang offline');
   let st2 = await roles.status();
-  ok(st2.cooling.some((x) => x.engine === 'socin') && st2.switches[0].from === 'socin' && st2.switches[0].to === 'device' && st2.switches[0].role === 'lead', 'trạng thái: AI Socin đang nghỉ + nhật ký lần chuyển sang máy');
-  socinFails = false; socinUp = true; await roles.health(true);
-  ok(!(await roles.status()).cooling.some((x) => x.engine === 'socin'), 'có mạng lại: AI Socin hết nghỉ ngay');
-  fs.writeFileSync(path.join(WS, 'socin-studio', 'roles-keys.json'), JSON.stringify({ gemini: 'k'.repeat(30) }));
-  fs.writeFileSync(path.join(WS, 'socin-studio', 'roles.json'), JSON.stringify({ roles: { lead: 'gemini' } }));
+  ok(st2.cooling.some((x) => x.engine === 'deskwren') && st2.switches[0].from === 'deskwren' && st2.switches[0].to === 'device' && st2.switches[0].role === 'lead', 'trạng thái: AI Deskwren đang nghỉ + nhật ký lần chuyển sang máy');
+  deskwrenFails = false; deskwrenUp = true; await roles.health(true);
+  ok(!(await roles.status()).cooling.some((x) => x.engine === 'deskwren'), 'có mạng lại: AI Deskwren hết nghỉ ngay');
+  fs.writeFileSync(path.join(WS, 'deskwren-studio', 'roles-keys.json'), JSON.stringify({ gemini: 'k'.repeat(30) }));
+  fs.writeFileSync(path.join(WS, 'deskwren-studio', 'roles.json'), JSON.stringify({ roles: { lead: 'gemini' } }));
   await roles.health(true);
   r = await roles.ask({ role: 'lead', messages: hist, tools: [{ name: 'read_file', description: 'đọc', input_schema: { type: 'object', properties: {} } }], context: 'ngữ cảnh' });
   const gb = calls[calls.length - 1][1];
   ok(r.ok && r.engine === 'gemini' && gb.model === 'gemini-2.5-flash' && gb.messages[0].role === 'system' && gb.tools[0].function.name === 'read_file', 'Gemini làm Điều phối qua cổng OpenAI, có lệnh');
-  fs.writeFileSync(path.join(WS, 'socin-studio', 'roles.json'), JSON.stringify({}));
+  fs.writeFileSync(path.join(WS, 'deskwren-studio', 'roles.json'), JSON.stringify({}));
   calls.length = 0;
   const c = await roles.compress(long);
   ok(c.compressed && c.by === 'device' && /mục tiêu/.test(c.messages[0].content[0].text) && c.saved > 10000 && calls[0][0] === 'device', 'thư ký trên máy tóm tắt lịch sử, đỡ hơn 10.000 token');
@@ -108,27 +108,27 @@ const a = (s) => ({ role: 'assistant', content: txt(s) });
   ok(!d.isError && /jcode đã sửa/.test(d.text) && /fixed\.txt/.test(d.text) && fs.existsSync(path.join(REPO, 'fixed.txt')), 'giao jcode: chạy trong thư mục dự án, báo file thay đổi');
   const jargs = fs.readFileSync(path.join(REPO, '.jcode-args'), 'utf8');
   ok(/^run --json --quiet --no-update -C /.test(jargs) && /VIỆC: tạo fixed\.txt/.test(jargs) && /Không git commit/.test(jargs), 'jcode nhận lời giao việc rõ phạm vi, không commit');
-  socinUp = false; fs.writeFileSync(path.join(WS, 'socin-studio', 'roles-keys.json'), '{}'); await roles.health(true);
+  deskwrenUp = false; fs.writeFileSync(path.join(WS, 'deskwren-studio', 'roles-keys.json'), '{}'); await roles.health(true);
   d = await roles.delegate(w, { task: 'việc offline', engine: 'jcode' }, 's2');
   ok(/-p ollama -m qwen3\.5:4b/.test(fs.readFileSync(path.join(REPO, '.jcode-args'), 'utf8')), 'mất mạng: jcode tự dùng Ollama với model trên máy');
   d = await roles.delegate(w, { task: 'x', engine: 'codex' }, 's3');
   ok(d.isError && /mất mạng/.test(d.text), 'mất mạng: Codex (đám mây) bị từ chối, báo rõ');
-  socinUp = true; await roles.health(true);
+  deskwrenUp = true; await roles.health(true);
   d = await roles.delegate(w, { task: 'viết test', engine: 'codex' }, 's4');
   ok(!d.isError && /codex xong/.test(d.text), 'giao Codex: đọc kết quả cuối từ -o');
   d = await roles.delegate(w, { task: '' }, 's5'); ok(d.isError, 'thiếu nội dung việc thì báo lỗi');
-  ok(R.usageSummary(JSON.parse(fs.readFileSync(path.join(WS, 'socin-studio', 'roles-usage.json'), 'utf8')), 1).saved > 10000, 'sổ token ghi lại phần thư ký tiết kiệm');
+  ok(R.usageSummary(JSON.parse(fs.readFileSync(path.join(WS, 'deskwren-studio', 'roles-usage.json'), 'utf8')), 1).saved > 10000, 'sổ token ghi lại phần thư ký tiết kiệm');
 
   // ---- đội model tại máy: Claude chỉ thiết kế, thợ Ollama tự sửa file trong worktree + tự chạy test ----
   ok(R.pick('worker', { team: { design: true } }, all).engines[0] === 'device', 'Claude chỉ thiết kế: thợ trên máy nhận việc trước');
   ok(R.pick('worker', {}, all).engines[0] === 'gemini', 'không bật thì giữ thứ tự cũ');
   const cc = R.cleanConfig({ device: { worker: 'qwen3-coder:30b', clerk: 'x y' }, team: { design: 1, verify: 'npm test\nrm -rf /', rounds: 9 } });
   ok(cc.device.worker === 'qwen3-coder:30b' && cc.device.clerk === '' && cc.team.design && cc.team.verify === '' && cc.team.rounds === 5, 'cấu hình đội: model từng vai, lệnh kiểm tra một dòng, giới hạn số lần');
-  fs.writeFileSync(path.join(WS, 'socin-studio', 'roles.json'), JSON.stringify({ team: { design: true }, device: { lead: 'qwen3-coder-next', clerk: 'qwen3.5:9b', worker: 'qwen3-coder:30b' } }));
-  socinUp = true; await roles.health(true);
+  fs.writeFileSync(path.join(WS, 'deskwren-studio', 'roles.json'), JSON.stringify({ team: { design: true }, device: { lead: 'qwen3-coder-next', clerk: 'qwen3.5:9b', worker: 'qwen3-coder:30b' } }));
+  deskwrenUp = true; await roles.health(true);
   calls.length = 0;
   r = await roles.ask({ role: 'lead', messages: [u('thêm hàm nhân')], profile: 'code', context: 'ctx' });
-  ok(r.engine === 'socin' && /KIẾN TRÚC SƯ|kiến trúc sư/.test(calls[0][1].context) && /delegate_task/.test(calls[0][1].context), 'Điều phối nhận luật đội model (chia gói, giao thợ, duyệt diff)');
+  ok(r.engine === 'deskwren' && /KIẾN TRÚC SƯ|kiến trúc sư/.test(calls[0][1].context) && /delegate_task/.test(calls[0][1].context), 'Điều phối nhận luật đội model (chia gói, giao thợ, duyệt diff)');
   const seenModels = [];
   ai.llmChat = async (m, tools, ctx, prof, d, sig, model) => { seenModels.push(model); return { ok: true, content: txt('- tóm tắt') }; };
   await roles.compress(long);
@@ -138,9 +138,9 @@ const a = (s) => ({ role: 'assistant', content: txt(s) });
   fs.writeFileSync(path.join(REPO2, 'math.js'), 'exports.add = (a, b) => a + b;\n');
   fs.writeFileSync(path.join(REPO2, 'mtest.js'), "const m = require('./math.js'); if (!m.mul || m.mul(2, 3) !== 6) { console.log('mul sai'); process.exit(1); } console.log('ok');\n");
   execSync('git init -q && git add -A && git -c user.email=a@b -c user.name=t commit -q -m i', { cwd: REPO2 });
-  const code = require('../src/socincode.js')({ WS, json: () => {}, body: async () => ({}) });
-  const wsr = await (async () => { const fsx = path.join(WS, 'socin-studio', 'code.json'); fs.writeFileSync(fsx, JSON.stringify({ workspaces: [{ id: 'w2', name: 'r2', path: fs.realpathSync(REPO2) }] })); return { id: 'w2', path: fs.realpathSync(REPO2) }; })();
-  const WT2 = require('../src/socinworktree.js')({ WS });
+  const code = require('../src/code.js')({ WS, json: () => {}, body: async () => ({}) });
+  const wsr = await (async () => { const fsx = path.join(WS, 'deskwren-studio', 'code.json'); fs.writeFileSync(fsx, JSON.stringify({ workspaces: [{ id: 'w2', name: 'r2', path: fs.realpathSync(REPO2) }] })); return { id: 'w2', path: fs.realpathSync(REPO2) }; })();
+  const WT2 = require('../src/worktree.js')({ WS });
   let turn = 0; const agentSeen = [];
   ai.llmChat = async (m, tools, ctx, prof, d, sig, model, opts) => {
     agentSeen.push({ model, system: opts && opts.system, tools: tools.map((t) => t.name), last: m[m.length - 1] });
@@ -180,9 +180,9 @@ const a = (s) => ({ role: 'assistant', content: txt(s) });
   fs.writeFileSync(path.join(REPO3, 'dtest.js'), "const m = require('./math.js'); if (!m.div || m.div(6, 3) !== 2) { console.log('div sai'); process.exit(1); } console.log('ok');\n");
   execSync('git init -q && git add -A && git -c user.email=a@b -c user.name=t commit -q -m i', { cwd: REPO3 });
   const ws3 = { id: 'w3', path: fs.realpathSync(REPO3) };
-  fs.writeFileSync(path.join(WS, 'socin-studio', 'code.json'), JSON.stringify({ workspaces: [{ id: 'w2', name: 'r2', path: fs.realpathSync(REPO2) }, { id: 'w3', name: 'r3', path: ws3.path }] }));
-  const prevCfg = JSON.parse(fs.readFileSync(path.join(WS, 'socin-studio', 'roles.json'), 'utf8'));
-  fs.writeFileSync(path.join(WS, 'socin-studio', 'roles.json'), JSON.stringify({ ...prevCfg, device: { ...(prevCfg.device || {}), worker: 'qwen3-coder:30b', clerk: 'qwen3.5:9b' }, team: { ...(prevCfg.team || {}), review: 'device', memory: true } }));
+  fs.writeFileSync(path.join(WS, 'deskwren-studio', 'code.json'), JSON.stringify({ workspaces: [{ id: 'w2', name: 'r2', path: fs.realpathSync(REPO2) }, { id: 'w3', name: 'r3', path: ws3.path }] }));
+  const prevCfg = JSON.parse(fs.readFileSync(path.join(WS, 'deskwren-studio', 'roles.json'), 'utf8'));
+  fs.writeFileSync(path.join(WS, 'deskwren-studio', 'roles.json'), JSON.stringify({ ...prevCfg, device: { ...(prevCfg.device || {}), worker: 'qwen3-coder:30b', clerk: 'qwen3.5:9b' }, team: { ...(prevCfg.team || {}), review: 'device', memory: true } }));
   const plans = new WeakMap(); let arrivals = 0; const prompts3 = []; let reviewSeen = null;
   ai.llmChat = async (m, tools, ctx, prof, d2, sig, model, opts) => {
     const q = R.msgText(m[0]);
@@ -201,27 +201,27 @@ const a = (s) => ({ role: 'assistant', content: txt(s) });
   ok(roles.lessonsRead(ws3).some((l) => /SOÁT CHÉO: chia cho 0/.test(l)), 'ý soát chéo vào trí nhớ đội');
   // lần sau: thợ đọc bài học liên quan trong lời nhắc
   arrivals = 0; prompts3.length = 0;
-  fs.writeFileSync(path.join(WS, 'socin-studio', 'roles.json'), JSON.stringify({ ...prevCfg, device: { ...(prevCfg.device || {}), worker: 'qwen3-coder:30b', clerk: 'qwen3.5:9b' }, team: { ...(prevCfg.team || {}), review: '', memory: true } }));
+  fs.writeFileSync(path.join(WS, 'deskwren-studio', 'roles.json'), JSON.stringify({ ...prevCfg, device: { ...(prevCfg.device || {}), worker: 'qwen3-coder:30b', clerk: 'qwen3.5:9b' }, team: { ...(prevCfg.team || {}), review: '', memory: true } }));
   ok(roles.lessons(ws3, { action: 'add', text: 'math.js: div phải ném lỗi khi chia cho 0' }).text.includes('Đã ghi') && /2\/2 bài học|bài học:/.test(roles.lessons(ws3, { action: 'list', query: 'math.js' }).text), 'Điều phối ghi/xem bài học bằng team_lessons');
   d = await roles.delegate(ws3, { task: 'sửa hàm div trong math.js', scope: ['math.js'], verify: 'node dtest.js', rounds: 0, engine: 'device' }, 's21', WT2, code.codeTools);
   ok(/BÀI HỌC CỦA ĐỘI/.test(prompts3[0]) && /chia cho 0/.test(prompts3[0]) && !/\[Soát chéo/.test(d.text), 'thợ lần sau nhận bài học liên quan; tắt soát chéo thì không soát');
-  ok(code.codeTools.defs(['team_lessons']).length === 1, 'Socin Code có lệnh team_lessons');
-  fs.writeFileSync(path.join(WS, 'socin-studio', 'roles.json'), JSON.stringify(prevCfg));
-  // không có worktree (ngoài Socin Code): thợ trên máy chỉ trả mã đề xuất như cũ
+  ok(code.codeTools.defs(['team_lessons']).length === 1, 'Deskwren Code có lệnh team_lessons');
+  fs.writeFileSync(path.join(WS, 'deskwren-studio', 'roles.json'), JSON.stringify(prevCfg));
+  // không có worktree (ngoài Deskwren Code): thợ trên máy chỉ trả mã đề xuất như cũ
   ai.llmChat = async () => ({ ok: true, content: txt('```js\n// đề xuất\n```') });
   d = await roles.delegate({ path: REPO }, { task: 'đề xuất', engine: 'device' }, 's10');
   ok(!d.isError && /đề xuất/.test(d.text) && !d.worker, 'không có worktree: thợ trên máy chỉ đề xuất mã');
-  socinUp = false; await roles.health(true);
+  deskwrenUp = false; await roles.health(true);
   d = await roles.delegate({ path: REPO }, { task: 'tạo oc.txt', engine: 'opencode' }, 's11');
   const ocargs = fs.readFileSync(path.join(REPO, '.oc-args'), 'utf8');
   ok(!d.isError && /OpenCode đã sửa/.test(d.text) && /^run --model ollama\/qwen3-coder:30b /.test(ocargs), 'OpenCode: chạy offline bằng Ollama, nhận model Thợ (ollama/<model>)');
   ok(R.pick('worker', { team: { design: true } }, { online: false, device: true, opencode: true }).engines.join() === 'device,opencode', 'mất mạng: thợ trên máy rồi OpenCode');
-  socinUp = true; await roles.health(true);
+  deskwrenUp = true; await roles.health(true);
   st = await roles.status(true);
   ok(Array.isArray(st.deviceModels) && st.config.team.design, 'trạng thái trả danh sách model trên máy và cấu hình đội');
 
   // ---- lõi Claude Code (gói Claude của người dùng, lệnh claude -p) ----
-  ok(R.pick('lead', {}, { ...all, claude: true }).engines.join() === 'socin,claude,gemini,device', 'Điều phối tự chọn: AI Socin, rồi Claude Code, rồi Gemini, trên máy');
+  ok(R.pick('lead', {}, { ...all, claude: true }).engines.join() === 'deskwren,claude,gemini,device', 'Điều phối tự chọn: AI Deskwren, rồi Claude Code, rồi Gemini, trên máy');
   ok(R.pick('lead', { roles: { lead: 'claude' } }, { ...all, claude: true }).engines[0] === 'claude', 'chọn tay Claude Code làm Điều phối');
   ok(!R.usable('claude', { online: false, claude: true }), 'Claude Code cần mạng');
   ok(R.cleanConfig({ claude: { model: 'opus' } }).claude.model === 'opus' && R.cleanConfig({ claude: { model: '--x; rm' } }).claude.model === '', 'model Claude Code: nhận tên hợp lệ, chặn chuỗi lạ');
@@ -235,21 +235,21 @@ const a = (s) => ({ role: 'assistant', content: txt(s) });
   ok(R.parseClaudeCode('Chào anh', [])[0].text === 'Chào anh', 'không có thẻ: trả lời chữ');
   await rolesCC.health(true);
   let rc = await rolesCC.ask({ role: 'lead', messages: [u('sửa a.js')], tools: [{ name: 'read_file', description: 'Đọc', input_schema: { type: 'object' } }], context: 'NGỮ CẢNH X', profile: 'code' });
-  ok(rc.ok && rc.engine === 'socin', 'có AI Socin thì vẫn dùng AI Socin trước');
-  fs.writeFileSync(path.join(WS, 'socin-studio', 'roles.json'), JSON.stringify({ roles: { lead: 'claude' }, claude: { model: 'opus' }, team: { design: true } }));
+  ok(rc.ok && rc.engine === 'deskwren', 'có AI Deskwren thì vẫn dùng AI Deskwren trước');
+  fs.writeFileSync(path.join(WS, 'deskwren-studio', 'roles.json'), JSON.stringify({ roles: { lead: 'claude' }, claude: { model: 'opus' }, team: { design: true } }));
   rc = await rolesCC.ask({ role: 'lead', messages: [u('sửa a.js')], tools: [{ name: 'read_file', description: 'Đọc', input_schema: { type: 'object' } }], context: 'NGỮ CẢNH X', profile: 'code' });
   const ccArgs = fs.readFileSync(path.join(T, 'cc-args'), 'utf8').split('\n');
   ok(rc.ok && rc.engine === 'claude' && rc.content[0].text === 'Em đọc file trước.' && rc.content[1].type === 'tool_use' && rc.content[1].name === 'read_file' && rc.content.length === 2, 'chọn Claude Code: trả khối tool_use cho Studio chạy (vẫn qua bước hỏi trước)');
   ok(ccArgs.includes('-p') && ccArgs[ccArgs.indexOf('--tools') + 1] === '' && ccArgs.includes('--strict-mcp-config') && ccArgs[ccArgs.indexOf('--model') + 1] === 'opus', 'gọi claude -p: tắt công cụ sẵn có + MCP riêng của Claude Code, đúng model');
   const sysArg = ccArgs.slice(ccArgs.indexOf('--system-prompt') + 1).join('\n');
   ok(/ĐỘI MODEL TẠI MÁY/.test(sysArg) && /NGỮ CẢNH X/.test(sysArg) && /sửa a\.js/.test(fs.readFileSync(path.join(T, 'cc-prompt'), 'utf8')), 'luật "Claude chỉ thiết kế" + ngữ cảnh vào lời nhắc hệ thống, hội thoại qua stdin');
-  const ccUse = R.usageSummary(JSON.parse(fs.readFileSync(path.join(WS, 'socin-studio', 'roles-usage.json'), 'utf8')), 7);
+  const ccUse = R.usageSummary(JSON.parse(fs.readFileSync(path.join(WS, 'deskwren-studio', 'roles-usage.json'), 'utf8')), 7);
   ok(ccUse.cloud >= 170, 'sổ token ghi lượt Claude Code (cả token đọc cache)');
   fs.writeFileSync(path.join(T, '.cc-nologin'), '');
   const tc = await rolesCC.testClaude();
   ok(!tc.ok && tc.login && /gõ claude rồi đăng nhập/.test(tc.error), 'chưa đăng nhập Claude Code: báo cách đăng nhập');
   rc = await rolesCC.ask({ role: 'lead', messages: [u('sửa a.js')], tools: [], context: '', profile: 'code' });
-  ok(rc.ok && rc.engine === 'socin' && /Claude Code .*lỗi .*đăng nhập/.test(rc.reason || ''), 'Claude Code lỗi thì tự chuyển sang lõi kế tiếp và nói lý do');
+  ok(rc.ok && rc.engine === 'deskwren' && /Claude Code .*lỗi .*đăng nhập/.test(rc.reason || ''), 'Claude Code lỗi thì tự chuyển sang lõi kế tiếp và nói lý do');
   fs.rmSync(path.join(T, '.cc-nologin'));
   ok((await rolesCC.testClaude()).ok, 'nút Thử: Claude Code trả lời được');
 })().catch((e) => { fail++; console.log('FAIL lỗi', e.stack); }).finally(() => { console.log(`\n${pass} đạt, ${fail} lỗi`); fs.rmSync(T, { recursive: true, force: true }); process.exit(fail ? 1 : 0); });

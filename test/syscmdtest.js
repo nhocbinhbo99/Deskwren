@@ -5,15 +5,15 @@ let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : (fail++, console.log
 
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'syscmd-'));
 const bin = path.join(T, 'bin'); fs.mkdirSync(bin);
-const tool = path.join(bin, 'socin-fake-tool'); fs.writeFileSync(tool, '#!/bin/sh\necho hi\n'); fs.chmodSync(tool, 0o755);
+const tool = path.join(bin, 'deskwren-fake-tool'); fs.writeFileSync(tool, '#!/bin/sh\necho hi\n'); fs.chmodSync(tool, 0o755);
 fs.writeFileSync(path.join(bin, 'not-exec'), 'x'); fs.chmodSync(path.join(bin, 'not-exec'), 0o644);
 if (process.platform !== 'win32') {
-  ok(S.whichBin('socin-fake-tool', { PATH: ['/nonexistent', bin].join(':') }) === tool, 'tìm thấy chương trình trong PATH');
+  ok(S.whichBin('deskwren-fake-tool', { PATH: ['/nonexistent', bin].join(':') }) === tool, 'tìm thấy chương trình trong PATH');
   ok(S.whichBin('not-exec', { PATH: bin }) === '', 'bỏ tệp không có quyền chạy');
   ok(S.whichBin(tool, { PATH: '' }) === tool, 'đường dẫn đầy đủ: kiểm thẳng tệp');
 }
 ok(S.whichBin('khong-co-dau', { PATH: bin }) === '', 'không có thì trả rỗng');
-ok(S.whichBin('x; touch /tmp/socin-pwned', { PATH: bin }) === '' && !fs.existsSync('/tmp/socin-pwned'), 'tên lạ không chạy lệnh nào (không qua shell)');
+ok(S.whichBin('x; touch /tmp/deskwren-pwned', { PATH: bin }) === '' && !fs.existsSync('/tmp/deskwren-pwned'), 'tên lạ không chạy lệnh nào (không qua shell)');
 ok(S.whichBin('', { PATH: bin }) === '' && S.whichBin('a\nb', { PATH: bin }) === '', 'tên rỗng hoặc có xuống dòng bị từ chối');
 const seen = [];
 ok(S.whichBin('gh', { platform: 'win32', PATH: 'C:\\A;C:\\Tools', PATHEXT: '.EXE;.CMD', exists: (p) => (seen.push(p), p === 'C:\\Tools\\gh.exe') }) === 'C:\\Tools\\gh.exe', 'Windows: thử đuôi PATHEXT, tách PATH bằng ;');

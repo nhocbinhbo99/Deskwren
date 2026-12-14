@@ -3,7 +3,7 @@
 // Thêm lệnh mới thì phải khai chú thích ở lệnh và thêm vào bảng này. Không cần mạng.
 const fs = require('fs'); const os = require('os'); const path = require('path');
 const A = require('../public/aicore.js');
-const Agent = require('../extension/socin-browser/agentcore.js');
+const Agent = require('../extension/deskwren-browser/agentcore.js');
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : (fail++, console.log('FAIL', m)); if (c) console.log('ok  ', m); };
 
 // Mã 4 chữ số theo thứ tự readOnly, destructive, idempotent, openWorld (1 = true).
@@ -13,20 +13,20 @@ const STUDIO = {
   ci_run: '0001', vps_servers: '1010', vps_status: '1011', vps_logs: '1011', vps_deploy: '0101', vps_backup: '0101', zoom_status: '1010',
   zoom_start: '0011', zoom_stop: '0010', zoom_restart: '0001', remote_devices: '1011', remote_connect: '0011', files_list: '1010',
   creator_projects: '1010', creator_project: '1010', creator_create: '0001', creator_ideas: '0101', creator_script: '0101', creator_render: '0100',
-  creator_schedule: '0101', list_plugins: '1010', socin_me: '1011', socin_accounts: '1011', socin_create_draft: '0001', knowledge_search: '1011',
+  creator_schedule: '0101', list_plugins: '1010', deskwren_me: '1011', deskwren_accounts: '1011', deskwren_create_draft: '0001', knowledge_search: '1011',
   knowledge_propose: '0001', web_search: '1011', web_read: '1011', seo_page_check: '1011', seo_schema: '1010', seo_sitemap: '1011',
-  socin_remote_devices: '1011', desktop_status: '1010', desktop_apps: '1010', desktop_windows: '1010', desktop_snapshot: '1010',
+  deskwren_remote_devices: '1011', desktop_status: '1010', desktop_apps: '1010', desktop_windows: '1010', desktop_snapshot: '1010',
   desktop_click: '0101', desktop_type: '0101', desktop_press: '0101', desktop_scroll: '0000', desktop_launch: '0010', list_flows: '1010',
   run_flow: '0101', list_agents: '1010', ask_agent: '0101', list_agent_groups: '1010', ask_agent_group: '0101', create_agent_group: '0000',
   import_agent_from_link: '1011', create_agent: '0001', user_memory: '0100', project_memory: '0100', project_files_search: '1010',
   project_file_read: '1010', artifact_create: '0000', artifact_update: '0000', artifact_read: '1010', thread_start: '0001', thread_message: '0001',
   thread_list: '1010', schedule_create: '0001', schedule_list: '1010', studio_intake: '1010', browser_status: '1010', browser_task: '0101',
   browser_tabs: '1010', browser_open: '0001', browser_read: '1011', browser_extract: '1011', browser_click: '0101', browser_type: '0101',
-  browser_fill: '0011', terminal_run: '0101', terminal_read: '1010', socin_find: '1010', socin_run: '0101',
+  browser_fill: '0011', terminal_run: '0101', terminal_read: '1010', deskwren_find: '1010', deskwren_run: '0101',
 };
 // Lệnh chỉ có ở một số bản: có thì phải khớp.
 const OPTIONAL = {};
-// Lệnh của tiện ích trình duyệt (extension/socin-browser/agentcore.js).
+// Lệnh của tiện ích trình duyệt (extension/deskwren-browser/agentcore.js).
 const EXT = {
   read_page: '1011', get_text: '1011', find: '1011', click: '0101', type: '0101', fill_form: '0011', press_key: '0101', scroll: '1011',
   navigate: '0001', tab_open: '0001', tabs_list: '1010', tab_switch: '0010', wait: '1010', screenshot: '1011', extract_tables: '1011',
@@ -48,13 +48,13 @@ const full = (a) => !!a && A.HINT_KEYS.every((k) => typeof a[k] === 'boolean');
   // ---- sổ lệnh Deskwren (dựng mọi module như server.js, thư mục tạm) ----
   const WS = fs.mkdtempSync(path.join(os.tmpdir(), 'hint-'));
   const json = () => {}; const body = async () => ({}); const ROOT = path.join(__dirname, '..');
-  const ai = require('../src/socinai')({ WS, cfg: { port: 1 }, json, body, ROOT });
-  const flow = require('../src/socinflow')({ WS, json, body, ai });
-  const roles = require('../src/socinroles')({ WS, json, body, ai });
-  require('../src/socinmemory')({ WS, json, body, ai, roles });
-  const proj = require('../src/socinproject')({ WS, json, ai, ollamaUrl: () => ai.ollamaUrl() });
-  require('../src/socinthreads')({ WS, json, body, ai, proj, flow });
-  for (const m of ['socinintake', 'socinbrowser', 'socindesktop', 'socinterminal']) require('../src/' + m)({ WS, json, body, ai });
+  const ai = require('../src/assistant')({ WS, cfg: { port: 1 }, json, body, ROOT });
+  const flow = require('../src/flow')({ WS, json, body, ai });
+  const roles = require('../src/roles')({ WS, json, body, ai });
+  require('../src/memory')({ WS, json, body, ai, roles });
+  const proj = require('../src/project')({ WS, json, ai, ollamaUrl: () => ai.ollamaUrl() });
+  require('../src/threads')({ WS, json, body, ai, proj, flow });
+  for (const m of ['intake', 'browser', 'desktop', 'terminal']) require('../src/' + m)({ WS, json, body, ai });
   require('../src/plugins')({ WS, ROOT, json, body, ai });
 
   const defs = ai.toolDefs();
@@ -71,7 +71,7 @@ const full = (a) => !!a && A.HINT_KEYS.every((k) => typeof a[k] === 'boolean');
   for (const n of Object.keys(STUDIO)) ok(byName.has(n), `bảng chú thích không có lệnh thừa: ${n}`);
 
   // ---- cổng MCP: tools/list trả đủ 4 chú thích theo lệnh ----
-  fs.writeFileSync(path.join(WS, 'socin-studio', 'mcp.json'), JSON.stringify({ enabled: true, token: 'x'.repeat(30), mode: 'full', toolset: 'all' }));
+  fs.writeFileSync(path.join(WS, 'deskwren-studio', 'mcp.json'), JSON.stringify({ enabled: true, token: 'x'.repeat(30), mode: 'full', toolset: 'all' }));
   const list = (await ai.rpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' })).result.tools;
   ok(list.length > 30 && list.every((t) => full(t.annotations)), 'cổng MCP: mọi lệnh có đủ 4 chú thích boolean');
   const vd = list.find((t) => t.name === 'vps_deploy'); const hs = list.find((t) => t.name === 'hub_status');

@@ -36,7 +36,7 @@ ol{margin:6px 0 0 18px;padding:0}ol li{margin:4px 0}.busy{opacity:.6;pointer-eve
  <h3 style="margin-top:0">Thêm máy Windows</h3>
  <label>Tên máy<input id="aName" required maxlength="80" placeholder="Ví dụ: PC văn phòng"></label>
  <label>Cách nối<select id="aMode"><option value="tailscale">Tailscale (khuyên dùng, không cần server)</option><option value="server">Server RustDesk tự host (VPS)</option></select></label>
- <div id="aSrv" hidden><label>Địa chỉ server<input id="aHost" placeholder="remote.socin.org"></label><label>Key server<input id="aKey" placeholder="Nội dung file id_ed25519.pub" autocomplete="off"></label></div>
+ <div id="aSrv" hidden><label>Địa chỉ server<input id="aHost" placeholder="remote.example.com"></label><label>Key server<input id="aKey" placeholder="Nội dung file id_ed25519.pub" autocomplete="off"></label></div>
  <div class="row"><button class="cta" value="ok" id="bAddOk">Thêm và tạo bộ cài</button><button class="ghost" value="cancel" formnovalidate>Huỷ</button></div>
 </form></dialog>
 
@@ -75,8 +75,8 @@ function renderTools(){
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>api('/api/remote/open-app',{app:b.dataset.open}).catch(e=>say(e.message,1)));
 }
 async function loadDevices(){
- if(!S.link){$('linkInfo').innerHTML='<span class="err">Chưa liên kết Socin.</span> Mở <b>S Creator → Kết nối</b>, nhập địa chỉ Socin và khoá S Creator của admin hoặc chủ doanh nghiệp. S Remote dùng chung kết nối đó.';$('list').innerHTML='';$('bAdd').disabled=true;return}
- $('bAdd').disabled=false;$('linkInfo').innerHTML='🔗 Theo tài khoản Socin: '+E(S.link.baseUrl)+' · danh sách giống menu <b>Điều khiển từ xa</b> trong admin.';
+ if(!S.link){$('linkInfo').innerHTML='<span class="err">Chưa liên kết Deskwren.</span> Mở <b>S Creator → Kết nối</b>, nhập địa chỉ Deskwren và khoá S Creator của admin hoặc chủ doanh nghiệp. S Remote dùng chung kết nối đó.';$('list').innerHTML='';$('bAdd').disabled=true;return}
+ $('bAdd').disabled=false;$('linkInfo').innerHTML='🔗 Theo tài khoản Deskwren: '+E(S.link.baseUrl)+' · danh sách giống menu <b>Điều khiển từ xa</b> trong admin.';
  try{const d=await api('/api/remote/devices');
   $('list').innerHTML=d.devices.length?d.devices.map(x=>{const st=ST[x.status]||['',x.status];return`<div class="dev"><div><b>${E(x.name)}</b> <span class="${st[0]}">${st[1]}</span>
    <div class="mut" style="font-size:12.5px">${[x.hostname,x.os].filter(Boolean).map(E).join(' · ')||'—'} · ${x.mode==='tailscale'?'Tailscale':'Server riêng'}${x.target?' · '+E(x.target):''}${x.last_seen_at?' · báo '+ago(x.last_seen_at):''}</div></div>

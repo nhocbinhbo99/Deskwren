@@ -1,5 +1,5 @@
-// Test Máy trạm (station.js): ghép cặp, kết nối ra ngoài (SSE) tới Socin giả, nhận việc, chạy vòng lặp model ↔ lệnh trên máy trạm,
-// xin phép máy đang chat (Cho phép / Từ chối), mức quyền tối đa, Socin Code qua máy trạm, dừng, bị gỡ. Không cần mạng thật.
+// Test Máy trạm (station.js): ghép cặp, kết nối ra ngoài (SSE) tới Deskwren giả, nhận việc, chạy vòng lặp model ↔ lệnh trên máy trạm,
+// xin phép máy đang chat (Cho phép / Từ chối), mức quyền tối đa, Deskwren Code qua máy trạm, dừng, bị gỡ. Không cần mạng thật.
 const http = require('http'); const fs = require('fs'); const os = require('os'); const path = require('path');
 const station = require('../src/station.js');
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'shubstation-')); const WS = path.join(T, 'ws');
@@ -13,14 +13,14 @@ const until = async (fn, ms = 5000) => { for (let i = 0; i < ms / 25; i++) { con
   feed('retry: 5000\n\n: hb\n\nevent: cmd\ndata: {"t":"hel'); feed('lo"}\n\nevent: cmd\r\ndata: {"t":"x"}\r\n\r\ndata: không phải json\n\n');
   ok(got.length === 2 && got[0][0] === 'cmd' && got[0][1].t === 'hello' && got[1][1].t === 'x', 'đọc SSE: ghép mảnh, bỏ chú thích, CRLF, data hỏng');
   ok(station.capMode('full', 'edit') === 'edit' && station.capMode('read', 'full') === 'read' && station.capMode('zzz', 'read') === 'read', 'quyền trò chuyện không vượt mức máy trạm cho');
-  ok(station.capCodeMode('edit', 'read') === 'plan' && station.capCodeMode('edit', 'edit') === 'edit' && station.capCodeMode('bad', 'full') === 'ask', 'Socin Code: máy trạm chỉ cho xem thì ép Kế hoạch');
+  ok(station.capCodeMode('edit', 'read') === 'plan' && station.capCodeMode('edit', 'edit') === 'edit' && station.capCodeMode('bad', 'full') === 'ask', 'Deskwren Code: máy trạm chỉ cho xem thì ép Kế hoạch');
 }
 
-// ---- Socin giả ----
+// ---- Deskwren giả ----
 const TOKEN = 'sts_' + 'A'.repeat(43);
 const S = { events: [], hello: null, link: null, pairs: [], unpaired: 0, revoked: false, aiResults: [] };
 const sendCmd = (cmd) => S.link && S.link.write(`event: cmd\ndata: ${JSON.stringify(cmd)}\n\n`);
-const socin = http.createServer((q, r) => {
+const deskwren = http.createServer((q, r) => {
   let b = ''; q.on('data', (d) => (b += d)); q.on('end', () => {
     const j = (() => { try { return JSON.parse(b || '{}'); } catch { return {}; } })();
     const auth = q.headers.authorization;
@@ -61,7 +61,7 @@ const ai = {
   ollamaUrl: () => OLLAMA,
   listModels: async () => ['qwen3-coder:30b', 'bge-m3', 'slow', 'private:7b'],
   allTools: async () => TOOLS,
-  projects: () => [{ id: 'p1', name: 'Socin', instructions: 'Luôn trả lời ngắn', notes: [] }],
+  projects: () => [{ id: 'p1', name: 'Deskwren', instructions: 'Luôn trả lời ngắn', notes: [] }],
   llmStatus: async () => ({ ready: true, config: { model: 'qwen3.5:4b' } }),
   ask: async (o) => { asked.push(o); const next = script.shift(); return next ? { ok: true, content: next } : { ok: true, content: [{ type: 'text', text: '(hết kịch bản)' }] }; },
   callTool: async (name, input, opt) => { calls.push({ name, input, opt }); return name === 'hub_status' && input.art ? { text: 'Đã tạo artifact', artifact: { projectId: '_chat', id: 'a1', title: 'Thánh Gióng', kind: 'svg', version: 2 } } : { text: `đã chạy ${name}` }; },
@@ -79,9 +79,9 @@ const json = (res, code, o) => { res.writeHead(code, { 'content-type': 'applicat
 const body = (req) => new Promise((r) => { let b = ''; req.on('data', (d) => (b += d)); req.on('end', () => { try { r(JSON.parse(b || '{}')); } catch { r({}); } }); });
 
 (async () => {
-  await new Promise((r) => socin.listen(0, '127.0.0.1', r));
+  await new Promise((r) => deskwren.listen(0, '127.0.0.1', r));
   await new Promise((r) => ollama.listen(0, '127.0.0.1', r)); OLLAMA = `http://127.0.0.1:${ollama.address().port}`;
-  const BASE = `http://127.0.0.1:${socin.address().port}`;
+  const BASE = `http://127.0.0.1:${deskwren.address().port}`;
   const h = station({ WS, cfg: {}, json, body, ai, code, proj, autoStart: false, reconnectMs: 50 });
   const hub = http.createServer(async (q, r) => { const u = new URL(q.url, 'http://x'); if (!(await h(q, r, u))) json(r, 404, {}); });
   await new Promise((r) => hub.listen(0, '127.0.0.1', r));
@@ -90,13 +90,13 @@ const body = (req) => new Promise((r) => { let b = ''; req.on('data', (d) => (b 
 
   // ghép cặp
   let st = (await api('/api/station/status')).j;
-  ok(!st.paired && !st.canAccountPair, 'ban đầu chưa ghép cặp, chưa đăng nhập Socin');
+  ok(!st.paired && !st.canAccountPair, 'ban đầu chưa ghép cặp, chưa đăng nhập Deskwren');
   ok((await api('/api/station/pair', { code: '', baseUrl: BASE })).s === 400, 'mã trống bị từ chối');
   const bad = await api('/api/station/pair', { code: 'ZZZZ-ZZZZ', baseUrl: BASE });
-  ok(bad.s === 400 && /hết hạn/.test(bad.j.error), 'mã sai: báo lỗi của Socin');
+  ok(bad.s === 400 && /hết hạn/.test(bad.j.error), 'mã sai: báo lỗi của Deskwren');
   const pr = await api('/api/station/pair', { code: 'ABCD-EFGH', baseUrl: BASE, name: 'Mac Studio' });
   ok(pr.s === 200 && pr.j.user === 'Lucid', 'ghép cặp bằng mã');
-  const confFile = path.join(WS, 'socin-studio', 'station.json');
+  const confFile = path.join(WS, 'deskwren-studio', 'station.json');
   ok((fs.statSync(confFile).mode & 0o777) === 0o600 && JSON.parse(fs.readFileSync(confFile, 'utf8')).token === TOKEN, 'khoá máy trạm lưu mode 600');
   ok(S.pairs.at(-1).hostname && S.pairs.at(-1).os && S.pairs.at(-1).name === 'Mac Studio', 'gửi tên máy, hệ điều hành khi ghép');
   ok(!JSON.stringify((await api('/api/station/status')).j).includes(TOKEN), 'trang trạng thái không lộ khoá');
@@ -104,16 +104,16 @@ const body = (req) => new Promise((r) => { let b = ''; req.on('data', (d) => (b 
   // kết nối ra ngoài
   h.loop();
   await until(() => S.link && h.state.connected)
-  ok(!!S.link && h.state.connected, 'máy trạm tự nối ra Socin (SSE), không mở cổng');
-  ok(S.hello && S.hello.workspaces[0].name === 'social' && !JSON.stringify(S.hello).includes('/tmp/social') && S.hello.projects[0].name === 'Socin' && S.hello.models.local === 'qwen3.5:4b', 'báo tên thư mục/dự án/model, không gửi đường dẫn');
+  ok(!!S.link && h.state.connected, 'máy trạm tự nối ra Deskwren (SSE), không mở cổng');
+  ok(S.hello && S.hello.workspaces[0].name === 'social' && !JSON.stringify(S.hello).includes('/tmp/social') && S.hello.projects[0].name === 'Deskwren' && S.hello.models.local === 'qwen3.5:4b', 'báo tên thư mục/dự án/model, không gửi đường dẫn');
 
   // việc 1: lệnh đọc chạy luôn, lệnh tốn phí xin phép → Cho phép
   script = [
     [{ type: 'text', text: 'Để mình xem.' }, { type: 'tool_use', id: 't1', name: 'hub_status', input: {} }],
-    [{ type: 'tool_use', id: 't2', name: 'vps_deploy', input: { project: 'socin' } }],
+    [{ type: 'tool_use', id: 't2', name: 'vps_deploy', input: { project: 'deskwren' } }],
     [{ type: 'text', text: 'Đã triển khai xong.' }],
   ];
-  sendCmd({ t: 'send', sid: 'sabc123', text: 'Triển khai Socin lên VPS', kind: 'chat', mode: 'full', pref: 'auto', project: 'p1', by: 'Lucid', images: [{ media_type: 'image/jpeg', data: 'QUJD' }] });
+  sendCmd({ t: 'send', sid: 'sabc123', text: 'Triển khai Deskwren lên VPS', kind: 'chat', mode: 'full', pref: 'auto', project: 'p1', by: 'Lucid', images: [{ media_type: 'image/jpeg', data: 'QUJD' }] });
   const ask1 = await until(() => S.events.find((e) => e.t === 'ask'));
   ok(ask1 && ask1.kind === 'paid' && ask1.always === false && /vps_deploy/.test(ask1.preview), 'lệnh tốn phí: gửi thẻ xin phép, không có "luôn cho phép"');
   ok(calls.length === 1 && calls[0].name === 'hub_status', 'lệnh chỉ đọc chạy ngay, lệnh lớn chờ duyệt');
@@ -156,17 +156,17 @@ const body = (req) => new Promise((r) => { let b = ''; req.on('data', (d) => (b 
   await until(() => S.events.find((e) => e.t === 'done'));
   ok(asked.at(-1).tools.map((t) => t.name).join() === 'hub_status', 'máy trạm để "Chỉ xem": máy khác chọn "Đầy đủ" cũng chỉ có lệnh đọc');
 
-  // Socin Code qua máy trạm: sửa file xin phép kèm diff, "luôn cho phép" nhớ trong phiên
+  // Deskwren Code qua máy trạm: sửa file xin phép kèm diff, "luôn cho phép" nhớ trong phiên
   await api('/api/station/config', { maxMode: 'edit' });
   S.events = [];
   script = [[{ type: 'tool_use', id: 'c1', name: 'edit_file', input: { path: 'a.js', old_string: 'cũ', new_string: 'mới' } }], [{ type: 'tool_use', id: 'c2', name: 'edit_file', input: { path: 'b.js', old_string: 'x', new_string: 'y' } }, { type: 'tool_use', id: 'c3', name: 'run_command', input: { command: 'git status' } }], [{ type: 'text', text: 'Xong.' }]];
   sendCmd({ t: 'send', sid: 'scode01', text: 'Sửa lỗi', kind: 'code', mode: 'ask', ws: 'w1' });
   const ask3 = await until(() => S.events.find((e) => e.t === 'ask'));
-  ok(ask3.kind === 'diff' && /\+mới/.test(ask3.preview) && /Sửa a\.js/.test(ask3.title), 'Socin Code: thẻ xin phép kèm diff');
+  ok(ask3.kind === 'diff' && /\+mới/.test(ask3.preview) && /Sửa a\.js/.test(ask3.title), 'Deskwren Code: thẻ xin phép kèm diff');
   sendCmd({ t: 'decide', sid: 'scode01', rid: ask3.rid, decision: 'always' });
   await until(() => S.events.find((e) => e.t === 'done' && e.sid === 'scode01'));
   ok(S.events.filter((e) => e.t === 'ask').length === 1 && codeCalls.length === 3, '"luôn cho phép" sửa file áp cho cả phiên; lệnh chỉ đọc tự chạy');
-  ok(codeCalls.every((c) => c.opt.ws === 'w1' && c.opt.confirmed !== undefined) && codeCalls[0].opt.confirmed === true && asked.at(-1).profile === 'code', 'Socin Code dùng đúng thư mục + lời nhắc lập trình');
+  ok(codeCalls.every((c) => c.opt.ws === 'w1' && c.opt.confirmed !== undefined) && codeCalls[0].opt.confirmed === true && asked.at(-1).profile === 'code', 'Deskwren Code dùng đúng thư mục + lời nhắc lập trình');
   S.events = [];
   sendCmd({ t: 'send', sid: 'scode02', text: 'x', kind: 'code', mode: 'ask', ws: 'w9' });
   await until(() => S.events.find((e) => e.t === 'error'));
@@ -175,7 +175,7 @@ const body = (req) => new Promise((r) => { let b = ''; req.on('data', (d) => (b 
   S.events = [];
   sendCmd({ t: 'send', sid: 'scode03', text: 'x', kind: 'code', ws: 'w1' });
   await until(() => S.events.find((e) => e.t === 'error'));
-  ok(/tắt Socin Code/.test(S.events.find((e) => e.t === 'error').text), 'tắt Socin Code cho máy khác thì từ chối');
+  ok(/tắt Deskwren Code/.test(S.events.find((e) => e.t === 'error').text), 'tắt Deskwren Code cho máy khác thì từ chối');
 
   // Dừng giữa lúc chờ duyệt
   S.events = [];
@@ -185,14 +185,14 @@ const body = (req) => new Promise((r) => { let b = ''; req.on('data', (d) => (b 
   sendCmd({ t: 'stop', sid: 'sstop01' });
   await until(() => S.events.find((e) => e.t === 'done'));
   ok(S.events.some((e) => e.t === 'asked' && e.decision === 'deny') && S.events.some((e) => e.t === 'text' && /Đã dừng/.test(e.text)), 'Dừng: huỷ thẻ xin phép, báo đã dừng');
-  ok(fs.existsSync(path.join(WS, 'socin-studio', 'station-sessions.json')) || (await sleep(400), fs.existsSync(path.join(WS, 'socin-studio', 'station-sessions.json'))), 'cuộc trò chuyện đầy đủ lưu trên máy trạm');
+  ok(fs.existsSync(path.join(WS, 'deskwren-studio', 'station-sessions.json')) || (await sleep(400), fs.existsSync(path.join(WS, 'deskwren-studio', 'station-sessions.json'))), 'cuộc trò chuyện đầy đủ lưu trên máy trạm');
 
   // mất kết nối → tự nối lại
   S.link.destroy(); await sleep(30);
   await until(() => S.link && h.state.connected, 4000);
   ok(!!S.link, 'mất kết nối thì tự nối lại');
 
-  // nguồn AI cho cổng API AI của Socin
+  // nguồn AI cho cổng API AI của Deskwren
   ok(S.hello.ai_source && S.hello.ai_source.on === false && S.hello.ai_source.models.length === 0, 'nguồn AI mặc định tắt, không báo model');
   sendCmd({ t: 'ai', rid: 'airid0001', op: 'chat', body: { model: 'qwen3-coder:30b', messages: [{ role: 'user', content: 'hi' }] } });
   await until(() => S.aiResults.length === 1);
@@ -201,11 +201,11 @@ const body = (req) => new Promise((r) => { let b = ''; req.on('data', (d) => (b 
   st = (await api('/api/station/config', { aiSource: true, aiMax: 1, aiModels: ['qwen3-coder:30b', 'bge-m3', 'slow'] })).j;
   ok(st.aiSource && st.aiMax === 1, 'bật nguồn AI, chọn model');
   await until(() => S.hello.ai_source.on);
-  ok(JSON.stringify(S.hello.ai_source.models) === JSON.stringify(['qwen3-coder:30b', 'bge-m3', 'slow']), 'báo Socin đúng model đã chọn (model không chọn thì không báo)');
+  ok(JSON.stringify(S.hello.ai_source.models) === JSON.stringify(['qwen3-coder:30b', 'bge-m3', 'slow']), 'báo Deskwren đúng model đã chọn (model không chọn thì không báo)');
   sendCmd({ t: 'ai', rid: 'airid0002', op: 'chat', body: { model: 'qwen3-coder:30b', messages: [{ role: 'user', content: 'hi' }], stream: true, keep_alive: -1 } });
   await until(() => S.aiResults.length === 2);
   const r2 = S.aiResults[1];
-  ok(r2.ok && r2.rid === 'airid0002' && r2.body.choices[0].message.content === 'Chào từ Ollama', 'chạy chat bằng Ollama, gửi kết quả lên Socin');
+  ok(r2.ok && r2.rid === 'airid0002' && r2.body.choices[0].message.content === 'Chào từ Ollama', 'chạy chat bằng Ollama, gửi kết quả lên Deskwren');
   ok(ollamaHits[0].url === '/v1/chat/completions' && ollamaHits[0].body.stream === false && ollamaHits[0].body.keep_alive === undefined, 'gọi /v1/chat/completions, không stream, bỏ trường điều khiển máy');
   sendCmd({ t: 'ai', rid: 'airid0003', op: 'embed', body: { model: 'bge-m3', input: ['a'] } });
   await until(() => S.aiResults.length === 3);
@@ -217,7 +217,7 @@ const body = (req) => new Promise((r) => { let b = ''; req.on('data', (d) => (b 
   await until(() => ollamaHits.length === 3);
   sendCmd({ t: 'ai', rid: 'airid0006', op: 'chat', body: { model: 'qwen3-coder:30b', messages: [] } });
   await until(() => S.aiResults.length === 6, 3000);
-  ok(S.aiResults.find((x) => x.rid === 'airid0006').status === 429 && S.aiResults.find((x) => x.rid === 'airid0005').ok, 'quá số lượt cùng lúc: báo bận để Socin chuyển dự phòng');
+  ok(S.aiResults.find((x) => x.rid === 'airid0006').status === 429 && S.aiResults.find((x) => x.rid === 'airid0005').ok, 'quá số lượt cùng lúc: báo bận để Deskwren chuyển dự phòng');
   st = (await api('/api/station/status')).j;
   ok(st.aiRun.served === 3 && st.aiRun.running === 0, 'đếm số yêu cầu đã phục vụ');
   await api('/api/station/config', { aiSource: false });
@@ -227,20 +227,20 @@ const body = (req) => new Promise((r) => { let b = ''; req.on('data', (d) => (b 
   S.revoked = true; sendCmd({ t: 'revoked' });
   await until(() => !(JSON.parse(fs.readFileSync(confFile, 'utf8')).token));
   st = (await api('/api/station/status')).j;
-  ok(!st.paired && /gỡ/.test(st.lastError), 'bị gỡ trên Socin: xoá khoá, báo cần ghép lại');
+  ok(!st.paired && /gỡ/.test(st.lastError), 'bị gỡ trên Deskwren: xoá khoá, báo cần ghép lại');
 
-  // một chạm khi Studio đã đăng nhập Socin
+  // một chạm khi Studio đã đăng nhập Deskwren
   S.revoked = false;
   fs.mkdirSync(path.join(WS, 'creator'), { recursive: true });
-  fs.writeFileSync(path.join(WS, 'creator', 'settings.json'), JSON.stringify({ socin: { baseUrl: BASE, token: 'spcr_key_0123456789abcdefghij' } }));
-  ok((await api('/api/station/status')).j.canAccountPair, 'đã đăng nhập Socin: có nút bật một chạm');
+  fs.writeFileSync(path.join(WS, 'creator', 'settings.json'), JSON.stringify({ deskwren: { baseUrl: BASE, token: 'spcr_key_0123456789abcdefghij' } }));
+  ok((await api('/api/station/status')).j.canAccountPair, 'đã đăng nhập Deskwren: có nút bật một chạm');
   const one = await api('/api/station/pair-account', { name: 'Mac mini' });
   ok(one.s === 200 && one.j.name === 'Mac mini', 'bật máy trạm một chạm bằng tài khoản đang đăng nhập');
   await until(() => S.link && h.state.connected, 4000);
   const un = await api('/api/station/unpair', {});
-  ok(un.s === 200 && !un.j.paired && S.unpaired === 1, 'gỡ ghép cặp: báo Socin thu hồi khoá');
+  ok(un.s === 200 && !un.j.paired && S.unpaired === 1, 'gỡ ghép cặp: báo Deskwren thu hồi khoá');
 
-  h.close(); hub.close(); if (S.link) S.link.destroy(); socin.close(); ollama.close();
+  h.close(); hub.close(); if (S.link) S.link.destroy(); deskwren.close(); ollama.close();
   try { fs.rmSync(T, { recursive: true, force: true }); } catch {}
   console.log(`\n${pass} đạt, ${fail} lỗi`); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

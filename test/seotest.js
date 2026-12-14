@@ -1,12 +1,12 @@
-// Test SEO không cần khoá API (socinseo.js): kiểm tra trang, dựng schema JSON-LD, robots.txt + sitemap (cả index và .gz),
+// Test SEO không cần khoá API (seo.js): kiểm tra trang, dựng schema JSON-LD, robots.txt + sitemap (cả index và .gz),
 // chặn mạng nội bộ, ba lệnh seo_* trong sổ lệnh chạy ở quyền Chỉ xem. Không cần mạng (trang giả, DNS giả).
 const fs = require('fs'); const os = require('os'); const path = require('path'); const zlib = require('zlib');
-const S = require('../src/socinseo.js');
+const S = require('../src/seo.js');
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'shubseo-')); const WS = path.join(T, 'ws');
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : (fail++, console.log('FAIL', m)); if (c) console.log('ok  ', m); };
 
 const GOOD = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Tủ áo gỗ sồi cánh lùa 2m4 — Nội thất Socin Hà Nội</title>
+<title>Tủ áo gỗ sồi cánh lùa 2m4 — Nội thất Hoàng Hà Nội</title>
 <meta name="description" content="Tủ áo gỗ sồi cánh lùa 2m4, sơn PU chống ẩm, đo đạc và lắp đặt miễn phí tại Hà Nội. Bảo hành 5 năm, giao trong 7 ngày, xem mẫu thật tại xưởng.">
 <link rel="canonical" href="https://noithat.example.vn/tu-ao-go-soi">
 <meta property="og:title" content="Tủ áo gỗ sồi"><meta property="og:image" content="https://noithat.example.vn/a.jpg">
@@ -43,7 +43,7 @@ const BAD = `<html><head><title>Tủ</title><meta name="robots" content="noindex
 
 // ---- lõi: schema ----
 {
-  const lb = S.schemaBuild('FurnitureStore', { name: 'Nội thất Socin', street: '12 Láng Hạ', city: 'Đống Đa', region: 'Hà Nội', telephone: '+84 24 0000 0000', lat: 21.01, lng: 105.81, hours: 'Mo-Sa 08:00-21:00; Su 9:00-17:00' });
+  const lb = S.schemaBuild('FurnitureStore', { name: 'Nội thất Hoàng', street: '12 Láng Hạ', city: 'Đống Đa', region: 'Hà Nội', telephone: '+84 24 0000 0000', lat: 21.01, lng: 105.81, hours: 'Mo-Sa 08:00-21:00; Su 9:00-17:00' });
   ok(lb.jsonld['@type'] === 'FurnitureStore' && lb.jsonld.address.addressCountry === 'VN' && lb.jsonld.geo.latitude === 21.01 && lb.missing.length === 0, 'LocalBusiness con: địa chỉ VN, toạ độ, đủ trường bắt buộc');
   ok(lb.jsonld.openingHoursSpecification[0].dayOfWeek.length === 6 && lb.jsonld.openingHoursSpecification[1].opens === '09:00', 'giờ mở cửa "Mo-Sa 08:00-21:00; Su 9:00-17:00"');
   ok(/^<script type="application\/ld\+json">/.test(lb.html) && !/<\/script>[\s\S]*<\/script>/.test(lb.html), 'đoạn HTML dán vào trang');
@@ -111,9 +111,9 @@ const lookup = async (host) => (host === 'noi-bo.vn' ? [{ address: '192.168.1.5'
 
     // ---- lệnh trong sổ lệnh ----
     fs.mkdirSync(WS, { recursive: true });
-    const ai = require('../src/socinai')({ WS, cfg: { port: 1 }, json: () => {}, body: async () => ({}), ROOT: path.join(__dirname, '..'), fetchImpl, lookupImpl: lookup });
+    const ai = require('../src/assistant')({ WS, cfg: { port: 1 }, json: () => {}, body: async () => ({}), ROOT: path.join(__dirname, '..'), fetchImpl, lookupImpl: lookup });
     const names = (await ai.allTools(false)).map((t) => t.name);
-    ok(['seo_page_check', 'seo_schema', 'seo_sitemap'].every((n) => names.includes(n)), 'sổ lệnh có seo_page_check, seo_schema, seo_sitemap (không cần đăng nhập Socin)');
+    ok(['seo_page_check', 'seo_schema', 'seo_sitemap'].every((n) => names.includes(n)), 'sổ lệnh có seo_page_check, seo_schema, seo_sitemap (không cần đăng nhập Deskwren)');
     const a = await ai.callTool('seo_page_check', { url: 'https://a.vn/trang' }, { mode: 'read' });
     ok(!a.isError && /^Trang: https:\/\/a\.vn\/trang/.test(a.text), 'seo_page_check chạy ở quyền Chỉ xem, trả báo cáo chữ');
     const aj = await ai.callTool('seo_page_check', { url: 'https://a.vn/trang', format: 'json' }, { mode: 'read' });

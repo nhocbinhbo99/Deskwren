@@ -1,4 +1,4 @@
-// Test nhóm agent (public/groupcore.js + socinflow.js): 4 chế độ Lần lượt, Song song, Làm – duyệt, Tranh luận,
+// Test nhóm agent (public/groupcore.js + flow.js): 4 chế độ Lần lượt, Song song, Làm – duyệt, Tranh luận,
 // người tổng hợp / duyệt, lệnh lớn của agent chạy song song xếp hàng chờ duyệt, lệnh cho trợ lý chat, đường /api/flow/groups*.
 // Model giả (ai.ask) trả lời theo tên agent trong ngữ cảnh. Không cần mạng.
 const fs = require('fs'); const os = require('os'); const path = require('path'); const http = require('http');
@@ -37,14 +37,14 @@ const ai = {
     const who = (/Bạn là agent "([^"]+)"|Tên: ([^\n]+)|agent ([^\n.]+)/.exec(context) || [])[0] || '';
     const first = messages[0].content.find((c) => c.type === 'text').text; const last = messages[messages.length - 1];
     const name = ['Soạn', 'Biên tập', 'Duyệt', 'Lạc quan', 'Thận trọng', 'Sao lưu', 'Tổng hợp'].find((n) => context.includes(n)) || '?';
-    if (name === 'Sao lưu') return last.content.some((c) => c.type === 'tool_result') ? { ok: true, content: [{ type: 'text', text: 'Đã sao lưu' }], engine: 'socin' } : { ok: true, content: [{ type: 'tool_use', id: 't' + Math.random(), name: 'vps_backup', input: {} }], engine: 'socin' };
-    if (name === 'Duyệt') { reviews++; return { ok: true, content: [{ type: 'text', text: reviews >= 2 ? 'ĐẠT. Đủ giá và ưu đãi.' : 'CHƯA ĐẠT\n- thiếu giá' }], engine: 'socin' }; }
-    if (name === 'Tổng hợp') return { ok: true, content: [{ type: 'text', text: 'KẾT LUẬN: ' + (first.match(/\[[^\]]+\]/g) || []).join(' ') }], engine: 'socin' };
+    if (name === 'Sao lưu') return last.content.some((c) => c.type === 'tool_result') ? { ok: true, content: [{ type: 'text', text: 'Đã sao lưu' }], engine: 'deskwren' } : { ok: true, content: [{ type: 'tool_use', id: 't' + Math.random(), name: 'vps_backup', input: {} }], engine: 'deskwren' };
+    if (name === 'Duyệt') { reviews++; return { ok: true, content: [{ type: 'text', text: reviews >= 2 ? 'ĐẠT. Đủ giá và ưu đãi.' : 'CHƯA ĐẠT\n- thiếu giá' }], engine: 'deskwren' }; }
+    if (name === 'Tổng hợp') return { ok: true, content: [{ type: 'text', text: 'KẾT LUẬN: ' + (first.match(/\[[^\]]+\]/g) || []).join(' ') }], engine: 'deskwren' };
     const tag = /góp ý/.test(first) ? 'bản sửa' : /Vòng 2/.test(first) ? 'ý cập nhật' : /Kết quả của bước trước/.test(first) ? 'đã biên tập' : 'bản đầu';
-    void who; return { ok: true, content: [{ type: 'text', text: `${name}: ${tag}` }], engine: 'socin' };
+    void who; return { ok: true, content: [{ type: 'text', text: `${name}: ${tag}` }], engine: 'deskwren' };
   },
 };
-const flow = require('../src/socinflow.js')({ WS, json, body, ai, tickMs: 0 });
+const flow = require('../src/flow.js')({ WS, json, body, ai, tickMs: 0 });
 
 (async () => {
   const srv = http.createServer(async (req, res) => { const u = new URL(req.url, 'http://x'); if (!(await flow(req, res, u))) { res.writeHead(404); res.end(); } });

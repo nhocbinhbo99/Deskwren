@@ -12,14 +12,14 @@ Cảm ơn bạn muốn đóng góp. Deskwren phát hành theo giấy phép [AGPL
 
 ```bash
 npm start      # mở http://127.0.0.1:4777
-npm test       # toàn bộ test, không cần mạng (Socin, MCP, Ollama, GitHub đều giả lập)
+npm test       # toàn bộ test, không cần mạng (Deskwren, MCP, Ollama, GitHub đều giả lập)
 ```
 
 Không cần `npm install`: Deskwren chỉ dùng thư viện có sẵn của Node 18+. `playwright` là tuỳ chọn, chỉ cho S Test Hub kiểm tra giao diện.
 
 ## Thêm lệnh cho trợ lý
 
-Mỗi tính năng mới nên có lệnh trong mảng `TOOLS` của `socinai.js` (tên, mô tả, `inputSchema`, mức quyền `read` / `edit` / `files` / `paid`). Lệnh này tự có mặt trong chat, trong bộ hiểu lệnh khi không có model và trong cổng MCP. Thêm test vào `socinaitest.js`.
+Mỗi tính năng mới nên có lệnh trong mảng `TOOLS` của `assistant.js` (tên, mô tả, `inputSchema`, mức quyền `read` / `edit` / `files` / `paid`). Lệnh này tự có mặt trong chat, trong bộ hiểu lệnh khi không có model và trong cổng MCP. Thêm test vào `assistanttest.js`.
 
 ## Quy ước
 
@@ -28,4 +28,4 @@ Mỗi tính năng mới nên có lệnh trong mảng `TOOLS` của `socinai.js` 
 
 ## Nguồn gốc
 
-Deskwren dựa trên Socin Studio (Based on Socin by samuelmastercheef). "Socin" và "Socin Studio" là nhãn hiệu của chủ sở hữu; Deskwren dùng tên và logo riêng.
+Based on Socin by samuelmastercheef. Giữ nguyên `LICENSE` và dòng ghi nguồn này.

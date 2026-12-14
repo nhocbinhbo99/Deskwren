@@ -1,4 +1,4 @@
-// Test tìm web trên máy (websearch.js) + lệnh web_search tự chuyển nguồn (socinai.js). Không cần mạng: fetch giả.
+// Test tìm web trên máy (websearch.js) + lệnh web_search tự chuyển nguồn (assistant.js). Không cần mạng: fetch giả.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -63,43 +63,43 @@ const DDG = `<html><body>
   const WS = fs.mkdtempSync(path.join(os.tmpdir(), 'wst-'));
   const json = (res, code, obj) => { res.code = code; res.body = obj; };
   const body = async (req) => req.body || {};
-  let socinMode = 'off';
+  let deskwrenMode = 'off';
   const calls = [];
   const fetchImpl = async (url, init = {}) => {
     calls.push(url);
-    if (url.startsWith('https://app.socin.test/api/integration/creator/search/status')) return J(200, { enabled: socinMode === 'on', provider: socinMode === 'on' ? 'brave' : null });
-    if (url.startsWith('https://app.socin.test/api/integration/creator/search')) return socinMode === 'on' ? J(200, { hits: [{ title: 'Từ Socin', url: 'https://socin.vn/', site: 'socin.vn' }], text: '[1] Từ Socin — https://socin.vn/\nok' }) : J(409, { error: 'not_configured', message: 'Admin Socin chưa bật tìm web (Cài đặt → Tìm web)' });
-    if (url.startsWith('https://app.socin.test/api/integration/creator/ai/agent')) return J(200, { content: [{ type: 'text', text: 'xong' }], _ctx: JSON.parse(init.body).context });
+    if (url.startsWith('https://app.deskwren.test/api/integration/creator/search/status')) return J(200, { enabled: deskwrenMode === 'on', provider: deskwrenMode === 'on' ? 'brave' : null });
+    if (url.startsWith('https://app.deskwren.test/api/integration/creator/search')) return deskwrenMode === 'on' ? J(200, { hits: [{ title: 'Từ Deskwren', url: 'https://deskwren.vn/', site: 'deskwren.vn' }], text: '[1] Từ Deskwren — https://deskwren.vn/\nok' }) : J(409, { error: 'not_configured', message: 'Admin Deskwren chưa bật tìm web (Cài đặt → Tìm web)' });
+    if (url.startsWith('https://app.deskwren.test/api/integration/creator/ai/agent')) return J(200, { content: [{ type: 'text', text: 'xong' }], _ctx: JSON.parse(init.body).context });
     return f(url, init);
   };
-  const ai = require('../src/socinai')({ WS, cfg: { port: 1 }, json, body, ROOT: path.join(__dirname, '..'), fetchImpl });
+  const ai = require('../src/assistant')({ WS, cfg: { port: 1 }, json, body, ROOT: path.join(__dirname, '..'), fetchImpl });
   const names = (await ai.allTools(true)).map((t) => t.name);
-  ok(names.includes('web_search'), 'chưa đăng nhập Socin vẫn có web_search');
+  ok(names.includes('web_search'), 'chưa đăng nhập Deskwren vẫn có web_search');
   const a = await ai.callTool('web_search', { q: 'giá vàng hôm nay' }, { mode: 'read' });
   ok(!a.isError && /tìm trên máy qua DuckDuckGo/.test(a.text) && a.sources[0].site === 'sjc.com.vn', 'chưa đăng nhập: tìm ngay trên máy, có nguồn');
 
-  const credPath = path.join(WS, 'creator', 'settings.json'); // khoá Socin dùng chung với S Creator
+  const credPath = path.join(WS, 'creator', 'settings.json'); // khoá Deskwren dùng chung với S Creator
   fs.mkdirSync(path.dirname(credPath), { recursive: true });
-  fs.writeFileSync(credPath, JSON.stringify({ socin: { baseUrl: 'https://app.socin.test', token: 'spcr_x' } }));
+  fs.writeFileSync(credPath, JSON.stringify({ deskwren: { baseUrl: 'https://app.deskwren.test', token: 'spcr_x' } }));
 
   calls.length = 0;
   const b = await ai.callTool('web_search', { q: 'tỷ giá usd' }, { mode: 'read' });
-  ok(!b.isError && /DuckDuckGo/.test(b.text) && calls[0].includes('/creator/search?') && calls.some((u) => u.includes('duckduckgo')), 'admin Socin chưa bật: hỏi Socin trước rồi tự tìm trên máy');
-  socinMode = 'on';
+  ok(!b.isError && /DuckDuckGo/.test(b.text) && calls[0].includes('/creator/search?') && calls.some((u) => u.includes('duckduckgo')), 'admin Deskwren chưa bật: hỏi Deskwren trước rồi tự tìm trên máy');
+  deskwrenMode = 'on';
   const c = await ai.callTool('web_search', { q: 'tỷ giá euro' }, { mode: 'read' });
-  ok(!c.isError && /Từ Socin/.test(c.text) && c.sources[0].site === 'socin.vn', 'admin Socin đã bật: dùng máy chủ Socin');
+  ok(!c.isError && /Từ Deskwren/.test(c.text) && c.sources[0].site === 'deskwren.vn', 'admin Deskwren đã bật: dùng máy chủ Deskwren');
 
   const res = {};
   await ai({ method: 'POST', body: { source: 'device' } }, res, new URL('http://x/api/ai/websearch'));
   ok(res.code === 200 && res.body.source === 'device', 'đổi nguồn: Chỉ trên máy');
   calls.length = 0;
   const dv = await ai.callTool('web_search', { q: 'tỷ giá yen' }, { mode: 'read' });
-  ok(!dv.isError && !calls.some((u) => u.includes('app.socin.test')), 'Chỉ trên máy: không gọi máy chủ Socin');
+  ok(!dv.isError && !calls.some((u) => u.includes('app.deskwren.test')), 'Chỉ trên máy: không gọi máy chủ Deskwren');
   await ai({ method: 'POST', body: { provider: 'brave', key: 'bk' } }, res, new URL('http://x/api/ai/websearch'));
-  const st = JSON.parse(fs.readFileSync(path.join(WS, 'socin-studio', 'websearch.json'), 'utf8'));
-  ok(st.key === 'bk' && (fs.statSync(path.join(WS, 'socin-studio', 'websearch.json')).mode & 0o777) === 0o600 && res.body.has_key && !('key' in res.body), 'khoá lưu mode 600, không trả về giao diện');
+  const st = JSON.parse(fs.readFileSync(path.join(WS, 'deskwren-studio', 'websearch.json'), 'utf8'));
+  ok(st.key === 'bk' && (fs.statSync(path.join(WS, 'deskwren-studio', 'websearch.json')).mode & 0o777) === 0o600 && res.body.has_key && !('key' in res.body), 'khoá lưu mode 600, không trả về giao diện');
   const g = {}; await ai({ method: 'GET' }, g, new URL('http://x/api/ai/websearch'));
-  ok(g.body.linked && g.body.socin && g.body.socin.enabled && g.body.provider === 'brave', 'trạng thái: nguồn trên máy + máy chủ Socin');
+  ok(g.body.linked && g.body.deskwren && g.body.deskwren.enabled && g.body.provider === 'brave', 'trạng thái: nguồn trên máy + máy chủ Deskwren');
   const t = {}; await ai({ method: 'POST', body: { q: 'thử' } }, t, new URL('http://x/api/ai/websearch/test'));
   ok(t.body.ok && t.body.sources[0].site === 'b.vn', 'nút Thử tìm');
 

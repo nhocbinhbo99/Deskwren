@@ -1,11 +1,11 @@
-// Test tự đăng ký tài khoản bằng tiện ích Socin: hồ sơ tự điền (khớp ô form), luật CAPTCHA + ô mã xác minh (policy.js),
-// mail xác minh (socinmail.js: tách mail, tìm mã + link, IMAP chỉ đọc với máy chủ IMAP giả), và đường /api/browser/mail* của Studio.
+// Test tự đăng ký tài khoản bằng tiện ích Deskwren: hồ sơ tự điền (khớp ô form), luật CAPTCHA + ô mã xác minh (policy.js),
+// mail xác minh (mail.js: tách mail, tìm mã + link, IMAP chỉ đọc với máy chủ IMAP giả), và đường /api/browser/mail* của Studio.
 // Không cần mạng. Chạy: node signuptest.js
 const http = require('http'); const net = require('net'); const fs = require('fs'); const os = require('os'); const path = require('path');
-const P = require('../extension/socin-browser/policy.js');
-const A = require('../extension/socin-browser/agentcore.js');
-const M = require('../src/socinmail.js');
-const socinBrowser = require('../src/socinbrowser.js');
+const P = require('../extension/deskwren-browser/policy.js');
+const A = require('../extension/deskwren-browser/agentcore.js');
+const M = require('../src/mail.js');
+const deskwrenBrowser = require('../src/browser.js');
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : (fail++, console.log('FAIL', m)); if (c) console.log('ok  ', m); };
 
 // ---------- hồ sơ: khớp ô form ----------
@@ -166,7 +166,7 @@ function fakeImap({ now, msgs, password = 'good' }) {
   const json = (res, code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
   const body = (req) => new Promise((rs) => { let b = ''; req.on('data', (d) => (b += d)); req.on('end', () => { try { rs(JSON.parse(b || '{}')); } catch { rs({}); } }); });
   const mailImpl = { ...M, cleanConf: (b) => ({ ...M.cleanConf({ ...b, host: '127.0.0.1' }), port: conf.port, secure: false }), waitVerification: (c, o) => M.findVerification(c, { domain: o.domain, now: NOW }) };
-  const H = socinBrowser({ WS, json, body, ai, pollMs: 300, mail: mailImpl });
+  const H = deskwrenBrowser({ WS, json, body, ai, pollMs: 300, mail: mailImpl });
   const st = http.createServer(async (req, res) => {
     const u = new URL(req.url, 'http://x'); const origin = req.headers.origin;
     const extOk = !!origin && /^(chrome|moz)-extension:\/\/[a-z0-9-]{10,64}$/i.test(origin) && H.extPath(u.pathname);
@@ -190,7 +190,7 @@ function fakeImap({ now, msgs, password = 'good' }) {
   ok(bad.status === 400 && /mật khẩu ứng dụng/.test(bad.j.error) && !(await call('/api/browser/mail-config', null, {}, 'GET')).j.configured, 'sai mật khẩu thì không lưu');
   const on = await call('/api/browser/mail-config', { user: 'me@gmail.com', pass: 'good' });
   ok(on.status === 200 && on.j.configured && on.j.user === 'me@gmail.com' && !('pass' in on.j), 'bật Mail xác minh sau khi đăng nhập thử được');
-  const mf = path.join(WS, 'socin-studio', 'mail.json');
+  const mf = path.join(WS, 'deskwren-studio', 'mail.json');
   ok((fs.statSync(mf).mode & 0o777) === 0o600, 'mật khẩu ứng dụng lưu file mode 600');
   const stj = (await call('/api/browser/status', null, {}, 'GET')).j;
   ok(stj.mail.configured && !JSON.stringify(stj).includes('"good"'), 'trang Studio thấy trạng thái, không lộ mật khẩu');

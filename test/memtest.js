@@ -1,4 +1,4 @@
-// Test trí nhớ về người dùng (public/memcore.js + socinmemory.js): nhóm, trùng lặp, chặn bí mật, ngữ cảnh gửi model,
+// Test trí nhớ về người dùng (public/memcore.js + memory.js): nhóm, trùng lặp, chặn bí mật, ngữ cảnh gửi model,
 // thư ký tự rút (giả), lệnh user_memory, đường /api/memory/*. Không cần mạng, không cần Ollama.
 const fs = require('fs'); const os = require('os'); const path = require('path'); const http = require('http');
 const M = require('../public/memcore.js'); const A = require('../public/aicore.js');
@@ -46,7 +46,7 @@ const body = (req) => new Promise((rs) => { let d = ''; req.on('data', (x) => (d
 const registered = []; const fakeAi = { register: (defs) => registered.push(...defs) };
 let clerkReply = '{"ops":[{"action":"add","cat":"profile","text":"Người dùng là chủ shop nội thất ở Đà Nẵng"},{"action":"add","cat":"fact","text":"Mật khẩu shop là 123"}]}'; let clerkSeen = null;
 const roles = { ask: async (o) => { clerkSeen = o; return clerkReply === null ? { ok: false, error: 'Chưa có model' } : { ok: true, content: [{ type: 'text', text: clerkReply }], engine: 'device' }; } };
-const mem = require('../src/socinmemory.js')({ WS, json, body, ai: fakeAi, roles });
+const mem = require('../src/memory.js')({ WS, json, body, ai: fakeAi, roles });
 
 (async () => {
   const srv = http.createServer(async (req, res) => { const u = new URL(req.url, 'http://x'); if (!(await mem(req, res, u))) { res.writeHead(404); res.end(); } });
@@ -84,7 +84,7 @@ const mem = require('../src/socinmemory.js')({ WS, json, body, ai: fakeAi, roles
   const idd = (await get('/api/memory')).items[0].id;
   ok((await post('/api/memory/op', { action: 'remove', id: idd })).items.length === 2 && (await post('/api/memory/op', { action: 'remove', id: 'khong-co' })).status === 400, 'quên theo id; id lạ báo lỗi');
   ok((await post('/api/memory/clear', {})).items.length === 0, 'quên hết');
-  ok(JSON.parse(fs.readFileSync(path.join(WS, 'socin-studio', 'memory.json'), 'utf8')).on === true, 'lưu ở máy: socin-studio/memory.json');
+  ok(JSON.parse(fs.readFileSync(path.join(WS, 'deskwren-studio', 'memory.json'), 'utf8')).on === true, 'lưu ở máy: deskwren-studio/memory.json');
 
   srv.close(); fs.rmSync(T, { recursive: true, force: true });
   console.log(`\n${pass} đạt, ${fail} lỗi`);

@@ -1,5 +1,5 @@
 // Test ngữ cảnh dự án kiểu Claude (hướng dẫn, trí nhớ, tệp, artifacts), luồng chạy song song và việc định kỳ của Deskwren.
-// Chạy module thật (socinai + socinflow + socinproject + socinthreads) với model giả có gọi lệnh. Không cần mạng, không cần Ollama.
+// Chạy module thật (deskwrenai + deskwrenflow + deskwrenproject + deskwrenthreads) với model giả có gọi lệnh. Không cần mạng, không cần Ollama.
 const fs = require('fs'); const os = require('os'); const path = require('path');
 const P = require('../public/projcore.js');
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'shubproj-')); const WS = path.join(T, 'ws');
@@ -22,7 +22,7 @@ const until = async (fn, ms = 5000) => { for (let i = 0; i < ms / 50; i++) { con
   ok(P.contextParts(big).map((x) => x.name).includes('Trí nhớ dự án'), 'chia phần ngữ cảnh để hiển thị');
   // máy trạm lớn (ngữ cảnh 64K): hướng dẫn dài, nhiều trí nhớ và nhiều đoạn tệp hơn; máy nhỏ giữ như cũ
   ok(P.budgetForCtx(16384) === 'small' && P.budgetForCtx(32768) === 'mid' && P.budgetForCtx(65536) === 'big' && P.budgetForCtx(131072) === 'big' && P.budgetForCtx(0) === 'small', 'ngân sách theo ngữ cảnh model trên máy (16K gọn, 32K vừa, 64K+ lớn)');
-  ok(P.LIMITS.budget.small === 2400 && P.LIMITS.budget.large === 3800, 'máy nhỏ và AI Socin giữ ngân sách cũ');
+  ok(P.LIMITS.budget.small === 2400 && P.LIMITS.budget.large === 3800, 'máy nhỏ và AI Deskwren giữ ngân sách cũ');
   const longProj = { ...proj, instructions: 'Quy tắc. '.repeat(400), memory: P.cleanMemory(Array.from({ length: 40 }, (_, i) => ({ text: `Điều cần nhớ số ${i} về dự án VPS khách hàng` }))) };
   const manyHits = Array.from({ length: 8 }, (_, i) => ({ name: 'tai-lieu.md', cite: `tai-lieu.md §${i + 1}`, text: `Đoạn ${i + 1}: ` + 'nội dung chi tiết về quy trình. '.repeat(60) }));
   const cSmall = P.contextText({ project: longProj, hits: manyHits, budget: 'small' });
@@ -40,7 +40,7 @@ const until = async (fn, ms = 5000) => { for (let i = 0; i < ms / 50; i++) { con
   ok(P.editContent('a b c', { old: 'b', new: 'B' }).content === 'a B c' && !P.editContent('a a', { old: 'a', new: 'x' }).ok, 'sửa artifact theo đoạn (phải đúng một lần)');
   ok(P.lineDiff('a\nb\nc', 'a\nB\nc').filter((x) => x.t !== ' ').length === 2, 'so khác biệt phiên bản theo dòng');
   const ths = [{ id: 't1', title: 'Kiểm thử repo shub', task: 'Chạy test repo shub, báo lỗi', status: 'done', updatedAt: Date.now() }, { id: 't2', title: 'Soạn bài TikTok', task: 'Soạn bài nháp TikTok giới thiệu Deskwren', status: 'working', updatedAt: Date.now() }];
-  ok(P.routeMessage('bài tiktok thêm hashtag Socin giúp mình', ths)?.id === 't2', 'nhận diện luồng theo từ khoá');
+  ok(P.routeMessage('bài tiktok thêm hashtag Deskwren giúp mình', ths)?.id === 't2', 'nhận diện luồng theo từ khoá');
   ok(P.routeMessage('@kiểm thử repo shub chạy lại', ths)?.score === 1, 'gọi đích danh luồng bằng @tên');
   ok(P.routeMessage('thời tiết hôm nay thế nào', ths) === null, 'câu không liên quan ở lại khung chính');
   const at = new Date(2026, 10, 28, 7, 30).getTime(); // thứ 7, 28/11/2026 07:30
@@ -59,8 +59,8 @@ const until = async (fn, ms = 5000) => { for (let i = 0; i < ms / 50; i++) { con
 (async () => {
   const json = (res, code, obj) => { res.code = code; res.body = obj; };
   const body = (req) => new Promise((r) => { let b = ''; req.on('data', (d) => (b += d)); req.on('end', () => { try { r(JSON.parse(b || '{}')); } catch { r({}); } }); });
-  const ai = require('../src/socinai')({ WS, cfg: { port: 1 }, json, body, ROOT: path.join(__dirname, '..'), fetchImpl: async () => { throw new Error('offline'); } });
-  const flow = require('../src/socinflow')({ WS, json, body, ai, tickMs: 0 });
+  const ai = require('../src/assistant')({ WS, cfg: { port: 1 }, json, body, ROOT: path.join(__dirname, '..'), fetchImpl: async () => { throw new Error('offline'); } });
+  const flow = require('../src/flow')({ WS, json, body, ai, tickMs: 0 });
   // Ollama giả cho embedding: các từ đồng nghĩa (gia hạn / renew / hết hạn) chung một chiều → tìm theo nghĩa khác ngôn ngữ vẫn trúng
   const DIMS = [['gia', 'han', 'renew', 'renewal', 'expire', 'expiry'], ['vps', 'server', 'may', 'chu'], ['singapore', 'sg'], ['khach', 'customer', 'client'], ['trien', 'khai', 'deploy'], ['sao', 'luu', 'backup']];
   let embedCalls = 0; let embedDelay = 0;
@@ -71,7 +71,7 @@ const until = async (fn, ms = 5000) => { for (let i = 0; i < ms / 50; i++) { con
     const vec = (t) => { const w = P.tokens(t); return DIMS.map((d) => w.filter((x) => d.includes(x)).length + 0.01); };
     return { ok: true, status: 200, json: async () => ({ embeddings: input.map(vec) }) };
   };
-  const proj = require('../src/socinproject')({ WS, json, ai, fetchImpl: fakeOllama });
+  const proj = require('../src/project')({ WS, json, ai, fetchImpl: fakeOllama });
   ai.proj = proj; ai.projectContext = proj.contextFor;
   // model giả: theo kịch bản trong câu cuối của người dùng
   const seenCtx = [];
@@ -86,7 +86,7 @@ const until = async (fn, ms = 5000) => { for (let i = 0; i < ms / 50; i++) { con
     return { ok: true, engine: 'device', content: [{ type: 'text', text: 'Trả lời: ' + q.slice(0, 40) }] };
   };
   ai.budget = () => 'small';
-  const threads = require('../src/socinthreads')({ WS, json, body, ai, proj, flow, tickMs: 0, maxParallel: 2 });
+  const threads = require('../src/threads')({ WS, json, body, ai, proj, flow, tickMs: 0, maxParallel: 2 });
   const call = async (r, b, method = b === undefined ? 'GET' : 'POST') => { const res = {}; const u = new URL('http://x' + r); const req = { method, on() {}, headers: {} }; if (method === 'POST') { const s = JSON.stringify(b); req.on = (ev, fn) => { if (ev === 'data') fn(Buffer.from(s)); if (ev === 'end') fn(); }; } (await proj(req, res, u)) || (await threads(req, res, u)); return res.body; };
 
   // dự án (trang Dự án lưu cả danh sách, có ghi chú bản cũ → chuyển thành tệp)
@@ -114,13 +114,13 @@ const until = async (fn, ms = 5000) => { for (let i = 0; i < ms / 50; i++) { con
   r = await ai.callTool('project_files_search', { q: 'x' }, { ctx: {} });
   ok(r.isError && /chưa thuộc dự án/.test(r.text), 'cuộc trò chuyện ngoài dự án: báo rõ');
   // artifacts
-  r = await ai.callTool('artifact_create', { title: 'Trang giới thiệu', content: '<!doctype html><html><body><h1>Socin</h1></body></html>' }, { ctx: { projectId: 'p1', chatId: 'c1' } });
+  r = await ai.callTool('artifact_create', { title: 'Trang giới thiệu', content: '<!doctype html><html><body><h1>Deskwren</h1></body></html>' }, { ctx: { projectId: 'p1', chatId: 'c1' } });
   const aid = r.artifact && r.artifact.id;
   ok(r.artifact && r.artifact.kind === 'html' && proj.get('p1').artifacts[0].id === aid, 'AI tạo artifact HTML trong dự án');
-  r = await ai.callTool('artifact_update', { id: aid, old: '<h1>Socin</h1>', new: '<h1>Deskwren</h1>', note: 'Đổi tiêu đề' }, { ctx: { projectId: 'p1' } });
+  r = await ai.callTool('artifact_update', { id: aid, old: '<h1>Deskwren</h1>', new: '<h1>Deskwren App</h1>', note: 'Đổi tiêu đề' }, { ctx: { projectId: 'p1' } });
   ok(r.artifact && r.artifact.version === 2, 'sửa artifact tạo phiên bản 2');
   const full = (await call(`/api/proj/artifact?project=p1&id=${aid}`)).artifact;
-  ok(full.versions.length === 2 && full.versions[1].note === 'Đổi tiêu đề' && /Deskwren/.test(full.versions[1].content), 'lưu đủ lịch sử phiên bản');
+  ok(full.versions.length === 2 && full.versions[1].note === 'Đổi tiêu đề' && /Deskwren App/.test(full.versions[1].content), 'lưu đủ lịch sử phiên bản');
   await call('/api/proj/artifact/restore', { projectId: 'p1', id: aid, version: 1 });
   ok(proj.readArt('p1', aid).versions.length === 3 && !/Studio/.test(proj.readArt('p1', aid).versions[2].content), 'khôi phục phiên bản cũ thành bản mới');
   r = await ai.callTool('artifact_create', { title: 'Ghi chú', content: 'abc' }, { ctx: { chatId: 'c9' } });
@@ -240,7 +240,7 @@ const until = async (fn, ms = 5000) => { for (let i = 0; i < ms / 50; i++) { con
   ok(r.isError, 'đặt định kỳ là lệnh lớn: cần người dùng đồng ý');
   const s = threads.schedules()[0];
   // giả lập: lần chạy gần nhất cách đây 25 giờ → tới hạn
-  const list = threads.schedules(); list[0].lastRun = Date.now() - 25 * 3600 * 1000; fs.writeFileSync(path.join(WS, 'socin-studio', 'schedules.json'), JSON.stringify(list));
+  const list = threads.schedules(); list[0].lastRun = Date.now() - 25 * 3600 * 1000; fs.writeFileSync(path.join(WS, 'deskwren-studio', 'schedules.json'), JSON.stringify(list));
   const before = threads.threads.size;
   const nextBefore = P.nextRun(s.when, Date.now() - 25 * 3600 * 1000);
   threads.tick();

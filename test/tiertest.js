@@ -1,4 +1,4 @@
-// Test điều phối 3 tầng: lõi thuần (public/tiercore.js), phạm vi sửa + CSDL chỉ đọc trong Socin Code,
+// Test điều phối 3 tầng: lõi thuần (public/tiercore.js), phạm vi sửa + CSDL chỉ đọc trong Deskwren Code,
 // thợ phụ chạy trong worktree riêng (jcode giả), chạy song song, trả lại file ngoài phạm vi, gộp/bỏ. Không cần mạng, không cần model.
 const { execSync } = require('child_process'); const fs = require('fs'); const os = require('os'); const path = require('path');
 const T = require('../public/tiercore.js');
@@ -35,23 +35,23 @@ const sh = (c, cwd = REPO) => execSync(c, { cwd, encoding: 'utf8', stdio: ['igno
   ok(!g.findings.some((f) => f.line === 3) && !g.findings.some((f) => f.file === 'docs/x.md' && /mật khẩu/.test(f.msg)), 'không báo nhầm process.env và chỗ giữ chỗ <your-password>');
   ok(T.parseVerdict('KẾT LUẬN: CHƯA ĐẠT\n- a') === 'fail' && T.parseVerdict('Kết luận: Đạt') === 'pass' && T.parseVerdict('VERDICT: PASS') === 'pass' && T.parseVerdict('ừm') === '', 'đọc kết luận AI duyệt');
   const rc = T.reviewConfig({ review: { scope: ['src/ui'], ai_block: 'true' } });
-  ok(rc.enabled && rc.ai && rc.aiBlock && rc.scope[0] === 'src/ui' && !T.reviewConfig({ review: { enabled: false } }).enabled, 'cấu hình review: trong .socin-ci.yml');
+  ok(rc.enabled && rc.ai && rc.aiBlock && rc.scope[0] === 'src/ui' && !T.reviewConfig({ review: { enabled: false } }).enabled, 'cấu hình review: trong .deskwren-ci.yml');
   ok(T.statusLine({ block: 0, warn: 2 }, 'pass').length <= 139 && /CHƯA ĐẠT/.test(T.commentMd({ g, ai: 'fail', aiText: 'x', ok: false })), 'dòng trạng thái và bình luận PR');
   ok(K.allowed('plan', 'query') && K.needsAsk('edit', 'query'), 'db_query dùng được ở chế độ Kế hoạch nhưng luôn hỏi');
 
-  // ---------- Socin Code: phạm vi + CSDL ----------
+  // ---------- Deskwren Code: phạm vi + CSDL ----------
   fs.mkdirSync(path.join(REPO, 'src', 'ui'), { recursive: true }); fs.mkdirSync(path.join(REPO, 'src', 'api'), { recursive: true });
   fs.writeFileSync(path.join(REPO, 'src', 'ui', 'view.js'), 'module.exports = 1;\n');
   fs.writeFileSync(path.join(REPO, 'src', 'api', 'srv.js'), 'module.exports = 2;\n');
   fs.writeFileSync(path.join(REPO, '.gitignore'), 'node_modules\n');
   sh('git init -q -b main && git add -A && git -c user.email=a@b -c user.name=t commit -qm init');
-  const code = require('../src/socincode.js')({ WS, json: () => {}, body: async () => ({}) });
+  const code = require('../src/code.js')({ WS, json: () => {}, body: async () => ({}) });
   const w = code.addWorkspace(REPO, 'demo');
-  const list = code.workspaces(); list[0].scope = T.cleanScope(['src/ui']); fs.writeFileSync(path.join(WS, 'socin-studio', 'code.json'), JSON.stringify({ workspaces: list }));
+  const list = code.workspaces(); list[0].scope = T.cleanScope(['src/ui']); fs.writeFileSync(path.join(WS, 'deskwren-studio', 'code.json'), JSON.stringify({ workspaces: list }));
   let r = await code.callTool('edit_file', { path: 'src/api/srv.js', old_string: '2', new_string: '3' }, { ws: w.id, session: 's1', mode: 'edit' });
-  ok(r.isError && /ngoài phạm vi/.test(r.text) && fs.readFileSync(path.join(REPO, 'src/api/srv.js'), 'utf8').includes('2'), 'Socin Code: sửa ngoài phạm vi của thư mục bị chặn');
+  ok(r.isError && /ngoài phạm vi/.test(r.text) && fs.readFileSync(path.join(REPO, 'src/api/srv.js'), 'utf8').includes('2'), 'Deskwren Code: sửa ngoài phạm vi của thư mục bị chặn');
   r = await code.callTool('edit_file', { path: 'src/ui/view.js', old_string: '1', new_string: '10' }, { ws: w.id, session: 's1', mode: 'edit' });
-  ok(!r.isError, 'Socin Code: sửa trong phạm vi vẫn được');
+  ok(!r.isError, 'Deskwren Code: sửa trong phạm vi vẫn được');
   sh('git checkout -q -- .');
   ok(code.context(w.id).scope[0] === 'src/ui' && /Phạm vi được sửa: src\/ui/.test(K.contextText(code.context(w.id))), 'ngữ cảnh gửi agent có phạm vi');
 
@@ -60,7 +60,7 @@ const sh = (c, cwd = REPO) => execSync(c, { cwd, encoding: 'utf8', stdio: ['igno
   execSync(`node --no-warnings -e "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(process.argv[1]);d.exec('CREATE TABLE users(id INTEGER, name TEXT); INSERT INTO users VALUES (1,\\'An\\'),(2,\\'Bình\\')')" ${dbf}`);
   r = await code.callTool('db_query', { sql: 'SELECT * FROM users' }, { ws: w.id, session: 's1', mode: 'plan', confirmed: true });
   ok(r.isError && /Chưa gắn/.test(r.text), 'db_query: chưa gắn CSDL thì báo');
-  fs.writeFileSync(path.join(WS, 'socin-studio', 'code-db.json'), JSON.stringify({ [w.id]: { kind: 'sqlite', path: dbf } }));
+  fs.writeFileSync(path.join(WS, 'deskwren-studio', 'code-db.json'), JSON.stringify({ [w.id]: { kind: 'sqlite', path: dbf } }));
   r = await code.callTool('db_query', { sql: 'SELECT * FROM users' }, { ws: w.id, session: 's1', mode: 'plan' });
   ok(r.isError && /đồng ý/.test(r.text), 'db_query: chưa đồng ý thì không chạy');
   r = await code.callTool('db_query', { sql: 'SELECT id, name FROM users ORDER BY id' }, { ws: w.id, session: 's1', mode: 'plan', confirmed: true });
@@ -81,8 +81,8 @@ fs.appendFileSync(${JSON.stringify(path.join(TMP, 'dirs.log'))}, dir+'\\n');
 for (const m of prompt.matchAll(/WRITE:(\\S+)/g)) { const f=path.join(dir,m[1]); fs.mkdirSync(path.dirname(f),{recursive:true}); fs.writeFileSync(f,'// '+m[1]+'\\n'); }
 setTimeout(()=>process.stdout.write(JSON.stringify({final_text:'Đã làm xong'})), 300);
 `, { mode: 0o755 });
-  const ai = { socinPing: async () => false, listModels: async () => null, llmStatus: async () => ({ ready: false, config: {} }) };
-  const roles = require('../src/socinroles.js')({ WS, json: () => {}, body: async () => ({}), ai, fetchImpl: async () => ({ ok: true }), bins: { jcode: path.join(BIN, 'jcode'), codex: '' } });
+  const ai = { deskwrenPing: async () => false, listModels: async () => null, llmStatus: async () => ({ ready: false, config: {} }) };
+  const roles = require('../src/roles.js')({ WS, json: () => {}, body: async () => ({}), ai, fetchImpl: async () => ({ ok: true }), bins: { jcode: path.join(BIN, 'jcode'), codex: '' } });
   code.setDelegate(roles.delegate, roles.killDelegate);
   const ws2 = code.workspaces()[0];
   r = await code.callTool('delegate_task', { task: 'Làm giao diện WRITE:src/ui/new.js WRITE:src/api/hack.js', engine: 'jcode', scope: ['src/ui'], name: 'Giao diện' }, { ws: ws2.id, session: 's2', mode: 'ask', confirmed: true });
@@ -102,7 +102,7 @@ setTimeout(()=>process.stdout.write(JSON.stringify({final_text:'Đã làm xong'}
   const pvw = code.preview('apply_worker', { id: wid, action: 'apply' }, ws2.id);
   ok(pvw.kind === 'worker' && pvw.files[0] === 'src/ui/new.js' && /new\.js/.test(pvw.diff), 'xem trước khi gộp có diff');
   r = await code.callTool('apply_worker', { id: wid, action: 'apply' }, { ws: ws2.id, session: 's2', mode: 'ask', confirmed: true });
-  ok(!r.isError && fs.existsSync(path.join(REPO, 'src/ui/new.js')) && !sh('git branch --list "socin/*"') && sh('git status --porcelain').includes('src/ui/new.js'), 'gộp: file vào thư mục dự án (chưa commit), dọn worktree và nhánh');
+  ok(!r.isError && fs.existsSync(path.join(REPO, 'src/ui/new.js')) && !sh('git branch --list "deskwren/*"') && sh('git status --porcelain').includes('src/ui/new.js'), 'gộp: file vào thư mục dự án (chưa commit), dọn worktree và nhánh');
   sh('git add -A && git -c user.email=a@b -c user.name=t commit -qm "gop tho"');
 
   // song song: 2 gói, 2 worktree, chạy cùng lúc
@@ -126,7 +126,7 @@ setTimeout(()=>process.stdout.write(JSON.stringify({final_text:'Đã làm xong'}
   const a3 = code.WT.apply(ws2, wid2);
   ok(!a3.ok && /chồng/.test(a3.text) && fs.readFileSync(path.join(REPO, 'src/ui/view.js'), 'utf8') === 'local change\n', 'gộp chồng với thay đổi chưa commit: báo, không ghi đè');
   const d3 = code.WT.discard(ws2, wid2);
-  ok(d3.ok && !sh('git branch --list "socin/*"') && !sh('git worktree list').includes('worktrees/' + wid2), 'bỏ việc của thợ: xoá worktree và nhánh');
+  ok(d3.ok && !sh('git branch --list "deskwren/*"') && !sh('git worktree list').includes('worktrees/' + wid2), 'bỏ việc của thợ: xoá worktree và nhánh');
 
   // không phải repo git: thợ chạy thẳng, cảnh báo ngoài phạm vi
   const PLAIN = path.join(TMP, 'plain'); fs.mkdirSync(PLAIN);

@@ -17,7 +17,7 @@ function renderList(el) {
   const list = [...S.projects].sort((a, b) => last(b) - last(a));
   el.innerHTML = `<div class="page"><div class="pagein">
     <div class="pjhead"><h2>Dự án</h2><button class="ghost" id="pjImport" title="Nhập dự án, tài liệu và cuộc trò chuyện từ Claude, ChatGPT, Gemini">Nhập từ AI khác</button><button class="cta" id="pjNew">＋ Dự án mới</button></div>
-    <p class="mut" style="margin:0">Mỗi dự án có hướng dẫn, trí nhớ, tệp và artifacts riêng. Chat, Socin Code và Agent trong dự án đều đọc ngữ cảnh này.</p>
+    <p class="mut" style="margin:0">Mỗi dự án có hướng dẫn, trí nhớ, tệp và artifacts riêng. Chat, Deskwren Code và Agent trong dự án đều đọc ngữ cảnh này.</p>
     ${list.length > 6 ? '<input class="pjsearch" id="pjFind" placeholder="Tìm dự án…">' : ''}
     <div class="pjcards">${list.map((p) => { const n = S.chats.filter((c) => c.projectId === p.id).length + S.threads.filter((x) => x.projectId === p.id).length; const t = last(p); return `<div class="pjcard" data-p="${esc(p.id)}" data-q="${esc(P.norm(p.name + ' ' + (p.description || '')))}"><b>${esc(p.icon)} ${esc(p.name)}</b><p>${esc((p.description || p.instructions || 'Chưa có mô tả').slice(0, 160))}</p><small>${n ? n + ' cuộc trò chuyện · ' : ''}${t ? 'cập nhật ' + ago(t) : 'mới tạo'}</small></div>`; }).join('') || '<p class="mut">Chưa có dự án nào. Bấm “Dự án mới” để bắt đầu.</p>'}</div>
   </div></div>`;
@@ -40,7 +40,7 @@ function renderImport(el, pv) {
   H.head('📥 Nhập từ AI khác', '<a id="imBack">Dự án</a>'); $('imBack').onclick = () => H.go('projects');
   if (!pv) {
     el.innerHTML = `<div class="page"><div class="pagein">
-      <p class="mut" style="margin:0">Mang dự án đang làm ở AI khác sang Socin: hướng dẫn thành <b>Hướng dẫn</b>, tài liệu thành <b>Tệp</b>, trí nhớ thành <b>Trí nhớ</b>, cuộc trò chuyện thành tệp tra cứu được và (tuỳ chọn) <b>luồng</b> để nhắn tiếp. Bạn xem trước và chọn mục trước khi nhập. File chỉ đọc trên máy này; khoá và mật khẩu lọt trong nội dung được thay bằng [đã ẩn].</p>
+      <p class="mut" style="margin:0">Mang dự án đang làm ở AI khác sang Deskwren: hướng dẫn thành <b>Hướng dẫn</b>, tài liệu thành <b>Tệp</b>, trí nhớ thành <b>Trí nhớ</b>, cuộc trò chuyện thành tệp tra cứu được và (tuỳ chọn) <b>luồng</b> để nhắn tiếp. Bạn xem trước và chọn mục trước khi nhập. File chỉ đọc trên máy này; khoá và mật khẩu lọt trong nội dung được thay bằng [đã ẩn].</p>
       <div class="cards">${IMPORT_SRC.map((x) => `<div class="pcard imsrc" data-src="${x.id}"><div class="hd"><span class="ic">${x.icon}</span><b>${x.name}</b></div><p>${x.how}</p><div class="ft">${x.id === 'paste' ? '<button class="cta sm" data-paste="1">Dán nội dung</button>' : `<label class="cta sm filebtn">Chọn file ZIP/JSON<input type="file" accept=".zip,.json,application/zip,application/json" hidden data-file="${x.id}"></label>`}</div></div>`).join('')}</div>
       <div class="box" id="imPaste" hidden><b>Dán dự án</b>
         <input id="ipName" placeholder="Tên dự án" style="margin-top:8px;width:100%">
@@ -83,8 +83,8 @@ function renderImport(el, pv) {
     <div class="box"><b>Tuỳ chọn</b>
       <label class="row sm" style="margin-top:6px"><input type="checkbox" id="imTr" checked> Lưu bản ghi trò chuyện vào Tệp (trợ lý tra cứu và trích nguồn được)</label>
       <label class="row sm"><input type="checkbox" id="imTh" checked> Mở tối đa 20 cuộc gần nhất thành luồng để nhắn tiếp</label>
-      <label class="row sm"><input type="checkbox" id="imSum"> AI tóm tắt thành trí nhớ dự án (dùng AI Socin hoặc model trên máy)</label>
-      <div class="row" style="margin-top:10px"><span class="mut sm" id="imMsg"></span><span class="flex"></span><button class="ghost" id="imCancel">Huỷ</button><button class="cta" id="imGo">📥 Nhập vào Socin</button></div></div>
+      <label class="row sm"><input type="checkbox" id="imSum"> AI tóm tắt thành trí nhớ dự án (dùng AI Deskwren hoặc model trên máy)</label>
+      <div class="row" style="margin-top:10px"><span class="mut sm" id="imMsg"></span><span class="flex"></span><button class="ghost" id="imCancel">Huỷ</button><button class="cta" id="imGo">📥 Nhập vào Deskwren</button></div></div>
   </div></div>`;
   const tg = $('imTarget'); if (tg) tg.onchange = () => { $('imNewName').hidden = tg.value !== 'new'; };
   if ($('imFind')) {
@@ -295,7 +295,7 @@ async function renderSchedules(el, editId) {
   const tgt = (s) => s.target.kind === 'flow' ? '🔀 Flow ' + ((fl.flows || []).find((f) => f.id === s.target.flowId) || { name: s.target.flowId }).name : s.target.kind === 'agent' ? '🤖 Agent ' + ((ag.agents || []).find((a) => a.id === s.target.agentId) || { name: s.target.agentId }).name : '💬 ' + s.target.prompt.slice(0, 80);
   const when = ed ? ed.when : null;
   el.innerHTML = `<div class="page"><div class="pagein">
-    <div class="row"><p class="mut" style="margin:0;flex:1">Việc lặp lại cho AI Socin: đến giờ, Deskwren mở một <b>luồng mới</b> (trong dự án nếu có) để làm việc đó, rồi báo kết quả về khung chính. Deskwren cần đang chạy trên máy; máy tắt lâu thì bỏ lần lỡ. Có thể nói với trợ lý: "mỗi sáng 8h tổng hợp tình hình máy".</p><button class="cta" id="scNew">＋ Việc định kỳ</button></div>
+    <div class="row"><p class="mut" style="margin:0;flex:1">Việc lặp lại cho AI Deskwren: đến giờ, Deskwren mở một <b>luồng mới</b> (trong dự án nếu có) để làm việc đó, rồi báo kết quả về khung chính. Deskwren cần đang chạy trên máy; máy tắt lâu thì bỏ lần lỡ. Có thể nói với trợ lý: "mỗi sáng 8h tổng hợp tình hình máy".</p><button class="cta" id="scNew">＋ Việc định kỳ</button></div>
     ${ed ? `<div class="box form scform">
       <div class="row"><label style="flex:1">Tên<input id="scName" value="${esc(ed.name)}" placeholder="Ví dụ: Báo cáo sáng"></label><label>Dự án<select id="scProj"><option value="">Không thuộc dự án</option>${S.projects.map((p) => `<option value="${esc(p.id)}" ${p.id === ed.projectId ? 'selected' : ''}>${esc(p.icon + ' ' + p.name)}</option>`).join('')}</select></label></div>
       <div class="row"><label>Việc<select id="scKind"><option value="prompt" ${ed.target.kind === 'prompt' ? 'selected' : ''}>Yêu cầu cho AI</option><option value="flow" ${ed.target.kind === 'flow' ? 'selected' : ''}>Chạy flow</option><option value="agent" ${ed.target.kind === 'agent' ? 'selected' : ''}>Giao cho agent</option></select></label>

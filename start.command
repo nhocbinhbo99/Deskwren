@@ -1,5 +1,5 @@
 #!/bin/bash
-# S Hub - Socin. Bấm đúp file này để chạy.
+# S Hub - Deskwren. Bấm đúp file này để chạy.
 cd "$(dirname "$0")" || exit 1
 NODE="$(command -v node)"
 for c in /opt/homebrew/bin/node /usr/local/bin/node "$HOME/.nvm/versions/node"/*/bin/node; do [ -z "$NODE" ] && [ -x "$c" ] && NODE="$c"; done

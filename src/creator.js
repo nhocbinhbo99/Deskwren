@@ -1,9 +1,9 @@
-// S Creator: tạo content, hình ảnh, video từ concept theo từng bước và đăng theo lịch qua hạ tầng Socin.
+// S Creator: tạo content, hình ảnh, video từ concept theo từng bước và đăng theo lịch qua hạ tầng Deskwren.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
-const { socinBase } = require('./socinurl.js');
+const { deskwrenBase } = require('./cloudurl.js');
 const { LOCAL_MODELS } = require('../public/aicore.js');
 
 module.exports = function init({ WS, json, body }) {
@@ -14,18 +14,16 @@ module.exports = function init({ WS, json, body }) {
   const bad = (m, s = 400) => { const e = new Error(m); e.status = s; throw e; };
   const rj = (p, d) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return d; } };
   const wj = (p, o, mode) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p + '.tmp', JSON.stringify(o, null, 2), mode ? { mode } : undefined); fs.renameSync(p + '.tmp', p); };
-  // Tên miền cũ của Socin → app.socin.org (cùng máy chủ, khoá giữ nguyên)
-  { const s = rj(SETF, null); if (s && s.socin && s.socin.baseUrl && socinBase(s.socin.baseUrl) !== s.socin.baseUrl) { s.socin.baseUrl = socinBase(s.socin.baseUrl); try { wj(SETF, s, 0o600); } catch {} } } // tên miền cũ
   const slug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 36) || 'du-an';
   const pf = (id) => path.join(PROJ, id + '.json'); const outDir = (id) => path.join(OUT, id);
   const load = (id) => { if (!ID.test(id || '') || !fs.existsSync(pf(id))) bad('Không thấy dự án', 404); return rj(pf(id), null); };
   const save = (p) => { p.updated = Date.now(); wj(pf(p.id), p); return p; };
   const has = (bin) => spawnSync('which', [bin]).status === 0;
 
-  // ---- cài đặt (token Socin lưu mode 600, không bao giờ trả về client) ----
+  // ---- cài đặt (token Deskwren lưu mode 600, không bao giờ trả về client) ----
   const MODEL_RE = /^[a-z0-9._:/-]{2,80}$/i;
-  const getSet = () => { const o = { imageApi: '', voice: 'Linh', imageSteps: 6, imageCfg: 2, imageStyle: 'hand-drawn cartoon illustration, flat 2D, simple shapes, clean lines, vertical composition', engine: 'cit', citUrl: 'http://127.0.0.1:8001', citVoice: '', aiMode: 'offline', aiModel: '', imageSource: '', videoEngine: 'ffmpeg', gemini: { key: '', imageModel: 'gemini-2.5-flash-image', videoModel: 'gemini-omni-1.1-flash' }, socin: { baseUrl: '', token: '' }, ...rj(SETF, {}) }; o.socin = { baseUrl: '', token: '', ...(o.socin || {}) }; o.socin.baseUrl = socinBase(o.socin.baseUrl); o.gemini = { key: '', imageModel: 'gemini-2.5-flash-image', videoModel: 'gemini-omni-1.1-flash', ...(o.gemini || {}) }; if (!AI_MODES.includes(o.aiMode)) o.aiMode = 'offline'; if (!MODEL_RE.test(o.aiModel || '')) o.aiModel = ''; return o; };
-  const pubSet = () => { const s = getSet(); return { imageApi: s.imageApi, imageSteps: s.imageSteps, imageCfg: s.imageCfg, imageStyle: s.imageStyle, voice: s.voice, engine: s.engine, citUrl: s.citUrl, citVoice: s.citVoice, aiMode: s.aiMode, aiModel: s.aiModel, localModels: LOCAL_MODELS, studioAi: !!AIH, imageSource: s.imageSource || (s.imageApi ? 'api' : 'card'), videoEngine: s.videoEngine, gemini: { hasKey: !!s.gemini.key, imageModel: s.gemini.imageModel, videoModel: s.gemini.videoModel }, socin: { baseUrl: s.socin.baseUrl, hasToken: !!s.socin.token }, tools: { claude: has(CLAUDE()), ffmpeg: has('ffmpeg'), say: has('say'), playwright: (() => { try { require.resolve('playwright'); return true; } catch { return false; } })() } }; };
+  const getSet = () => { const o = { imageApi: '', voice: 'Linh', imageSteps: 6, imageCfg: 2, imageStyle: 'hand-drawn cartoon illustration, flat 2D, simple shapes, clean lines, vertical composition', engine: 'cit', citUrl: 'http://127.0.0.1:8001', citVoice: '', aiMode: 'offline', aiModel: '', imageSource: '', videoEngine: 'ffmpeg', gemini: { key: '', imageModel: 'gemini-2.5-flash-image', videoModel: 'gemini-omni-1.1-flash' }, deskwren: { baseUrl: '', token: '' }, ...rj(SETF, {}) }; o.deskwren = { baseUrl: '', token: '', ...(o.deskwren || {}) }; o.deskwren.baseUrl = deskwrenBase(o.deskwren.baseUrl); o.gemini = { key: '', imageModel: 'gemini-2.5-flash-image', videoModel: 'gemini-omni-1.1-flash', ...(o.gemini || {}) }; if (!AI_MODES.includes(o.aiMode)) o.aiMode = 'offline'; if (!MODEL_RE.test(o.aiModel || '')) o.aiModel = ''; return o; };
+  const pubSet = () => { const s = getSet(); return { imageApi: s.imageApi, imageSteps: s.imageSteps, imageCfg: s.imageCfg, imageStyle: s.imageStyle, voice: s.voice, engine: s.engine, citUrl: s.citUrl, citVoice: s.citVoice, aiMode: s.aiMode, aiModel: s.aiModel, localModels: LOCAL_MODELS, studioAi: !!AIH, imageSource: s.imageSource || (s.imageApi ? 'api' : 'card'), videoEngine: s.videoEngine, gemini: { hasKey: !!s.gemini.key, imageModel: s.gemini.imageModel, videoModel: s.gemini.videoModel }, deskwren: { baseUrl: s.deskwren.baseUrl, hasToken: !!s.deskwren.token }, tools: { claude: has(CLAUDE()), ffmpeg: has('ffmpeg'), say: has('say'), playwright: (() => { try { require.resolve('playwright'); return true; } catch { return false; } })() } }; };
 
   // ---- Claude Code trên máy (lệnh `claude -p`) ----
   const CLAUDE = () => process.env.SHUB_CLAUDE_BIN || 'claude';
@@ -38,25 +36,25 @@ module.exports = function init({ WS, json, body }) {
   });
   const parseJson = (t) => { const a = Math.min(...['{', '['].map((c) => { const i = t.indexOf(c); return i < 0 ? 1e9 : i; })); const b = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']')); if (a >= b) bad('AI không trả về JSON hợp lệ, thử lại'); try { return JSON.parse(t.slice(a, b + 1)); } catch { bad('Không đọc được JSON từ Claude, thử lại'); } };
 
-  // ---- bộ não AI: dùng chung bộ chọn model của Deskwren (socinai.ask) ----
-  // Mặc định ưu tiên chạy trên máy: Ollama → AI Socin (khi máy chưa có model) → Claude Code. Đổi ở tab Kết nối.
+  // ---- bộ não AI: dùng chung bộ chọn model của Deskwren (deskwrenai.ask) ----
+  // Mặc định ưu tiên chạy trên máy: Ollama → AI Deskwren (khi máy chưa có model) → Claude Code. Đổi ở tab Kết nối.
   let AIH = null; // server.js gắn trợ lý Deskwren AI sau khi khởi tạo (handle.setAi)
-  const AI_MODES = ['offline', 'studio', 'socin', 'local', 'claude'];
-  const AI_ORDER = { offline: ['local', 'socin', 'claude'], studio: ['auto', 'claude'], socin: ['socin'], local: ['local'], claude: ['claude'] };
+  const AI_MODES = ['offline', 'studio', 'deskwren', 'local', 'claude'];
+  const AI_ORDER = { offline: ['local', 'deskwren', 'claude'], studio: ['auto', 'claude'], deskwren: ['deskwren'], local: ['local'], claude: ['claude'] };
   const AI_SYS = 'Bạn đang làm việc cho S Creator (tạo content video ngắn). Làm đúng yêu cầu, chỉ trả về đúng định dạng được hỏi (JSON hoặc SVG), không giải thích, không gọi lệnh.';
   const textOfAi = (c) => (Array.isArray(c) ? c : []).filter((x) => x && x.type === 'text').map((x) => x.text).join('\n').trim();
   async function viaStudio(prompt, pref) {
     if (!AIH || typeof AIH.ask !== 'function') return { ok: false, error: 'Trợ lý Deskwren AI chưa sẵn sàng' };
     const q = (model) => AIH.ask({ messages: [{ role: 'user', content: [{ type: 'text', text: prompt }] }], tools: [], context: AI_SYS, pref, model });
     // Model trên máy riêng cho viết (vd Qwen3.5 9B); chưa tải về thì dùng model của Studio (vd 4B)
-    const mdl = pref === 'socin' ? '' : getSet().aiModel;
+    const mdl = pref === 'deskwren' ? '' : getSet().aiModel;
     let r = await q(mdl);
     if (mdl && !(r && r.ok) && /not found|pull|không tìm thấy/i.test(String(r && r.error))) r = await q('');
     const t = r && r.ok ? textOfAi(r.content) : '';
-    if (t) return { ok: true, text: t, engine: r.engine === 'device' ? 'local' : 'socin' };
+    if (t) return { ok: true, text: t, engine: r.engine === 'device' ? 'local' : 'deskwren' };
     return { ok: false, error: (r && r.error) || 'Model không trả lời' };
   }
-  const AI_NAME = { local: 'Model trên máy', socin: 'AI Socin', claude: 'Claude Code', auto: 'Deskwren' };
+  const AI_NAME = { local: 'Model trên máy', deskwren: 'AI Deskwren', claude: 'Claude Code', auto: 'Deskwren' };
   /** Hỏi AI theo thứ tự của chế độ đã chọn; p (dự án) được ghi lại AI nào đã viết. */
   async function ask(prompt, p, opt = {}) {
     const mode = opt.mode || getSet().aiMode; const order = AI_ORDER[mode] || AI_ORDER.offline; const errs = [];
@@ -68,7 +66,7 @@ module.exports = function init({ WS, json, body }) {
         errs.push(`${AI_NAME[e]}: ${r.error}`);
       } catch (x) { errs.push(`${AI_NAME[e]}: ${x.message}`); }
     }
-    bad('Chưa có AI để viết. ' + errs.join(' · ').slice(0, 500) + '. Cài model trên máy bằng nút Model ở Deskwren, hoặc đăng nhập Socin.', 503);
+    bad('Chưa có AI để viết. ' + errs.join(' · ').slice(0, 500) + '. Cài model trên máy bằng nút Model ở Deskwren, hoặc đăng nhập Deskwren.', 503);
   }
   const ctxOf = (p) => `Dự án: ${p.name}\nConcept: ${p.concept}\nĐối tượng: ${p.audience || 'chung'}\nGiọng điệu: ${p.tone || 'gần gũi, dễ hiểu'}\nKênh: ${p.channels.map((c) => c.platform).join(', ') || 'tiktok'}`;
 
@@ -148,7 +146,7 @@ module.exports = function init({ WS, json, body }) {
 <div style="position:absolute;left:${ringX};top:${iconY};transform:translate(-50%,-50%);font-size:380px;line-height:1;filter:drop-shadow(0 24px 40px rgba(0,0,0,.35))">${icon}</div>
 <div style="position:absolute;right:-30px;${lay === 1 ? 'bottom:120px' : 'top:210px'};font-size:420px;font-weight:900;color:rgba(255,255,255,.07);line-height:1">${String(idx).padStart(2, '0')}</div>
 <div style="position:absolute;width:260px;height:260px;border-radius:50%;background:${ac}33;left:${lay === 2 ? '-70px' : '860px'};top:${lay === 0 ? '1380px' : '160px'}"></div>
-<div style="position:absolute;top:90px;left:110px;display:flex;gap:14px;align-items:center"><div style="width:58px;height:58px;border-radius:50%;background:${ac}"></div><b style="font-size:40px;letter-spacing:.04em">SOCIN</b></div>
+<div style="position:absolute;top:90px;left:110px;display:flex;gap:14px;align-items:center"><div style="width:58px;height:58px;border-radius:50%;background:${ac}"></div><b style="font-size:40px;letter-spacing:.04em">DESKWREN</b></div>
 <div style="position:absolute;bottom:100px;left:110px;font-size:34px;color:${ac};font-weight:700">${idx}/${total}</div></body>`;
     const br = await pw.chromium.launch(); try { const pg = await br.newPage({ viewport: { width: 1080, height: 1920 } }); await pg.setContent(html); await pg.waitForTimeout(300); await pg.screenshot({ path: file }); } finally { await br.close(); }
   }
@@ -223,11 +221,11 @@ module.exports = function init({ WS, json, body }) {
 
   // ---- đăng: adapter ----
   const sizeMeta = (p) => { const f = path.join(outDir(p.id), 'video.mp4'); try { return { video_name: p.name.slice(0, 80) + '.mp4', video_mime: 'video/mp4', video_size: fs.statSync(f).size }; } catch { return {}; } };
-  async function socin(path_, method, data) {
-    const s = getSet().socin; if (!s.baseUrl || !s.token) bad('Chưa cấu hình kết nối Socin (địa chỉ và token)');
-    if (!/^https:\/\/[\w.-]+(:\d+)?$/.test(s.baseUrl) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(s.baseUrl)) bad('Địa chỉ Socin phải là https://… (hoặc http://localhost khi thử)');
+  async function deskwren(path_, method, data) {
+    const s = getSet().deskwren; if (!s.baseUrl || !s.token) bad('Chưa cấu hình kết nối Deskwren (địa chỉ và token)');
+    if (!/^https:\/\/[\w.-]+(:\d+)?$/.test(s.baseUrl) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(s.baseUrl)) bad('Địa chỉ Deskwren phải là https://… (hoặc http://localhost khi thử)');
     const r = await fetch(s.baseUrl + path_, { method, headers: { Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json' }, body: data ? JSON.stringify(data) : undefined, signal: AbortSignal.timeout(30000) });
-    let j = null; try { j = await r.json(); } catch {} if (!r.ok) bad(`Socin: ${(j && (j.message || j.error)) || 'HTTP ' + r.status}`, 502); return j;
+    let j = null; try { j = await r.json(); } catch {} if (!r.ok) bad(`Deskwren: ${(j && (j.message || j.error)) || 'HTTP ' + r.status}`, 502); return j;
   }
   async function publish(p, it) {
     if (it.adapter === 'export') {
@@ -235,14 +233,14 @@ module.exports = function init({ WS, json, body }) {
       fs.writeFileSync(path.join(d, 'noi-dung.txt'), `${it.title}\n\n${it.caption}\n`); const v = path.join(outDir(p.id), 'video.mp4'); if (fs.existsSync(v)) fs.copyFileSync(v, path.join(d, 'video.mp4'));
       return { exported: d };
     }
-    const r = await socin('/api/integration/creator/posts', 'POST', { platform: it.platform, account_id: it.accountId, title: it.title, caption: it.caption, run_at: it.runAt, external_ref: p.id + ':' + it.id, ...sizeMeta(p) });
+    const r = await deskwren('/api/integration/creator/posts', 'POST', { platform: it.platform, account_id: it.accountId, title: it.title, caption: it.caption, run_at: it.runAt, external_ref: p.id + ':' + it.id, ...sizeMeta(p) });
     return { remoteId: r && r.id, note: r && r.note };
   }
   let ticking = false;
   async function tick() {
     if (ticking) return; ticking = true;
     try { for (const f of fs.readdirSync(PROJ).filter((x) => x.endsWith('.json'))) { const p = rj(path.join(PROJ, f), null); if (!p || !p.schedule) continue; let ch = false;
-      for (const it of p.schedule) { if (it.status !== 'queued' || !it.auto || new Date(it.runAt).getTime() > Date.now() + 5 * 60000) continue; // đẩy lên Socin trước 5 phút; Socin tự đăng đúng giờ
+      for (const it of p.schedule) { if (it.status !== 'queued' || !it.auto || new Date(it.runAt).getTime() > Date.now() + 5 * 60000) continue; // đẩy lên Deskwren trước 5 phút; Deskwren tự đăng đúng giờ
         it.status = 'sending'; ch = true; wj(pf(p.id), p);
         try { it.result = await publish(p, it); it.status = 'sent'; it.error = ''; it.sentAt = Date.now(); } catch (e) { it.status = 'failed'; it.error = String(e.message).slice(0, 300); } }
       if (ch) save(p); } } catch {} ticking = false;
@@ -251,7 +249,7 @@ module.exports = function init({ WS, json, body }) {
 
   const view = (p) => ({ ...p, video: p.video && p.video.status === 'rendering' && !jobs.has(p.id) ? { status: 'error', error: 'Lần dựng trước bị gián đoạn (server khởi động lại). Bấm dựng lại.' } : p.video, images: p.images || {}, hasVideo: fs.existsSync(path.join(outDir(p.id), 'video.mp4')) });
   const clean = (s, n) => String(s ?? '').trim().slice(0, n);
-  const chans = (a) => (Array.isArray(a) ? a : []).slice(0, 8).map((c) => { if (!PLATFORMS.includes(c.platform)) bad('Kênh không hỗ trợ: ' + c.platform); return { platform: c.platform, accountId: clean(c.accountId, 64), accountName: clean(c.accountName, 80), adapter: c.adapter === 'export' ? 'export' : 'socin' }; });
+  const chans = (a) => (Array.isArray(a) ? a : []).slice(0, 8).map((c) => { if (!PLATFORMS.includes(c.platform)) bad('Kênh không hỗ trợ: ' + c.platform); return { platform: c.platform, accountId: clean(c.accountId, 64), accountName: clean(c.accountName, 80), adapter: c.adapter === 'export' ? 'export' : 'deskwren' }; });
 
   const handle = async function handle(req, res, u) {
     if (u.pathname.startsWith('/cr/file/')) { const m = u.pathname.slice(9).split('/'); if (m.length !== 2 || !ID.test(m[0]) || !/^[\w.-]{1,60}$/.test(m[1]) || m[1].startsWith('.')) return json(res, 404, {}), true; const f = path.join(outDir(m[0]), m[1]); if (!fs.existsSync(f)) return json(res, 404, {}), true; const ext = path.extname(f); res.writeHead(200, { 'Content-Type': { '.png': 'image/png', '.mp4': 'video/mp4', '.srt': 'text/plain; charset=utf-8' }[ext] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res); return true; }
@@ -281,7 +279,7 @@ module.exports = function init({ WS, json, body }) {
         if (b.citUrl !== undefined) { const v = clean(b.citUrl, 100).replace(/\/$/, ''); if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d{2,5})?$/.test(v)) bad('Địa chỉ CIT phải là http://127.0.0.1:<cổng> hoặc http://localhost:<cổng>'); s.citUrl = v; }
         if (b.citVoice !== undefined) { const v = clean(b.citVoice, 80); if (v && !/^[\p{L}\p{N} .()_-]{1,80}$/u.test(v)) bad('Mã giọng không hợp lệ'); s.citVoice = v; }
         if (b.voice !== undefined) { const v = clean(b.voice, 40); if (!/^[\w ().-]{1,40}$/.test(v)) bad('Tên giọng không hợp lệ'); s.voice = v; }
-        if (b.socinBaseUrl !== undefined) s.socin.baseUrl = socinBase(clean(b.socinBaseUrl, 200)); if (b.socinToken) { if (!/^[\w.~+-]{16,200}$/.test(b.socinToken)) bad('Token không hợp lệ'); s.socin.token = b.socinToken; } if (b.clearToken) s.socin.token = '';
+        if (b.deskwrenBaseUrl !== undefined) s.deskwren.baseUrl = deskwrenBase(clean(b.deskwrenBaseUrl, 200)); if (b.deskwrenToken) { if (!/^[\w.~+-]{16,200}$/.test(b.deskwrenToken)) bad('Token không hợp lệ'); s.deskwren.token = b.deskwrenToken; } if (b.clearToken) s.deskwren.token = '';
         wj(SETF, s, 0o600); return json(res, 200, { ok: true, settings: pubSet() }), true; }
       if (route === 'ai/style') { const p = load(b.id); if (!p.script) bad('Chưa có kịch bản'); const sc = p.script.scenes.map((x, i) => `${i + 1}. ${x.narration} | ${x.visual || ''}`).join('\n');
         const out = await ask(`Bạn là art director. ${ctxOf(p)}\nCác cảnh:\n${sc}\nTạo thiết kế NHẤT QUÁN để vẽ mọi cảnh. Trả về DUY NHẤT JSON: {"character":"English, ONE detailed sentence: the same main character in every scene (age, gender, face, hair, skin tone, exact clothing and colours)","style":"English, 1 sentence: shared art style, colour palette, lighting","scenes":[{"imagePrompt":"English: ONLY action, setting, mood, camera of that scene, do NOT describe the character, no text"}]} với đúng ${p.script.scenes.length} phần tử scenes, theo thứ tự.`, p);
@@ -292,7 +290,7 @@ module.exports = function init({ WS, json, body }) {
       if (route === 'image/enable') { const url = clean(b.url, 100); if (!/^http:\/\/(127\.0\.0\.1|localhost):\d{2,5}$/.test(url)) bad('Địa chỉ không hợp lệ'); const st = getSet(); st.imageApi = url; if (b.turbo) { st.imageSteps = 6; st.imageCfg = 2; } wj(SETF, st, 0o600); return json(res, 200, { ok: true, settings: pubSet() }), true; }
       if (route === 'voice/list') { const h = await citHealth(); let voices = []; if (h.ok) { try { voices = await citVoices(); } catch (e) { h.ok = false; h.error = e.message; } } return json(res, 200, { ok: true, health: h, voices }), true; }
       if (route === 'voice/test') { const t = clean(b.text, 200) || 'Xin chào, đây là giọng đọc thử của S Creator.'; const f = path.join(WS, 'creator', '.voice-test.mp3'); await citSpeak(t, clean(b.voice, 80) || getSet().citVoice, f); const buf = fs.readFileSync(f); fs.unlinkSync(f); return json(res, 200, { ok: true, audio: 'data:audio/mpeg;base64,' + buf.toString('base64') }), true; }
-      if (route === 'socin/accounts') { const r = await socin('/api/integration/creator/accounts', 'GET'); return json(res, 200, { ok: true, accounts: (r && r.accounts) || [] }), true; }
+      if (route === 'deskwren/accounts') { const r = await deskwren('/api/integration/creator/accounts', 'GET'); return json(res, 200, { ok: true, accounts: (r && r.accounts) || [] }), true; }
       if (route === 'project/save') {
         const name = clean(b.name, 80), concept = clean(b.concept, 2000); if (!name) bad('Thiếu tên dự án'); if (concept.length < 5) bad('Hãy mô tả concept (ít nhất vài từ)');
         let p; if (b.id) { p = load(b.id); } else { let id = slug(name), n = id, i = 2; while (fs.existsSync(pf(n))) n = id + '-' + i++; p = { id: n, step: 'concept', ideas: [], idea: null, script: null, images: {}, video: null, schedule: [], created: Date.now() }; }

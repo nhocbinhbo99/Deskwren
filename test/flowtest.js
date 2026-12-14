@@ -1,6 +1,6 @@
 const PORT = require('./testport.js'); const PORT_4794 = PORT();
 // Test Flow và Agent của Deskwren: lõi (flowcore), lưu flow/agent, chạy flow (lệnh, AI, điều kiện, chờ duyệt, lệnh lớn chờ cho phép),
-// agent gọi lệnh qua AI Socin giả, AI tạo agent và flow từ mô tả, lệnh cho trợ lý chat, chạy theo giờ. Không cần mạng.
+// agent gọi lệnh qua AI Deskwren giả, AI tạo agent và flow từ mô tả, lệnh cho trợ lý chat, chạy theo giờ. Không cần mạng.
 const { spawn } = require('child_process'); const http = require('http'); const fs = require('fs'); const os = require('os'); const path = require('path');
 const FC = require('../public/flowcore.js');
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'shubflow-')); const WS = path.join(T, 'ws');
@@ -26,13 +26,13 @@ async function until(id, want, ms = 8000) { for (let i = 0; i < ms / 100; i++) {
   ok(sug.name === 'VPS' && sug.tools.join() === 'vps_status' && sug.mode === 'read', 'đọc agent AI đề xuất, bỏ lệnh không có');
 }
 
-// ---- Socin giả: AI có gọi lệnh ----
+// ---- Deskwren giả: AI có gọi lệnh ----
 const seen = [];
-const socin = http.createServer((q, r) => {
+const deskwren = http.createServer((q, r) => {
   const j = (c, o) => { r.writeHead(c, { 'Content-Type': 'application/json' }); r.end(JSON.stringify(o)); };
   if (q.headers.authorization !== 'Bearer ' + SPCR) return j(401, {});
   let b = ''; q.on('data', (d) => (b += d)); q.on('end', () => {
-    if (q.url === '/api/integration/creator/me') return j(200, { name: 'Demo', tenant: 'Socin' });
+    if (q.url === '/api/integration/creator/me') return j(200, { name: 'Demo', tenant: 'Deskwren' });
     if (q.url === '/api/integration/creator/ai/info') return j(200, { enabled: true, provider: 'anthropic' });
     if (q.url !== '/api/integration/creator/ai/agent') return j(404, {});
     const x = JSON.parse(b); seen.push(x);
@@ -51,8 +51,8 @@ const socin = http.createServer((q, r) => {
 });
 
 let srv;
-socin.listen(0, async () => {
-  const SOCIN = 'http://127.0.0.1:' + socin.address().port;
+deskwren.listen(0, async () => {
+  const DESKWREN = 'http://127.0.0.1:' + deskwren.address().port;
   const cfgFile = path.join(T, 'config.json'); fs.writeFileSync(cfgFile, JSON.stringify({ port: P, workspace: WS }));
   srv = spawn(process.execPath, ['src/server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, SHUB_CONFIG: cfgFile, SDRAW_USERDATA: path.join(T, 'no-sdraw') }, stdio: ['ignore', 'pipe', 'inherit'] });
   for (let i = 0; i < 40; i++) { await sleep(200); if ((await req('/api/env').catch(() => ({}))).s === 200) break; }
@@ -93,14 +93,14 @@ socin.listen(0, async () => {
     ok(run.status === 'error' && /Chỉ xem/.test(run.error), 'flow để quyền Chỉ xem chặn lệnh thao tác');
 
     // chưa có model → bước AI báo rõ
-    await req('/api/flow/flow/save', { flow: { name: 'Hỏi AI', nodes: [{ id: 's', type: 'trigger' }, { id: 'a', type: 'ai', name: 'Tóm', cfg: { prompt: 'Tóm tắt {{input}}', model: 'socin' } }], edges: [{ from: 's', to: 'a' }] } });
+    await req('/api/flow/flow/save', { flow: { name: 'Hỏi AI', nodes: [{ id: 's', type: 'trigger' }, { id: 'a', type: 'ai', name: 'Tóm', cfg: { prompt: 'Tóm tắt {{input}}', model: 'deskwren' } }], edges: [{ from: 's', to: 'a' }] } });
     run = (await req('/api/flow/flow/run', { id: 'hoi-ai', input: 'abc' })).j.run; run = await until(run.id, ['done', 'error']);
-    ok(run.status === 'error' && /đăng nhập Socin/.test(run.error), 'bước AI khi chưa có model báo lỗi rõ');
+    ok(run.status === 'error' && /đăng nhập Deskwren/.test(run.error), 'bước AI khi chưa có model báo lỗi rõ');
 
-    // đăng nhập Socin → AI và agent
-    await req('/api/cr/settings/save', { socinBaseUrl: SOCIN, socinToken: SPCR });
+    // đăng nhập Deskwren → AI và agent
+    await req('/api/cr/settings/save', { deskwrenBaseUrl: DESKWREN, deskwrenToken: SPCR });
     run = (await req('/api/flow/flow/run', { id: 'hoi-ai', input: 'abc' })).j.run; run = await until(run.id, ['done', 'error']);
-    ok(run.status === 'done' && run.result === 'Tóm tắt: Tóm tắt abc' && run.steps[1].engine === 'socin', 'bước AI dùng AI Socin');
+    ok(run.status === 'done' && run.result === 'Tóm tắt: Tóm tắt abc' && run.steps[1].engine === 'deskwren', 'bước AI dùng AI Deskwren');
 
     const sug = (await req('/api/flow/agents/suggest', { request: 'agent theo dõi VPS' })).j;
     ok(sug.ok && sug.agent.name === 'Trực VPS' && sug.agent.tools.join() === 'vps_servers,hub_status' && sug.agent.id === '', 'AI tạo agent từ mô tả, chỉ giữ lệnh có thật');
@@ -162,17 +162,17 @@ socin.listen(0, async () => {
     ok(bad.nodes[0].cfg.schedule === '', 'giờ sai bị bỏ');
     ok((await req('/api/flow/flow/delete', { id: 'x' })).j.ok && (await req('/api/flow/flow?id=x')).s === 404, 'xoá flow');
     ok((await req('/api/flow/flow/save', { flow: f1 }, )).j.flow.id === 'kiem-tra-2', 'trùng tên thì thêm số');
-    await sleep(500); const rl = (await req('/api/flow/runs')).j.runs; ok(rl.length > 5 && fs.existsSync(path.join(WS, 'socin-studio', 'runs.json')), 'lưu lịch sử chạy');
+    await sleep(500); const rl = (await req('/api/flow/runs')).j.runs; ok(rl.length > 5 && fs.existsSync(path.join(WS, 'deskwren-studio', 'runs.json')), 'lưu lịch sử chạy');
   } catch (e) { fail++; console.log('FAIL exception', e); }
-  srv.kill(); socin.close();
+  srv.kill(); deskwren.close();
   // tick theo giờ chạy trong tiến trình (giờ giả)
   {
     const WS2 = path.join(T, 'ws2'); const handlers = []; const reg = [];
     const ai = { register: (d) => reg.push(...d), allTools: async () => [], callTool: async () => ({ text: '' }), ask: async () => ({ ok: false, error: 'x' }), projects: () => [] };
     const at = new Date(2026, 10, 28, 8, 0, 10).getTime();
-    const h = require('../src/socinflow.js')({ WS: WS2, json: () => {}, body: async () => ({}), ai, now: () => at, tickMs: 0 });
-    fs.mkdirSync(path.join(WS2, 'socin-studio', 'flows'), { recursive: true });
-    fs.writeFileSync(path.join(WS2, 'socin-studio', 'flows', 'sang.json'), JSON.stringify(FC.cleanFlow({ name: 'Sáng', nodes: [{ id: 's', type: 'trigger', cfg: { schedule: '08:00', sample: 'hi' } }, { id: 'o', type: 'output' }], edges: [{ from: 's', to: 'o' }] }, 'sang')));
+    const h = require('../src/flow.js')({ WS: WS2, json: () => {}, body: async () => ({}), ai, now: () => at, tickMs: 0 });
+    fs.mkdirSync(path.join(WS2, 'deskwren-studio', 'flows'), { recursive: true });
+    fs.writeFileSync(path.join(WS2, 'deskwren-studio', 'flows', 'sang.json'), JSON.stringify(FC.cleanFlow({ name: 'Sáng', nodes: [{ id: 's', type: 'trigger', cfg: { schedule: '08:00', sample: 'hi' } }, { id: 'o', type: 'output' }], edges: [{ from: 's', to: 'o' }] }, 'sang')));
     h.tick(); h.tick(); await sleep(50);
     const rs = [...h.runs.values()]; ok(rs.length === 1 && rs[0].status === 'done' && rs[0].result === 'hi' && /lịch 08:00/.test(rs[0].via), 'chạy theo giờ đúng một lần mỗi ngày');
     void handlers;

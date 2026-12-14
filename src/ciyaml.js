@@ -1,4 +1,4 @@
-// Socin CI: đọc YAML (đủ cho file workflow GitHub Actions) và tính biểu thức ${{ }}.
+// Deskwren CI: đọc YAML (đủ cho file workflow GitHub Actions) và tính biểu thức ${{ }}.
 // Không dùng thư viện ngoài. Hỗ trợ: map, list, chuỗi trích dẫn, khối | và >, {..} [..] trên một hoặc nhiều dòng.
 
 // ---------- YAML ----------

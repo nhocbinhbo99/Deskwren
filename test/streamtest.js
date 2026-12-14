@@ -1,13 +1,13 @@
-// Test trả lời chạy chữ dần (Deskwren): gom NDJSON của Ollama, đọc SSE của AI Socin (máy chủ mới) và JSON (máy chủ cũ),
-// đường /api/ai/llm/chat và /api/ai/socin trả NDJSON cho trình duyệt, AICore.streamPost đọc lại được, ẩn chữ dạng lệnh JSON.
-// Không cần mạng, không cần Ollama: Ollama và Socin đều giả bằng fetchImpl.
+// Test trả lời chạy chữ dần (Deskwren): gom NDJSON của Ollama, đọc SSE của AI Deskwren (máy chủ mới) và JSON (máy chủ cũ),
+// đường /api/ai/llm/chat và /api/ai/deskwren trả NDJSON cho trình duyệt, AICore.streamPost đọc lại được, ẩn chữ dạng lệnh JSON.
+// Không cần mạng, không cần Ollama: Ollama và Deskwren đều giả bằng fetchImpl.
 const fs = require('fs'); const os = require('os'); const path = require('path'); const http = require('http');
 const A = require('../public/aicore.js');
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : (fail++, console.log('FAIL', m)); if (c) console.log('ok  ', m); };
 
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'shubstream-')); const WS = path.join(T, 'ws');
 fs.mkdirSync(path.join(WS, 'creator'), { recursive: true });
-fs.writeFileSync(path.join(WS, 'creator', 'settings.json'), JSON.stringify({ socin: { baseUrl: 'http://127.0.0.1:9', token: 'spcr_test_key_0123456789abcdef' } }));
+fs.writeFileSync(path.join(WS, 'creator', 'settings.json'), JSON.stringify({ deskwren: { baseUrl: 'http://127.0.0.1:9', token: 'spcr_test_key_0123456789abcdef' } }));
 
 /** Thân trả lời dạng stream, cắt thành nhiều mẩu (có mẩu cắt giữa dòng) để thử ghép dòng. */
 const streamRes = (text, ct, status = 200) => {
@@ -17,7 +17,7 @@ const streamRes = (text, ct, status = 200) => {
 };
 const jsonRes = (o, status = 200) => ({ ok: status < 300, status, headers: new Headers({ 'content-type': 'application/json' }), body: null, json: async () => o, text: async () => JSON.stringify(o) });
 
-let socinMode = 'sse'; let seen = [];
+let deskwrenMode = 'sse'; let seen = [];
 const fetchImpl = async (url, init = {}) => {
   if (init.signal && init.signal.aborted) throw Object.assign(new Error('This operation was aborted'), { name: 'AbortError' });
   const b = init.body ? JSON.parse(init.body) : null; seen.push({ url, body: b, headers: init.headers || {} });
@@ -33,9 +33,9 @@ const fetchImpl = async (url, init = {}) => {
     return streamRes(lines.map((l) => JSON.stringify(l)).join('\n') + '\n', 'application/x-ndjson');
   }
   if (url.endsWith('/api/integration/creator/ai/agent')) {
-    if (socinMode === 'old' || !b.stream) return jsonRes({ content: [{ type: 'text', text: 'Bản cũ' }], provider: 'anthropic', model: 'm' });
-    if (socinMode === 'cut') return streamRes('data: {"d":"Đang "}\n\n', 'text/event-stream');
-    if (socinMode === 'err') return streamRes('data: {"done":true,"ok":false,"status":429,"error":"ai_limit","message":"Hết lượt","fallback":true}\n\n', 'text/event-stream');
+    if (deskwrenMode === 'old' || !b.stream) return jsonRes({ content: [{ type: 'text', text: 'Bản cũ' }], provider: 'anthropic', model: 'm' });
+    if (deskwrenMode === 'cut') return streamRes('data: {"d":"Đang "}\n\n', 'text/event-stream');
+    if (deskwrenMode === 'err') return streamRes('data: {"done":true,"ok":false,"status":429,"error":"ai_limit","message":"Hết lượt","fallback":true}\n\n', 'text/event-stream');
     return streamRes(['{"d":"Chào "}', '{"d":"từ Claude"}', JSON.stringify({ done: true, ok: true, content: [{ type: 'text', text: 'Chào từ Claude' }], provider: 'anthropic', model: 'claude' })].map((x) => `data: ${x}\n\n`).join(''), 'text/event-stream');
   }
   throw new Error('không mạng: ' + url);
@@ -43,7 +43,7 @@ const fetchImpl = async (url, init = {}) => {
 
 const json = (res, code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
 const body = (req) => new Promise((r) => { let d = ''; req.on('data', (x) => (d += x)); req.on('end', () => { try { r(JSON.parse(d || '{}')); } catch { r({}); } }); });
-const ai = require('../src/socinai.js')({ WS, cfg: { port: 1 }, json, body, ROOT: path.join(__dirname, '..'), fetchImpl });
+const ai = require('../src/assistant.js')({ WS, cfg: { port: 1 }, json, body, ROOT: path.join(__dirname, '..'), fetchImpl });
 
 (async () => {
   // ---- thuần ----
@@ -66,19 +66,19 @@ const ai = require('../src/socinai.js')({ WS, cfg: { port: 1 }, json, body, ROOT
   const ra = await ai.llmChat([{ role: 'user', content: [{ type: 'text', text: 'hi' }] }], [], '', '', () => {}, ctl.signal);
   ok(!ra.ok && (ra.aborted || /dừng|abort/i.test(ra.error)), 'bấm Dừng: huỷ yêu cầu tới Ollama');
 
-  // ---- AI Socin ----
+  // ---- AI Deskwren ----
   const msgs = [{ role: 'user', content: [{ type: 'text', text: 'chào' }] }];
   seen = []; const g2 = [];
-  const s1 = await ai.socinAgent({ messages: msgs, tools: [] }, (t) => g2.push(t));
-  ok(g2.join('') === 'Chào từ Claude' && s1.ok && s1.content[0].text === 'Chào từ Claude' && s1.provider === 'anthropic', 'AI Socin SSE: chữ chạy dần + kết quả cuối');
-  ok(seen[0].body.stream === true && seen[0].headers.authorization === 'Bearer spcr_test_key_0123456789abcdef', 'AI Socin SSE: gửi stream:true kèm khoá');
-  socinMode = 'old'; const s2 = await ai.socinAgent({ messages: msgs, tools: [] }, () => {});
-  ok(s2.ok && s2.content[0].text === 'Bản cũ', 'máy chủ Socin cũ trả JSON: vẫn chạy');
-  socinMode = 'err'; const s3 = await ai.socinAgent({ messages: msgs, tools: [] }, () => {});
-  ok(!s3.ok && s3.status === 429 && s3.error === 'Hết lượt' && s3.fallback === true, 'AI Socin báo lỗi trong stream: giữ status, lời báo, fallback');
-  socinMode = 'cut'; const s4 = await ai.socinAgent({ messages: msgs, tools: [] }, () => {});
-  ok(!s4.ok && s4.fallback === true, 'AI Socin ngắt giữa chừng: báo lỗi và cho chuyển sang model trên máy');
-  socinMode = 'sse'; const s5 = await ai.socinAgent({ messages: msgs, tools: [] });
+  const s1 = await ai.deskwrenAgent({ messages: msgs, tools: [] }, (t) => g2.push(t));
+  ok(g2.join('') === 'Chào từ Claude' && s1.ok && s1.content[0].text === 'Chào từ Claude' && s1.provider === 'anthropic', 'AI Deskwren SSE: chữ chạy dần + kết quả cuối');
+  ok(seen[0].body.stream === true && seen[0].headers.authorization === 'Bearer spcr_test_key_0123456789abcdef', 'AI Deskwren SSE: gửi stream:true kèm khoá');
+  deskwrenMode = 'old'; const s2 = await ai.deskwrenAgent({ messages: msgs, tools: [] }, () => {});
+  ok(s2.ok && s2.content[0].text === 'Bản cũ', 'máy chủ Deskwren cũ trả JSON: vẫn chạy');
+  deskwrenMode = 'err'; const s3 = await ai.deskwrenAgent({ messages: msgs, tools: [] }, () => {});
+  ok(!s3.ok && s3.status === 429 && s3.error === 'Hết lượt' && s3.fallback === true, 'AI Deskwren báo lỗi trong stream: giữ status, lời báo, fallback');
+  deskwrenMode = 'cut'; const s4 = await ai.deskwrenAgent({ messages: msgs, tools: [] }, () => {});
+  ok(!s4.ok && s4.fallback === true, 'AI Deskwren ngắt giữa chừng: báo lỗi và cho chuyển sang model trên máy');
+  deskwrenMode = 'sse'; const s5 = await ai.deskwrenAgent({ messages: msgs, tools: [] });
   ok(s5.ok && s5.content[0].text === 'Bản cũ', 'không có onDelta: gọi kiểu JSON như cũ');
 
   // ---- đường HTTP cho trình duyệt + AICore.streamPost ----
@@ -88,8 +88,8 @@ const ai = require('../src/socinai.js')({ WS, cfg: { port: 1 }, json, body, ROOT
   const h1 = await A.streamPost(base + '/api/ai/llm/chat', { messages: msgs, tools: [], context: '' }, (t) => g3.push(t));
   ok(g3.join('') === 'Xin chào anh.' && h1.ok && h1.content[0].text === 'Xin chào anh.' && !('done' in h1), '/api/ai/llm/chat stream → NDJSON, streamPost đọc đủ');
   const g4 = [];
-  const h2 = await A.streamPost(base + '/api/ai/socin', { messages: msgs, tools: [] }, (t) => g4.push(t));
-  ok(g4.join('') === 'Chào từ Claude' && h2.ok, '/api/ai/socin stream → NDJSON');
+  const h2 = await A.streamPost(base + '/api/ai/deskwren', { messages: msgs, tools: [] }, (t) => g4.push(t));
+  ok(g4.join('') === 'Chào từ Claude' && h2.ok, '/api/ai/deskwren stream → NDJSON');
   const h3 = await fetch(base + '/api/ai/llm/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: msgs, tools: [] }) }).then((r) => r.json());
   ok(h3.ok && h3.content[0].text === 'Một lần', '/api/ai/llm/chat không stream: JSON như cũ');
   const jsonSrv = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'application/json' }); r.end('{"ok":true,"content":[{"type":"text","text":"cũ"}]}'); });

@@ -1,28 +1,28 @@
 // Lõi "nhiều model theo vai trò" của Deskwren, dùng chung cho trình duyệt (window.RoleCore) và server Node.
-// Ý tưởng: Claude (qua AI Socin) điều phối và làm việc khó; model trên máy (Ollama) làm thư ký: tóm tắt lịch sử cho gọn,
+// Ý tưởng: Claude (qua AI Deskwren) điều phối và làm việc khó; model trên máy (Ollama) làm thư ký: tóm tắt lịch sử cho gọn,
 // ghi nhật ký dự án, soạn commit, trả lời việc nhỏ; các lõi khác (Gemini, jcode, Codex) làm thợ phụ để code nhanh và đỡ token.
 // Mất mạng thì mọi vai chuyển sang model trên máy để dự án vẫn chạy được.
 // File này chỉ có hàm thuần (không gọi mạng): chọn lõi cho từng vai, ước lượng token, nén lịch sử, đổi định dạng tin nhắn
-// giữa kiểu Anthropic (Socin dùng) và kiểu OpenAI (Gemini, Ollama /v1), sổ token đã dùng và đã tiết kiệm.
+// giữa kiểu Anthropic (Deskwren dùng) và kiểu OpenAI (Gemini, Ollama /v1), sổ token đã dùng và đã tiết kiệm.
 (function (root, factory) {
   const m = factory();
   if (typeof module === 'object' && module.exports) module.exports = m; else root.RoleCore = m;
 })(typeof self !== 'undefined' ? self : this, function () {
   // Lõi (engine) có thể gắn vào vai. cloud=true: cần mạng.
   const ENGINES = {
-    socin: { label: 'AI Socin (Claude)', cloud: true, chat: true, note: 'Claude/GPT/Gemini do admin Socin cài, tính vào hạn mức doanh nghiệp' },
-    claude: { label: 'Claude Code (gói của anh)', cloud: true, chat: true, cli: 'claude', note: 'Lệnh claude đã đăng nhập trên máy (gói Pro/Max hoặc khoá API của anh), không qua máy chủ Socin' },
+    deskwren: { label: 'AI Deskwren (Claude)', cloud: true, chat: true, note: 'Claude/GPT/Gemini do admin Deskwren cài, tính vào hạn mức doanh nghiệp' },
+    claude: { label: 'Claude Code (gói của anh)', cloud: true, chat: true, cli: 'claude', note: 'Lệnh claude đã đăng nhập trên máy (gói Pro/Max hoặc khoá API của anh), không qua máy chủ Deskwren' },
     device: { label: 'Model trên máy (Ollama)', cloud: false, chat: true, note: 'Miễn phí, mã không rời máy, chạy cả khi mất mạng' },
     gemini: { label: 'Gemini (khoá riêng)', cloud: true, chat: true, note: 'Khoá Google AI Studio của anh, có gói miễn phí theo hạn mức của Google' },
     jcode: { label: 'jcode', cloud: false, chat: false, cli: 'jcode', note: 'Lõi agent mã nguồn mở (MIT), nhận cả việc code lớn; dùng Ollama khi mất mạng' },
-    opencode: { label: 'OpenCode', cloud: false, chat: false, cli: 'opencode', note: 'Agent code mã nguồn mở (MIT) chạy bằng Ollama trên máy; Socin truyền model Thợ (ollama/<model>)' },
+    opencode: { label: 'OpenCode', cloud: false, chat: false, cli: 'opencode', note: 'Agent code mã nguồn mở (MIT) chạy bằng Ollama trên máy; Deskwren truyền model Thợ (ollama/<model>)' },
     codex: { label: 'Codex (OpenAI)', cloud: true, chat: false, cli: 'codex', note: 'Cần đăng nhập ChatGPT hoặc khoá API của chính anh' },
   };
   // Vai trò. order: thứ tự lõi mặc định (lõi đầu tiên dùng được sẽ được chọn).
   const ROLES = {
-    lead: { label: 'Điều phối', icon: '🧭', desc: 'Hiểu yêu cầu, lập kế hoạch, sửa mã nhiều bước, quyết định giao việc cho ai.', order: ['socin', 'claude', 'gemini', 'device'], engines: ['socin', 'claude', 'gemini', 'device'] },
+    lead: { label: 'Điều phối', icon: '🧭', desc: 'Hiểu yêu cầu, lập kế hoạch, sửa mã nhiều bước, quyết định giao việc cho ai.', order: ['deskwren', 'claude', 'gemini', 'device'], engines: ['deskwren', 'claude', 'gemini', 'device'] },
     clerk: { label: 'Thư ký', icon: '📝', desc: 'Tóm tắt lịch sử để đỡ token, ghi nhật ký dự án, soạn commit, trả lời việc nhỏ. Luôn chạy trên máy.', order: ['device'], engines: ['device', 'gemini'] },
-    worker: { label: 'Thợ phụ', icon: '🛠', desc: 'Nhận việc code được giao (viết test, sửa lặt vặt, việc lặp lại) để Claude đỡ tốn token. Model trên máy (vd Qwen3 Coder) tự sửa file trong worktree riêng và tự chạy test.', order: ['gemini', 'jcode', 'opencode', 'codex', 'device'], engines: ['gemini', 'jcode', 'opencode', 'codex', 'device', 'socin'] },
+    worker: { label: 'Thợ phụ', icon: '🛠', desc: 'Nhận việc code được giao (viết test, sửa lặt vặt, việc lặp lại) để Claude đỡ tốn token. Model trên máy (vd Qwen3 Coder) tự sửa file trong worktree riêng và tự chạy test.', order: ['gemini', 'jcode', 'opencode', 'codex', 'device'], engines: ['gemini', 'jcode', 'opencode', 'codex', 'device', 'deskwren'] },
   };
   const ROLE_IDS = Object.keys(ROLES);
   const TEAM_WORKER_ORDER = ['device', 'opencode', 'jcode', 'codex', 'gemini'];
@@ -31,7 +31,7 @@
     'CHẾ ĐỘ ĐỘI MODEL TẠI MÁY: bạn là kiến trúc sư hệ thống, KHÔNG tự viết mã trừ khi thật cần.',
     '1. Đọc mã đủ để hiểu (list_files, read_file, search), rồi chia việc thành gói nhỏ: mỗi gói 1 mục tiêu, ít file, phạm vi (scope) rõ.',
     '2. Mỗi gói giao bằng delegate_task (engine auto = thợ trên máy) kèm ĐẶC TẢ: file cần sửa, hàm/hành vi mong muốn, ràng buộc, tiêu chí xong, và verify = lệnh test kiểm được gói đó (vd "node mathtest.js", "npm test -- auth").',
-    '3. Gói độc lập thì giao song song bằng tasks (tối đa 4, scope không chồng nhau). Gói khó hoặc dễ sai: attempts 2-3 kèm verify để nhiều thợ làm thử, Socin giữ bản qua test và gọn nhất.',
+    '3. Gói độc lập thì giao song song bằng tasks (tối đa 4, scope không chồng nhau). Gói khó hoặc dễ sai: attempts 2-3 kèm verify để nhiều thợ làm thử, Deskwren giữ bản qua test và gọn nhất.',
     '4. Thợ xong: đọc kết luận [Soát chéo] và diff (list_workers id), chạy test nếu cần, rồi apply_worker gộp hoặc bỏ và giao lại với đặc tả rõ hơn (kèm ý soát chéo).',
     '4b. Gặp bài học đáng nhớ cho dự án (lệnh test đặc biệt, bẫy hay gặp): ghi bằng team_lessons add để thợ lần sau tránh.',
     '5. Thợ trên máy hỏng 2 lần cùng một gói, hoặc việc cần sửa nhiều file liên quan chặt: tự làm và nói rõ lý do.',
@@ -42,7 +42,7 @@
     'Bạn là thợ code chạy trên máy, nhận một gói việc từ kiến trúc sư (Claude). Làm việc trong một worktree git riêng.',
     'Dùng lệnh: list_files, search, read_file để hiểu mã; edit_file (old_string phải khớp từng ký tự, đọc file trước) hoặc write_file để sửa.',
     'Chỉ sửa file trong phạm vi được giao, sửa ít nhất có thể, giữ phong cách mã sẵn có. Không đọc .env hay khoá bí mật.',
-    'Không có lệnh chạy terminal: Socin tự chạy lệnh kiểm tra sau khi bạn xong và gửi lại lỗi nếu có.',
+    'Không có lệnh chạy terminal: Deskwren tự chạy lệnh kiểm tra sau khi bạn xong và gửi lại lỗi nếu có.',
     'Xong thì dừng gọi lệnh và trả lời ngắn bằng tiếng Việt: đã sửa file nào, vì sao, còn điều gì chưa chắc.',
   ].join('\n');
 
@@ -52,14 +52,14 @@
   // device: model Ollama riêng cho từng vai ('' = model chung ở nút Model). team: đội model tại máy
   // (design = Claude chỉ thiết kế + duyệt, thợ tại máy code; verify = lệnh kiểm tra mặc định; rounds = số lần thợ tự sửa khi test đỏ; steps = số bước tối đa).
   const DEFAULTS = { roles: { lead: 'auto', clerk: 'auto', worker: 'auto' }, gemini: { model: 'gemini-2.5-flash' }, jcode: { provider: 'auto', model: '' }, claude: { model: '' }, codex: { oss: false }, device: { lead: '', clerk: '', worker: '' }, team: { design: false, verify: '', rounds: 2, steps: 40, attempts: 1, review: 'auto', memory: true }, compressAt: 12000, keepRecent: 8, offlineAuto: true };
-  // Soát chéo: '' = tắt, 'auto' = model khác thợ (Claude Code → Gemini → AI Socin → Thư ký trên máy), hoặc chọn hẳn một lõi
-  const REVIEW_OPTS = ['', 'auto', 'claude', 'gemini', 'socin', 'device'];
-  const REVIEW_ORDER = ['claude', 'gemini', 'socin', 'device'];
+  // Soát chéo: '' = tắt, 'auto' = model khác thợ (Claude Code → Gemini → AI Deskwren → Thư ký trên máy), hoặc chọn hẳn một lõi
+  const REVIEW_OPTS = ['', 'auto', 'claude', 'gemini', 'deskwren', 'device'];
+  const REVIEW_ORDER = ['claude', 'gemini', 'deskwren', 'device'];
   const MODEL_RE = /^[\w.:\/-]{2,80}$/;
   /** Lệnh kiểm tra: một dòng, không ký tự điều khiển, tối đa 300 ký tự (người dùng vẫn duyệt khi giao việc). */
   const cleanVerify = (v) => { const t = String(v || '').trim(); return t && t.length <= 300 && !/[\r\n\0]/.test(t) ? t : ''; };
 
-  /** Làm sạch cấu hình vai trò (lưu ở <workspace>/socin-studio/roles.json; khoá Gemini lưu riêng mode 600). */
+  /** Làm sạch cấu hình vai trò (lưu ở <workspace>/deskwren-studio/roles.json; khoá Gemini lưu riêng mode 600). */
   function cleanConfig(c) {
     const x = c && typeof c === 'object' ? c : {};
     const roles = {};
@@ -76,7 +76,7 @@
     return { roles, gemini: { model: gm }, jcode: { provider: jp, model: jm }, claude: { model: cm }, codex: { oss: !!(x.codex && x.codex.oss) }, device: dv, team, compressAt: num(x.compressAt, 3000, 200000, DEFAULTS.compressAt), keepRecent: num(x.keepRecent, 2, 40, DEFAULTS.keepRecent), offlineAuto: x.offlineAuto !== false };
   }
 
-  /** Lõi nào đang dùng được. health: { online, socin, device, gemini, jcode, codex } (true/false). */
+  /** Lõi nào đang dùng được. health: { online, deskwren, device, gemini, jcode, codex } (true/false). */
   function usable(engine, health) {
     const h = health || {}; const e = ENGINES[engine]; if (!e) return false;
     if (e.cloud && !h.online && engine !== 'codex') return false;
@@ -188,7 +188,7 @@
   }
   /** Thay phần lịch sử cũ bằng một bản tóm tắt. Tin đầu là của người dùng để model nào cũng nhận. */
   function applySummary(messages, cut, summary) {
-    const head = { role: 'user', content: [{ type: 'text', text: `[Tóm tắt phần trước do thư ký Socin ghi]\n${String(summary || '').slice(0, 6000)}`, summary: true }] };
+    const head = { role: 'user', content: [{ type: 'text', text: `[Tóm tắt phần trước do thư ký Deskwren ghi]\n${String(summary || '').slice(0, 6000)}`, summary: true }] };
     const ack = { role: 'assistant', content: [{ type: 'text', text: 'Đã nắm phần trước, làm tiếp.' }] };
     return [head, ack, ...messages.slice(cut)];
   }
@@ -204,7 +204,7 @@
   /** Lời giao việc trọn gói cho thợ phụ (jcode, Codex): rõ phạm vi, không commit, không đẩy lên mạng. */
   function workerPrompt(task, { files = [], context = '', lessons = [] } = {}) {
     return [
-      'Bạn là thợ phụ nhận việc từ Socin Code. Làm đúng việc dưới đây trong thư mục hiện tại, sửa ít nhất có thể.',
+      'Bạn là thợ phụ nhận việc từ Deskwren Code. Làm đúng việc dưới đây trong thư mục hiện tại, sửa ít nhất có thể.',
       'Không git commit, không git push, không cài thêm gói nếu không được yêu cầu, không đọc file bí mật (.env, khoá).',
       'Xong thì trả lời ngắn bằng tiếng Việt: đã sửa file nào, chạy kiểm tra gì, kết quả ra sao, còn gì chưa xong.',
       context ? 'Bối cảnh: ' + String(context).slice(0, 3000) : '',
@@ -215,7 +215,7 @@
   }
 
   // ---------- đổi định dạng tin nhắn ----------
-  /** Kiểu Anthropic (Socin) → kiểu OpenAI chat (Gemini qua cổng OpenAI, Ollama /v1). */
+  /** Kiểu Anthropic (Deskwren) → kiểu OpenAI chat (Gemini qua cổng OpenAI, Ollama /v1). */
   function toOpenAI(messages, system) {
     const out = system ? [{ role: 'system', content: system }] : [];
     for (const m of messages || []) {
@@ -343,7 +343,7 @@
     const pass = m ? /ĐẠT/i.test(m[1]) && !/CẦN/i.test(m[1]) : !issues.length;
     return { pass, issues: pass ? [] : issues };
   }
-  /** Một dòng bài học của đội (lưu ở socin-studio/team-lessons/<dự án>.md). */
+  /** Một dòng bài học của đội (lưu ở deskwren-studio/team-lessons/<dự án>.md). */
   function lessonLine({ kind = 'note', text = '', at = Date.now() }) {
     const tag = { fix: 'LỖI ĐÃ SỬA', review: 'SOÁT CHÉO', note: 'GHI CHÚ', reject: 'BỊ BỎ' }[kind] || 'GHI CHÚ';
     return `- ${new Date(at).toISOString().slice(0, 10)} ${tag}: ${String(text).replace(/\s+/g, ' ').trim().slice(0, 400)}`;

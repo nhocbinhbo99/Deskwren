@@ -1,16 +1,16 @@
-// Máy trạm: cho máy này (Deskwren chạy đầy đủ) nhận việc từ máy khác cùng tài khoản Socin, kiểu Claude Code Remote.
-// - Máy trạm tự mở kết nối RA NGOÀI tới Socin (luồng SSE giữ mở để nhận lệnh + POST để đẩy kết quả). Không mở cổng, không cần IP tĩnh.
-// - Người dùng đăng nhập Socin trên laptop/điện thoại/trình duyệt (app.socin.org/station), chọn máy trạm, chat. Vòng lặp model ↔ lệnh
-//   chạy NGAY TRÊN MÁY TRẠM (AI Socin hoặc Ollama ở đây), lệnh chạy ở đây, file ở lại đây. Socin chỉ nhận chữ trả lời + tóm tắt lệnh.
-// - Thao tác lớn (lệnh "files"/"paid" của Studio, sửa file / chạy lệnh của Socin Code) gửi thẻ xin phép về máy đang chat và chờ bấm.
-// - Ghép cặp một lần: bằng mã tạo trên web, hoặc một chạm khi Studio đã đăng nhập Socin. Khoá máy trạm (sts_...) lưu mode 600.
-// Dữ liệu: <workspace>/socin-studio/station.json (cấu hình + khoá), station-sessions.json (cuộc trò chuyện đầy đủ, chỉ ở máy này).
+// Máy trạm: cho máy này (Deskwren chạy đầy đủ) nhận việc từ máy khác cùng tài khoản Deskwren, kiểu Claude Code Remote.
+// - Máy trạm tự mở kết nối RA NGOÀI tới Deskwren (luồng SSE giữ mở để nhận lệnh + POST để đẩy kết quả). Không mở cổng, không cần IP tĩnh.
+// - Người dùng đăng nhập Deskwren trên laptop/điện thoại/trình duyệt (<máy chủ>/station), chọn máy trạm, chat. Vòng lặp model ↔ lệnh
+//   chạy NGAY TRÊN MÁY TRẠM (AI Deskwren hoặc Ollama ở đây), lệnh chạy ở đây, file ở lại đây. Deskwren chỉ nhận chữ trả lời + tóm tắt lệnh.
+// - Thao tác lớn (lệnh "files"/"paid" của Studio, sửa file / chạy lệnh của Deskwren Code) gửi thẻ xin phép về máy đang chat và chờ bấm.
+// - Ghép cặp một lần: bằng mã tạo trên web, hoặc một chạm khi Studio đã đăng nhập Deskwren. Khoá máy trạm (sts_...) lưu mode 600.
+// Dữ liệu: <workspace>/deskwren-studio/station.json (cấu hình + khoá), station-sessions.json (cuộc trò chuyện đầy đủ, chỉ ở máy này).
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const AI = require('../public/aicore.js');
 const C = require('../public/codecore.js');
-const { socinBase, SOCIN_URL } = require('./socinurl.js');
+const { deskwrenBase, DESKWREN_URL } = require('./cloudurl.js');
 
 const VERSION = '1.0.0';
 const RANK = { read: 0, edit: 1, full: 2 };
@@ -40,7 +40,7 @@ function sseParser(onEvent) {
 }
 /** Mức quyền thực tế cho trò chuyện: không vượt mức tối đa máy trạm cho phép. */
 const capMode = (want, max) => { const w = RANK[want] !== undefined ? want : 'edit'; const m = RANK[max] !== undefined ? max : 'edit'; return RANK[w] <= RANK[m] ? w : m; };
-/** Chế độ Socin Code thực tế: máy trạm chỉ cho "xem" thì ép về Kế hoạch. */
+/** Chế độ Deskwren Code thực tế: máy trạm chỉ cho "xem" thì ép về Kế hoạch. */
 const capCodeMode = (want, max) => (max === 'read' ? 'plan' : C.cleanMode(want));
 /** Tóm tắt kết quả lệnh gửi về máy đang chat (ngắn, không kèm ảnh/meta). */
 const summarize = (r) => String((r && r.text) || '').slice(0, 1500);
@@ -63,7 +63,7 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
       return { id: String(m.id || ''), title: String(m.title || 'Artifact'), kind: String(m.kind || 'text'), version: Number(m.version) || (v && v.v) || 1, content: big ? '' : content, big };
     } catch { return null; }
   }
-  const DIR = path.join(WS, 'socin-studio');
+  const DIR = path.join(WS, 'deskwren-studio');
   const F = { conf: path.join(DIR, 'station.json'), sessions: path.join(DIR, 'station-sessions.json'), creator: path.join(WS, 'creator', 'settings.json') };
   const rj = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
   const wj = (f, v, mode) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(v), mode ? { mode } : undefined); if (mode) try { fs.chmodSync(f, mode); } catch {} };
@@ -91,7 +91,7 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
   const busy = new Map(); // sid → { stop:boolean }
   const asks = new Map(); // rid → { sid, resolve, timer }
 
-  // ---------- đẩy sự kiện lên Socin (gom 80ms) ----------
+  // ---------- đẩy sự kiện lên Deskwren (gom 80ms) ----------
   let queue = [], flushT = null, flushing = false;
   async function flush() {
     flushT = null; if (flushing || !queue.length) return;
@@ -100,7 +100,7 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const r = await doFetch(c.baseUrl + '/api/integration/station/events', { method: 'POST', headers: { authorization: 'Bearer ' + c.token, 'content-type': 'application/json' }, body: JSON.stringify({ events: batch }), signal: AbortSignal.timeout(20000) });
-        if (r.status === 401) { revoked('Socin báo khoá máy trạm không còn hiệu lực.'); break; }
+        if (r.status === 401) { revoked('Deskwren báo khoá máy trạm không còn hiệu lực.'); break; }
         if (r.ok) break;
       } catch {}
       await new Promise((res) => setTimeout(res, 500 * (attempt + 1)));
@@ -129,7 +129,7 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
     if (busy.has(sid)) { emit({ t: 'error', sid, text: 'Máy trạm đang làm việc trong cuộc trò chuyện này. Bấm Dừng rồi gửi lại.' }); return; }
     const c = conf();
     const kind = cmd.kind === 'code' ? 'code' : 'chat';
-    if (kind === 'code' && !c.allowCode) { emit({ t: 'error', sid, text: 'Máy trạm này đang tắt Socin Code cho máy khác.' }); emit({ t: 'done', sid }); return; }
+    if (kind === 'code' && !c.allowCode) { emit({ t: 'error', sid, text: 'Máy trạm này đang tắt Deskwren Code cho máy khác.' }); emit({ t: 'done', sid }); return; }
     const S = sessions[sid] || (sessions[sid] = { kind, title: '', messages: [], always: [], created: Date.now() });
     if (S.kind !== kind) { S.kind = kind; S.always = []; }
     const images = (Array.isArray(cmd.images) ? cmd.images : []).slice(0, 4).map((im) => AI.imageBlock(`data:${im.media_type};base64,${im.data}`)).filter(Boolean);
@@ -138,7 +138,7 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
     if (!S.title) { S.title = AI.titleFrom(text || 'Ảnh'); emit({ t: 'title', sid, title: S.title }); }
     S.updated = Date.now(); persist();
     const ctl = { stop: false }; busy.set(sid, ctl);
-    note(`${cmd.by || 'Máy khác'} giao việc${kind === 'code' ? ' (Socin Code)' : ''}: ${text.slice(0, 120) || '[ảnh]'}`);
+    note(`${cmd.by || 'Máy khác'} giao việc${kind === 'code' ? ' (Deskwren Code)' : ''}: ${text.slice(0, 120) || '[ảnh]'}`);
     emit({ t: 'state', sid, state: 'running', step: '' });
     try {
       const plan = kind === 'code' ? await codePlan(cmd, S, sid, c) : await chatPlan(cmd, S, sid, c);
@@ -164,12 +164,12 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
 
   // Lễ tân + vai Điều phối (gắn từ server.js). Không gắn thì chạy như cũ (ai.ask theo chế độ Model).
   let routing = null;
-  /** Chế độ thật: máy đang chat chọn socin/local thì theo đó, "auto" thì theo nút Model của máy trạm. */
-  const effMode = (pref) => (pref === 'socin' || pref === 'local' ? pref : (ai.llmMode && ai.llmMode()) || 'auto');
-  /** Model cho một lượt. target: socin = vai Điều phối (Claude trước, mất mạng mới về máy, Socin Code có luật "Claude chỉ thiết kế");
+  /** Chế độ thật: máy đang chat chọn deskwren/local thì theo đó, "auto" thì theo nút Model của máy trạm. */
+  const effMode = (pref) => (pref === 'deskwren' || pref === 'local' ? pref : (ai.llmMode && ai.llmMode()) || 'auto');
+  /** Model cho một lượt. target: deskwren = vai Điều phối (Claude trước, mất mạng mới về máy, Deskwren Code có luật "Claude chỉ thiết kế");
    *  device = model trên máy; không có = như cũ. Vòng lặp chạy ở đây. */
   const modelFor = (pref, tools, context, profile, target) => async (messages) => {
-    const lead = routing && routing.roles && effMode(pref) !== 'local' && (target === 'socin' || (!target && profile === 'code'));
+    const lead = routing && routing.roles && effMode(pref) !== 'local' && (target === 'deskwren' || (!target && profile === 'code'));
     const r = lead ? await routing.roles.ask({ role: 'lead', messages, tools, context, profile })
       : await ai.ask({ messages, tools, context, pref: target === 'device' ? 'local' : pref, profile });
     return r.ok ? { ok: true, content: r.content } : { ok: false, fallback: !!r.noModel, error: r.error };
@@ -179,9 +179,9 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
     if (!routing || !routing.intake || !text) return null;
     try {
       const mode = effMode(cmd.pref);
-      const x = await routing.intake.classify({ text, hasImages, linked: !!(ai.socinLinked && ai.socinLinked()), deviceReady: true, mode, threads: false });
+      const x = await routing.intake.classify({ text, hasImages, linked: !!(ai.deskwrenLinked && ai.deskwrenLinked()), deviceReady: true, mode, threads: false });
       if (!x || !x.on || !x.route || x.route.target === 'none') return null;
-      return { target: x.route.target === 'device' ? 'device' : 'socin', note: x.note, badge: x.badge, reason: x.route.reason, suggest: x.route.suggest };
+      return { target: x.route.target === 'device' ? 'device' : 'deskwren', note: x.note, badge: x.badge, reason: x.route.reason, suggest: x.route.suggest };
     } catch { return null; }
   }
 
@@ -191,16 +191,16 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
     const apiTools = all.filter((t) => !t.lazy).map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema }));
     const project = cmd.project ? (ai.projects() || []).find((p) => p.id === cmd.project) : null;
     const context = [AI.contextText({ now: new Date().toLocaleString('vi-VN'), project }),
-      `Bạn đang chạy trên MÁY TRẠM "${c.name || hostname()}". Người dùng${cmd.by ? ' ' + cmd.by : ''} nhắn từ máy khác qua Socin: họ không nhìn thấy màn hình máy trạm, nên nói rõ kết quả bằng chữ. Ứng dụng mở bằng open_app hiện trên màn hình máy trạm.`].join('\n');
+      `Bạn đang chạy trên MÁY TRẠM "${c.name || hostname()}". Người dùng${cmd.by ? ' ' + cmd.by : ''} nhắn từ máy khác qua Deskwren: họ không nhìn thấy màn hình máy trạm, nên nói rõ kết quả bằng chữ. Ứng dụng mở bằng open_app hiện trên màn hình máy trạm.`].join('\n');
     const it = await intakeFor(cmd, String(cmd.text || ''), Array.isArray(cmd.images) && cmd.images.length > 0);
     if (it) emit({ t: 'state', sid, state: 'running', step: '🛎 ' + it.badge });
-    const hint = it && it.suggest === 'code' ? '\nViệc code nhiều bước: nếu cần sửa nhiều file trong repo, nói người dùng chuyển sang tab Socin Code ở app.socin.org/station (chọn thư mục dự án trên máy trạm).' : '';
+    const hint = it && it.suggest === 'code' ? '\nViệc code nhiều bước: nếu cần sửa nhiều file trong repo, nói người dùng chuyển sang tab Deskwren Code ở <máy chủ>/station (chọn thư mục dự án trên máy trạm).' : '';
     return {
       model: modelFor(cmd.pref, apiTools, context + (it && it.note ? '\n\n' + it.note : '') + hint, '', it ? it.target : undefined),
       localCtx: { toolNames: all.map((t) => t.name), apps: [] },
       runTool: async function exec(name, input) {
         const w = AI.unwrapRun(name, input);
-        if (w) { if (!w.name || w.name === 'socin_run') return { text: 'Thiếu tên lệnh (lấy từ socin_find)', isError: true }; const r = await exec(w.name, w.input); return { ...r, text: AI.capText(r.text, w.offset) }; }
+        if (w) { if (!w.name || w.name === 'deskwren_run') return { text: 'Thiếu tên lệnh (lấy từ deskwren_find)', isError: true }; const r = await exec(w.name, w.input); return { ...r, text: AI.capText(r.text, w.offset) }; }
         const def = all.find((t) => t.name === name);
         if (!def) return { text: `Lệnh "${name}" không có hoặc vượt mức quyền đang chọn.`, isError: true };
         let confirmed = false;
@@ -225,13 +225,13 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
   async function codePlan(cmd, S, sid, c) {
     const ws = String(cmd.ws || S.ws || '');
     let ctx;
-    try { ctx = code.context(ws); } catch (e) { emit({ t: 'error', sid, text: e.message + ' Thêm thư mục ở Socin Code trên máy trạm.' }); emit({ t: 'done', sid }); return null; }
+    try { ctx = code.context(ws); } catch (e) { emit({ t: 'error', sid, text: e.message + ' Thêm thư mục ở Deskwren Code trên máy trạm.' }); emit({ t: 'done', sid }); return null; }
     S.ws = ws;
     const mode = capCodeMode(cmd.mode, c.maxMode);
     const defs = code.TOOLS.map((t) => ({ name: t.name, title: t.title, access: t.access, description: t.description, inputSchema: t.inputSchema }));
     const apiTools = defs.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema }));
     const project = cmd.project ? (ai.projects() || []).find((p) => p.id === cmd.project) : null;
-    const context = C.contextText({ ...ctx, project, todos: S.todos }) + `\nNgười dùng nhắn từ máy khác qua Socin (máy trạm "${c.name || hostname()}").` + (mode === 'plan' ? '\nCHẾ ĐỘ KẾ HOẠCH: chỉ đọc mã, cuối cùng trình bày kế hoạch từng bước để người dùng duyệt; chưa sửa file, chưa chạy lệnh.' : '');
+    const context = C.contextText({ ...ctx, project, todos: S.todos }) + `\nNgười dùng nhắn từ máy khác qua Deskwren (máy trạm "${c.name || hostname()}").` + (mode === 'plan' ? '\nCHẾ ĐỘ KẾ HOẠCH: chỉ đọc mã, cuối cùng trình bày kế hoạch từng bước để người dùng duyệt; chưa sửa file, chưa chạy lệnh.' : '');
     return {
       model: modelFor(cmd.pref, apiTools, context, 'code'),
       localCtx: { toolNames: defs.map((t) => t.name), apps: [] },
@@ -262,8 +262,8 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
     };
   }
 
-  // ---------- nguồn AI cho cổng API AI của Socin ----------
-  // Socin gửi yêu cầu kiểu OpenAI (chat/nhúng) của dự án khác xuống qua kết nối máy trạm; máy này chạy bằng Ollama tại máy rồi gửi kết quả lên.
+  // ---------- nguồn AI cho cổng API AI của Deskwren ----------
+  // Deskwren gửi yêu cầu kiểu OpenAI (chat/nhúng) của dự án khác xuống qua kết nối máy trạm; máy này chạy bằng Ollama tại máy rồi gửi kết quả lên.
   // Mặc định tắt. Chỉ model đã cài và được chọn; không có lệnh, file hay ngữ cảnh dự án nào của máy này đi kèm.
   const aiRun = { n: 0, served: 0, failed: 0, last: null };
   async function aiModelsNow(c) {
@@ -284,7 +284,7 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
   async function aiCmd(cmd) {
     const c = conf(); const rid = String(cmd.rid || ''); if (!/^[A-Za-z0-9_-]{4,64}$/.test(rid)) return;
     const fail = (status, message) => postAiResult(c, rid, { ok: false, status, body: { error: { message } } });
-    if (!c.aiSource) return fail(403, 'Máy trạm chưa bật "Cho Socin dùng model trên máy này"');
+    if (!c.aiSource) return fail(403, 'Máy trạm chưa bật "Cho Deskwren dùng model trên máy này"');
     const op = cmd.op === 'embed' ? 'embed' : 'chat';
     const b = cmd.body && typeof cmd.body === 'object' && !Array.isArray(cmd.body) ? { ...cmd.body } : {};
     const model = String(b.model || '');
@@ -307,7 +307,7 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
     } finally { aiRun.n--; }
   }
 
-  // ---------- lệnh từ Socin ----------
+  // ---------- lệnh từ Deskwren ----------
   function onCmd(ev, cmd) {
     if (ev !== 'cmd' || !cmd || typeof cmd !== 'object') return;
     if (cmd.t === 'hello' && cmd.station) { saveConf({ stationId: cmd.station.id, name: cmd.station.name }); return; }
@@ -316,7 +316,7 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
     if (cmd.t === 'decide') { const a = asks.get(String(cmd.rid || '')); if (a && a.sid === cmd.sid) a.resolve(['once', 'always', 'deny'].includes(cmd.decision) ? cmd.decision : 'deny', cmd.by); return; }
     if (cmd.t === 'stop') { const b = busy.get(String(cmd.sid || '')); if (b) { b.stop = true; denyAll(cmd.sid); note('Người dùng bấm Dừng'); } return; }
     if (cmd.t === 'forget') { delete sessions[cmd.sid]; persist(); return; }
-    if (cmd.t === 'revoked') { revoked('Máy trạm đã bị gỡ trên Socin.'); return; }
+    if (cmd.t === 'revoked') { revoked('Máy trạm đã bị gỡ trên Deskwren.'); return; }
     if (cmd.t === 'replaced') { note('Một Deskwren khác dùng cùng khoá máy trạm vừa kết nối; máy này nhường.', 'error'); return; }
   }
   function revoked(why) {
@@ -334,9 +334,9 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
     const code0 = code && code.workspaces ? code.workspaces() : [];
     const llm = await ai.llmStatus().catch(() => null);
     const r = await doFetch(c.baseUrl + '/api/integration/station/hello', { method: 'POST', headers: { authorization: 'Bearer ' + c.token, 'content-type': 'application/json' }, signal: AbortSignal.timeout(15000),
-      body: JSON.stringify({ hostname: hostname(), os: osName(), version: VERSION, max_mode: c.maxMode, allow_code: c.allowCode, workspaces: code0.map((w) => ({ id: w.id, name: w.name })), projects: (ai.projects() || []).map((p) => ({ id: p.id, name: p.name })), models: { socin: !!(rj(F.creator, {}).socin || {}).token, local: llm && llm.ready ? llm.config.model : '' }, ai_source: await aiSourceInfo(c) }) });
+      body: JSON.stringify({ hostname: hostname(), os: osName(), version: VERSION, max_mode: c.maxMode, allow_code: c.allowCode, workspaces: code0.map((w) => ({ id: w.id, name: w.name })), projects: (ai.projects() || []).map((p) => ({ id: p.id, name: p.name })), models: { deskwren: !!(rj(F.creator, {}).deskwren || {}).token, local: llm && llm.ready ? llm.config.model : '' }, ai_source: await aiSourceInfo(c) }) });
     if (r.status === 401) { revoked('Khoá máy trạm không còn hiệu lực.'); return false; }
-    if (!r.ok) throw new Error('Socin trả ' + r.status);
+    if (!r.ok) throw new Error('Deskwren trả ' + r.status);
     return true;
   }
   async function loop() {
@@ -351,18 +351,18 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
         if (await hello(c)) {
           const r = await doFetch(c.baseUrl + '/api/integration/station/link', { headers: { authorization: 'Bearer ' + c.token, accept: 'text/event-stream' }, signal: ctl.signal });
           if (r.status === 401) revoked('Khoá máy trạm không còn hiệu lực.');
-          else if (!r.ok || !r.body) throw new Error('Socin trả ' + r.status);
+          else if (!r.ok || !r.body) throw new Error('Deskwren trả ' + r.status);
           else {
-            st.connected = true; st.since = Date.now(); st.lastError = ''; backoff = reconnectMs; note('Đã kết nối Socin, sẵn sàng nhận việc từ máy khác.', 'ok');
+            st.connected = true; st.since = Date.now(); st.lastError = ''; backoff = reconnectMs; note('Đã kết nối Deskwren, sẵn sàng nhận việc từ máy khác.', 'ok');
             const feed = sseParser(onCmd); const dec = new TextDecoder();
             for await (const chunk of r.body) { lastData = Date.now(); feed(dec.decode(chunk, { stream: true })); }
           }
         }
       } catch (e) {
-        if (!stopped && conf().enabled && conf().token) st.lastError = /abort/i.test(String(e && e.name)) ? 'Mất tín hiệu, đang nối lại…' : `Không kết nối được Socin (${e.message || e}). Đang thử lại…`;
+        if (!stopped && conf().enabled && conf().token) st.lastError = /abort/i.test(String(e && e.name)) ? 'Mất tín hiệu, đang nối lại…' : `Không kết nối được Deskwren (${e.message || e}). Đang thử lại…`;
       }
       clearInterval(watchdog);
-      if (st.connected) note('Mất kết nối Socin, đang nối lại.', 'error');
+      if (st.connected) note('Mất kết nối Deskwren, đang nối lại.', 'error');
       st.connected = false; ctl = null;
       if (stopped) break;
       await sleep(backoff); backoff = Math.min(backoff * 2, 60000);
@@ -371,13 +371,13 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
   if (autoStart) setTimeout(() => loop().catch(() => {}), 1500);
 
   // ---------- ghép cặp ----------
-  const creatorLink = () => { const s = rj(F.creator, {}).socin || {}; return s.baseUrl && s.token ? { baseUrl: socinBase(s.baseUrl), token: s.token } : null; };
+  const creatorLink = () => { const s = rj(F.creator, {}).deskwren || {}; return s.baseUrl && s.token ? { baseUrl: deskwrenBase(s.baseUrl), token: s.token } : null; };
   async function pairWith(url, init, baseUrl) {
     let r; try { r = await doFetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...(init.auth ? { authorization: 'Bearer ' + init.auth } : {}) }, body: JSON.stringify(init.body), signal: AbortSignal.timeout(20000) }); }
     catch { bad(`Không kết nối được ${baseUrl}. Kiểm tra mạng.`, 502); }
     let d = {}; try { d = await r.json(); } catch {}
-    if (r.status === 404) bad('Máy chủ Socin chưa có Máy trạm (cần bản 0.168.0).', 409);
-    if (r.status !== 201 || !d.token) bad(d.message || `Socin trả ${r.status}`, r.status === 429 ? 429 : 400);
+    if (r.status === 404) bad('Máy chủ Deskwren chưa có Máy trạm (cần bản 0.168.0).', 409);
+    if (r.status !== 201 || !d.token) bad(d.message || `Deskwren trả ${r.status}`, r.status === 429 ? 429 : 400);
     saveConf({ baseUrl, token: d.token, stationId: d.station_id, name: d.name, user: d.user || '', enabled: true });
     st.lastError = ''; note(`Đã ghép cặp máy trạm "${d.name}"${d.user ? ' với tài khoản ' + d.user : ''}.`, 'ok'); kick();
     return { ok: true, name: d.name, user: d.user };
@@ -385,7 +385,7 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
   const deviceInfo = (name) => ({ name: String(name || '').trim().slice(0, 60) || hostname(), hostname: hostname(), os: osName(), version: VERSION });
 
   const pub = () => { const c = conf(); return { paired: !!c.token, enabled: c.enabled, connected: st.connected, since: st.since, lastError: st.lastError, name: c.name || hostname(), user: c.user, baseUrl: c.baseUrl, maxMode: c.maxMode, allowCode: c.allowCode, aiSource: c.aiSource, aiMax: c.aiMax, aiModels: c.aiModels, aiRun: { running: aiRun.n, served: aiRun.served, failed: aiRun.failed, last: aiRun.last }, canAccountPair: !!creatorLink(), hostname: hostname(),
-    stationUrl: c.baseUrl ? c.baseUrl + '/station' : SOCIN_URL + '/station', log: st.log.slice(0, 30), running: [...busy.keys()].map((sid) => ({ sid, title: (sessions[sid] || {}).title || '' })),
+    stationUrl: c.baseUrl ? c.baseUrl + '/station' : DESKWREN_URL ? DESKWREN_URL + '/station' : '', log: st.log.slice(0, 30), running: [...busy.keys()].map((sid) => ({ sid, title: (sessions[sid] || {}).title || '' })),
     sessions: Object.entries(sessions).sort((a, b) => (b[1].updated || 0) - (a[1].updated || 0)).slice(0, 20).map(([sid, s]) => ({ sid, title: s.title, kind: s.kind, updated: s.updated, n: (s.messages || []).length })) }; };
 
   const handler = async (req, res, u) => {
@@ -395,13 +395,13 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
       if (r === 'status') return json(res, 200, pub()), true;
       if (r === 'ai-models') return json(res, 200, { models: (ai && ai.listModels ? await ai.listModels().catch(() => null) : null) || [] }), true;
       if (r === 'pair' && post) {
-        const b = await body(req); const baseUrl = socinBase(b.baseUrl || conf().baseUrl || (creatorLink() || {}).baseUrl || SOCIN_URL);
-        if (!okBase(baseUrl)) bad('Địa chỉ Socin phải là https://…');
-        if (!String(b.code || '').trim()) bad('Nhập mã ghép cặp (tạo ở Socin → Máy trạm).');
+        const b = await body(req); const baseUrl = deskwrenBase(b.baseUrl || conf().baseUrl || (creatorLink() || {}).baseUrl || DESKWREN_URL);
+        if (!okBase(baseUrl)) bad('Địa chỉ Deskwren phải là https://…');
+        if (!String(b.code || '').trim()) bad('Nhập mã ghép cặp (tạo ở Deskwren → Máy trạm).');
         return json(res, 200, await pairWith(baseUrl + '/api/integration/station/pair', { body: { code: b.code, ...deviceInfo(b.name) } }, baseUrl)), true;
       }
       if (r === 'pair-account' && post) {
-        const b = await body(req); const l = creatorLink(); if (!l) bad('Chưa đăng nhập Socin trong Studio. Đăng nhập trước, hoặc dùng mã ghép cặp.', 409);
+        const b = await body(req); const l = creatorLink(); if (!l) bad('Chưa đăng nhập Deskwren trong Studio. Đăng nhập trước, hoặc dùng mã ghép cặp.', 409);
         return json(res, 200, await pairWith(l.baseUrl + '/api/integration/creator/station/pair', { auth: l.token, body: deviceInfo(b.name) }, l.baseUrl)), true;
       }
       if (r === 'config' && post) {
@@ -412,11 +412,11 @@ module.exports = function station({ WS, cfg, json, body, ai, code, proj, fetchIm
         if (typeof b.aiSource === 'boolean') patch.aiSource = b.aiSource;
         if (b.aiMax !== undefined) { const n = Number(b.aiMax); if (!Number.isInteger(n) || n < 1 || n > 4) bad('Số lượt AI cùng lúc 1–4'); patch.aiMax = n; }
         if (Array.isArray(b.aiModels)) patch.aiModels = b.aiModels.filter((m) => typeof m === 'string' && AI_MODEL_RE.test(m)).slice(0, 30);
-        if (patch.aiSource !== undefined && patch.aiSource !== conf().aiSource) note(patch.aiSource ? 'Đã cho Socin dùng model trên máy này làm nguồn AI cho dự án.' : 'Đã tắt nguồn AI cho Socin.');
+        if (patch.aiSource !== undefined && patch.aiSource !== conf().aiSource) note(patch.aiSource ? 'Đã cho Deskwren dùng model trên máy này làm nguồn AI cho dự án.' : 'Đã tắt nguồn AI cho Deskwren.');
         const was = conf().enabled; saveConf(patch);
         if (patch.enabled === false) { for (const x of busy.values()) x.stop = true; denyAll(); note('Đã tắt máy trạm: không nhận việc từ máy khác.'); }
         if (patch.enabled !== undefined && patch.enabled !== was) kick(); // bật/tắt: nối lại hoặc ngắt
-        else if (st.connected) hello(conf()).catch(() => {}); // đổi quyền: báo Socin, giữ kết nối
+        else if (st.connected) hello(conf()).catch(() => {}); // đổi quyền: báo Deskwren, giữ kết nối
         return json(res, 200, pub()), true;
       }
       if (r === 'unpair' && post) {

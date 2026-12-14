@@ -21,7 +21,7 @@ const T = fs.mkdtempSync(path.join(os.tmpdir(), 'shubpol-')); const WS = path.jo
 const json = (res, code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
 const body = (req) => new Promise((r) => { let d = ''; req.on('data', (x) => (d += x)); req.on('end', () => { try { r(JSON.parse(d || '{}')); } catch { r({}); } }); });
 const fetchImpl = async (url) => { throw new Error('không mạng: ' + url); };
-const ai = require('../src/socinai.js')({ WS, cfg: { port: 1 }, json, body, ROOT: path.join(__dirname, '..'), fetchImpl });
+const ai = require('../src/assistant.js')({ WS, cfg: { port: 1 }, json, body, ROOT: path.join(__dirname, '..'), fetchImpl });
 
 (async () => {
   const srv = http.createServer(async (req, res) => { const u = new URL(req.url, 'http://x'); try { if (!(await ai(req, res, u))) { res.writeHead(404); res.end(); } } catch (e) { json(res, e.code || 500, { error: e.message }); } });
@@ -34,7 +34,7 @@ const ai = require('../src/socinai.js')({ WS, cfg: { port: 1 }, json, body, ROOT
   ok(r.policies.hub_status === 'deny', 'đặt "Chặn"');
   const tools = await fetch(base + '/api/ai/tools').then((x) => x.json());
   ok(tools.policies.vps_backup === 'always' && tools.policies.hub_status === 'deny', '/api/ai/tools trả kèm chế độ duyệt');
-  const lib = JSON.parse(fs.readFileSync(path.join(WS, 'socin-studio', 'library.json'), 'utf8'));
+  const lib = JSON.parse(fs.readFileSync(path.join(WS, 'deskwren-studio', 'library.json'), 'utf8'));
   ok(lib.toolPolicy.vps_backup === 'always', 'lưu lâu dài trong library.json của máy');
 
   const d1 = await ai.callTool('hub_status', {}, { confirmed: true, mode: 'full', via: 'mcp' });

@@ -1,7 +1,7 @@
 {
   "name": "deskwren",
   "version": "0.1.0",
-  "description": "Deskwren: a local AI desk assistant (based on Socin Studio by samuelmastercheef). Chat to run tools, connect AI models over MCP.",
+  "description": "Deskwren: a local AI desk assistant. Chat to run tools, connect AI models over MCP.",
   "license": "AGPL-3.0-only",
   "homepage": "https://github.com/nhocbinhbo99/Deskwren",
   "repository": {
@@ -15,7 +15,7 @@
   "scripts": {
     "start": "node src/server.js",
     "selftest": "node test/selftest.js",
-    "test": "node --test --test-concurrency=1 test/uiauthtest.js test/hinttest.js test/syscmdtest.js test/learntest.js test/websearchtest.js test/streamtest.js test/convtest.js test/policytest.js test/artviewtest.js test/memtest.js test/grouptest.js test/seotest.js test/socinaitest.js test/projtest.js test/plugintest.js test/importtest.js test/flowtest.js test/codetest.js test/newtest.js test/selftest.js test/creatortest.js test/buildhubtest.js test/remotetest.js test/zoomtest.js test/vpstest.js test/termtest.js",
+    "test": "node --test --test-concurrency=1 test/uiauthtest.js test/hinttest.js test/syscmdtest.js test/learntest.js test/websearchtest.js test/streamtest.js test/convtest.js test/policytest.js test/artviewtest.js test/memtest.js test/grouptest.js test/seotest.js test/assistanttest.js test/projtest.js test/plugintest.js test/importtest.js test/flowtest.js test/codetest.js test/newtest.js test/selftest.js test/creatortest.js test/buildhubtest.js test/remotetest.js test/zoomtest.js test/vpstest.js test/termtest.js",
     "smoke": "node test/smoketest.js"
   },
   "optionalDependencies": {

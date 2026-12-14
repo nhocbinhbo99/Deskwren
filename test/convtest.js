@@ -66,7 +66,7 @@ ok(sl.messages.length === 400 && !sl.forks && !sl.compact, 'cắt bớt tin cũ 
 const big = Array.from({ length: 30 }, (_, i) => (i % 2 ? AI('trả lời '.repeat(80)) : U('hỏi ' + i)));
 ok(!R.compressPlan(big.slice(0, 8), {}).need && R.compressPlan(big.slice(0, 8), {}, true).need, 'Nén ngay (force): bỏ qua ngưỡng token');
 ok(!R.compressPlan(big.slice(0, 5), {}, true).need, 'Nén ngay: hội thoại quá ngắn thì không nén');
-ok(/trò chuyện/.test(R.compressPrompt([U('a')], 'chat')) && /lập trình/.test(R.compressPrompt([U('a')])), 'lời nhờ tóm tắt: riêng cho Trò chuyện và Socin Code');
+ok(/trò chuyện/.test(R.compressPrompt([U('a')], 'chat')) && /lập trình/.test(R.compressPrompt([U('a')])), 'lời nhờ tóm tắt: riêng cho Trò chuyện và Deskwren Code');
 
 console.log(`\n${pass} đạt, ${fail} lỗi`);
 process.exit(fail ? 1 : 0);

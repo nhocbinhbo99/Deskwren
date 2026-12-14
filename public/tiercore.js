@@ -234,7 +234,7 @@
     if (/\bVERDICT\s*:\s*(PASS|APPROVE)/i.test(t)) return 'pass';
     return '';
   }
-  /** Cấu hình kiểm định trong .socin-ci.yml (khối review:). */
+  /** Cấu hình kiểm định trong .deskwren-ci.yml (khối review:). */
   function reviewConfig(c) {
     const r = c && typeof c === 'object' && c.review && typeof c.review === 'object' ? c.review : {};
     const bool = (v, d) => (v === undefined || v === null || v === '' ? d : v === true || /^(true|yes|on|1)$/i.test(String(v)));
@@ -251,8 +251,8 @@
   /** Bình luận PR (markdown) tóm tắt kết quả kiểm định. */
   function commentMd({ g, ai, aiText, ok }) {
     const rows = g.findings.slice(0, 30).map((f) => `- ${f.level === 'block' ? '⛔' : '⚠️'} \`${f.file}${f.line ? ':' + f.line : ''}\` ${f.msg}`);
-    return [`### Socin Kiểm định: ${ok ? 'ĐẠT ✅' : 'CHƯA ĐẠT ⛔'}`, '', statusLine(g, ai), '', ...(rows.length ? rows : ['Không thấy vấn đề trong diff.']),
-      ...(aiText ? ['', '<details><summary>Ý kiến AI duyệt</summary>', '', String(aiText).slice(0, 6000), '', '</details>'] : []), '', '_Socin CI · Kiểm định tự động, chỉ đọc. Merge vẫn do người bấm._'].join('\n');
+    return [`### Deskwren Kiểm định: ${ok ? 'ĐẠT ✅' : 'CHƯA ĐẠT ⛔'}`, '', statusLine(g, ai), '', ...(rows.length ? rows : ['Không thấy vấn đề trong diff.']),
+      ...(aiText ? ['', '<details><summary>Ý kiến AI duyệt</summary>', '', String(aiText).slice(0, 6000), '', '</details>'] : []), '', '_Deskwren CI · Kiểm định tự động, chỉ đọc. Merge vẫn do người bấm._'].join('\n');
   }
 
   return { LIMITS, cleanScope, inScope, outOfScope, scopeText, scopeRule, cleanTasks, overlaps, stripSql, readOnlySql, pgEnv, maskUrl, cleanDb, isSecretFile, parseDiff, fromGithubFiles, guard, reviewPrompt, parseVerdict, reviewConfig, statusLine, commentMd };

@@ -13,17 +13,17 @@ try { cfg = { ...cfg, ...JSON.parse(fs.readFileSync(process.env.SHUB_CONFIG || p
 cfg.githubToken = process.env.GITHUB_TOKEN || cfg.githubToken;
 const DEFAULT_APPS = [
   { id: 'build', name: 'S Build Hub', icon: '🛠', type: 'web', titleMatch: 'Build Hub', url: '', startCommand: '', desc: 'Build app Mac / Win / Android / iOS từ repo GitHub' },
-  { id: 'ci', name: 'Socin CI', icon: '🚦', type: 'internal', path: '/ci.html', desc: 'CI riêng thay GitHub Actions: tự chạy test mọi repo khi có commit/PR, báo xanh/đỏ lên GitHub, một token cho mọi repo' },
+  { id: 'ci', name: 'Deskwren CI', icon: '🚦', type: 'internal', path: '/ci.html', desc: 'CI riêng thay GitHub Actions: tự chạy test mọi repo khi có commit/PR, báo xanh/đỏ lên GitHub, một token cho mọi repo' },
   { id: 'test', name: 'S Test Hub', icon: '🧪', type: 'internal', path: '/test.html', desc: 'Lint, build, test, bảo mật, giao diện cho repo GitHub' },
   { id: 'vps', name: 'S VPS', icon: '🖥', type: 'internal', path: '/vps.html', desc: 'Quản lý VPS: deploy từ GitHub, tự cập nhật, dọn rác tự động' },
   { id: 'github', name: 'S GitHub', icon: '🐙', type: 'internal', path: '/github.html', desc: 'Quản lý repo: tạo, public/private, thống kê' },
   { id: 'files', name: 'Kho file', icon: '🗂', type: 'internal', path: '/files.html', desc: 'File tải về, quản lý theo danh mục' },
   { id: 'claude', name: 'S Claude', icon: '✨', type: 'internal', path: '/claude.html', desc: 'Workflow agent, dọn cache, plugin, MCP, artifacts, dự án' },
-  { id: 'creator', name: 'S Creator', icon: '🎬', type: 'internal', path: '/creator.html', desc: 'Tạo content, ảnh, video từ concept và đăng theo lịch qua Socin' },
-  { id: 'zoom', name: 'S Zoom worker', icon: '🎥', type: 'internal', path: '/zoom.html', desc: 'Chạy zoom-worker cho Zoom giữ phòng của Socin ngay trên máy này' },
+  { id: 'creator', name: 'S Creator', icon: '🎬', type: 'internal', path: '/creator.html', desc: 'Tạo content, ảnh, video từ concept và đăng theo lịch qua Deskwren' },
+  { id: 'zoom', name: 'S Zoom worker', icon: '🎥', type: 'internal', path: '/zoom.html', desc: 'Chạy zoom-worker cho Zoom giữ phòng của Deskwren ngay trên máy này' },
   { id: 'remote', name: 'S Remote', icon: '🖱', type: 'internal', path: '/remote.html', desc: 'Điều khiển máy Windows của bạn từ Mac này: bấm Kết nối là vào (RustDesk qua Tailscale)' },
-  { id: 'browser', name: 'Trình duyệt Socin', icon: '🌐', type: 'internal', path: '/browser.html', desc: 'Tiện ích Chrome/Edge: AI đọc trang, bấm, điền form, lấy dữ liệu ra CSV theo lời bạn' },
-  { id: 'skills', name: 'Skill & MCP', icon: '🧩', type: 'internal', path: '/skills.html', desc: 'Thư viện skill và lệnh MCP theo từng sản phẩm Socin: xem, tìm, bật tắt' },
+  { id: 'browser', name: 'Trình duyệt Deskwren', icon: '🌐', type: 'internal', path: '/browser.html', desc: 'Tiện ích Chrome/Edge: AI đọc trang, bấm, điền form, lấy dữ liệu ra CSV theo lời bạn' },
+  { id: 'skills', name: 'Skill & MCP', icon: '🧩', type: 'internal', path: '/skills.html', desc: 'Thư viện skill và lệnh MCP theo từng sản phẩm Deskwren: xem, tìm, bật tắt' },
   { id: 'terminal', name: 'S Terminal', icon: '⌨️', type: 'internal', path: '/terminal.html', desc: 'Terminal ngay trong Studio: nhiều phiên, menu lệnh nhanh, AI chạy lệnh khi bạn đồng ý' },
 ];
 const APPS = Array.isArray(cfg.apps) && cfg.apps.length ? [...cfg.apps] : [...DEFAULT_APPS];
@@ -34,7 +34,7 @@ const appById = (id) => APPS.find((a) => a.id === id);
 const WS = expand(cfg.workspace);
 // Mã giao diện: chỉ giao diện Studio (mở từ start.command) mới quản lý được cổng MCP, máy chủ MCP (uiauth.js)
 const UiAuth = require('./uiauth');
-const UI_KEY = UiAuth.loadKey(path.join(WS, 'socin-studio'));
+const UI_KEY = UiAuth.loadKey(path.join(WS, 'deskwren-studio'));
 const REPOS = path.join(WS, 'repos');
 const REPORTS = path.join(WS, 'reports');
 fs.mkdirSync(REPOS, { recursive: true });
@@ -360,49 +360,49 @@ const MIME = { '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.html': 'text/h
 
 const vpsHandle = require('./vps')({ WS, json, body });
 const ghHandle = require('./github')({ WS, cfg, json, body });
-// Socin CI: CI riêng chạy trên máy này thay GitHub Actions (hỏi GitHub định kỳ, báo commit status)
-const ciHandle = require('./socinci')({ WS, cfg, json, body });
+// Deskwren CI: CI riêng chạy trên máy này thay GitHub Actions (hỏi GitHub định kỳ, báo commit status)
+const ciHandle = require('./ci')({ WS, cfg, json, body });
 const filesHandle = require('./files')({ WS, cfg, json, body });
 const claudeHandle = require('./claude')({ WS, json, body });
 const creatorHandle = require('./creator')({ WS, json, body });
 const zoomHandle = require('./zoom')({ WS, cfg, json, body });
 const remoteHandle = require('./remote')({ WS, json, body });
-const aiHandle = require('./socinai')({ WS, cfg, json, body, ROOT });
+const aiHandle = require('./assistant')({ WS, cfg, json, body, ROOT });
 // S Creator viết ý tưởng, kịch bản bằng bộ chọn model chung của Studio (mặc định ưu tiên model trên máy)
 creatorHandle.setAi(aiHandle);
-const flowHandle = require('./socinflow')({ WS, json, body, ai: aiHandle });
-const codeHandle = require('./socincode')({ WS, json, body });
-const rolesHandle = require('./socinroles')({ WS, json, body, ai: aiHandle });
+const flowHandle = require('./flow')({ WS, json, body, ai: aiHandle });
+const codeHandle = require('./code')({ WS, json, body });
+const rolesHandle = require('./roles')({ WS, json, body, ai: aiHandle });
 codeHandle.setDelegate(rolesHandle.delegate, rolesHandle.killDelegate, rolesHandle.lessons, rolesHandle.attempts);
-// Socin CI: agent Kiểm định PR dùng vai Điều phối (Claude…) để đọc diff, chỉ đọc
+// Deskwren CI: agent Kiểm định PR dùng vai Điều phối (Claude…) để đọc diff, chỉ đọc
 ciHandle.setReviewer(rolesHandle.ask);
 // Trí nhớ về người dùng (chung cho mọi cuộc trò chuyện): thư ký tự rút, người dùng xem/sửa/xoá
-const memoryHandle = require('./socinmemory')({ WS, json, body, ai: aiHandle, roles: rolesHandle });
+const memoryHandle = require('./memory')({ WS, json, body, ai: aiHandle, roles: rolesHandle });
 // Ngữ cảnh dự án kiểu Claude (hướng dẫn, trí nhớ, tệp, artifacts), luồng chạy song song và việc định kỳ
-const projHandle = require('./socinproject')({ WS, json, ai: aiHandle, ollamaUrl: () => aiHandle.ollamaUrl() });
+const projHandle = require('./project')({ WS, json, ai: aiHandle, ollamaUrl: () => aiHandle.ollamaUrl() });
 aiHandle.proj = projHandle; aiHandle.projectContext = projHandle.contextFor;
-const threadHandle = require('./socinthreads')({ WS, json, body, ai: aiHandle, proj: projHandle, flow: flowHandle });
+const threadHandle = require('./threads')({ WS, json, body, ai: aiHandle, proj: projHandle, flow: flowHandle });
 // Nhập dự án từ AI khác (Claude, ChatGPT, Gemini, dán tay)
-const importHandle = require('./socinimport')({ json, ai: aiHandle, proj: projHandle, threads: threadHandle });
+const importHandle = require('./import')({ json, ai: aiHandle, proj: projHandle, threads: threadHandle });
 // Lễ tân: model trên máy (đang nạp sẵn) đọc tin đầu vào, phân tích, phân loại rồi chọn AI nhận việc
-const intakeHandle = require('./socinintake')({ WS, json, body, ai: aiHandle });
+const intakeHandle = require('./intake')({ WS, json, body, ai: aiHandle });
 const stationHandle = require('./station')({ WS, cfg, json, body, ai: aiHandle, code: codeHandle, proj: projHandle });
-// Máy trạm (chat từ app.socin.org/station): qua lễ tân rồi vai Điều phối (Claude trước), không đi thẳng model trên máy
+// Máy trạm (chat từ <máy chủ>/station): qua lễ tân rồi vai Điều phối (Claude trước), không đi thẳng model trên máy
 stationHandle.setRouting({ roles: rolesHandle, intake: intakeHandle });
-// Tiện ích Socin trên Chrome/Edge (extension/socin-browser): ghép cặp, hỏi model, nhận việc từ chat/Agent/Flow/MCP
-const browserHandle = require('./socinbrowser')({ WS, json, body, ai: aiHandle });
+// Tiện ích Deskwren trên Chrome/Edge (extension/deskwren-browser): ghép cặp, hỏi model, nhận việc từ chat/Agent/Flow/MCP
+const browserHandle = require('./browser')({ WS, json, body, ai: aiHandle });
 // Điều khiển ứng dụng máy tính qua agent-desktop (tuỳ chọn, mặc định tắt, mỗi thao tác hỏi người dùng)
-const desktopHandle = require('./socindesktop')({ WS, json, body, ai: aiHandle });
-// Thư viện plugin: plugins/<id>/socin-plugin.json; lệnh plugin cất trong thư viện, AI gọi khi cần (socin_find, socin_run)
+const desktopHandle = require('./desktop')({ WS, json, body, ai: aiHandle });
+// Thư viện plugin: plugins/<id>/deskwren-plugin.json; lệnh plugin cất trong thư viện, AI gọi khi cần (deskwren_find, deskwren_run)
 // S Terminal: terminal trong Studio (nhóm Công cụ), lệnh terminal_run cho AI luôn hỏi trước
-const termHandle = require('./socinterminal')({ WS, json, body, ai: aiHandle });
+const termHandle = require('./terminal')({ WS, json, body, ai: aiHandle });
 const pluginsHandle = require('./plugins')({ WS, ROOT, json, body, ai: aiHandle });
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   // Chặn truy cập từ trang web lạ / DNS rebinding: chỉ nhận Host và Origin là local
   const hostOk = /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host || '');
   const origin = req.headers.origin;
-  // Tiện ích Socin (chrome-extension://) chỉ được gọi các đường /api/browser/ dành riêng và phải có khoá ghép cặp (socinbrowser.js kiểm tra).
+  // Tiện ích Deskwren (chrome-extension://) chỉ được gọi các đường /api/browser/ dành riêng và phải có khoá ghép cặp (browser.js kiểm tra).
   const extOk = !!origin && /^(chrome|moz)-extension:\/\/[a-z0-9-]{10,64}$/i.test(origin) && browserHandle.extPath(u.pathname);
   const originOk = !origin || /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin) || extOk;
   if (!hostOk || (req.method !== 'GET' && !originOk) || (origin && /-extension:/.test(origin) && !extOk)) return json(res, 403, { error: 'forbidden' });
@@ -502,13 +502,13 @@ const server = http.createServer(async (req, res) => {
   } catch (e) { json(res, 500, { error: String(e.message || e) }); }
 });
 // Cổng bận vì một S Hub khác đang chạy cùng workspace (vd bản cũ chưa tắt): không mở bản thứ hai ở cổng khác,
-// vì hai bản cùng chạy Socin CI, giao diện vẫn gọi bản cũ ở cổng cũ.
+// vì hai bản cùng chạy Deskwren CI, giao diện vẫn gọi bản cũ ở cổng cũ.
 async function sameStudioOn(port) {
   try { const r = await fetch(`http://127.0.0.1:${port}/api/env`, { signal: AbortSignal.timeout(1500) }); const j = await r.json(); return j && j.workspace === WS ? j : null; } catch { return null; }
 }
 function listen(port, tries) {
   server.once('error', async (e) => {
-    if (e.code === 'EADDRINUSE' && !process.env.SOCIN_DESKTOP) {
+    if (e.code === 'EADDRINUSE' && !process.env.DESKWREN_DESKTOP) {
       const other = await sameStudioOn(port);
       if (other) {
         console.error(`\nDeskwren đang chạy sẵn ở http://127.0.0.1:${port} cho workspace này${other.pid ? ` (tiến trình ${other.pid}${other.started ? ', mở lúc ' + new Date(other.started).toLocaleString() : ''})` : ''}.\nKhông mở thêm bản thứ hai. Muốn chạy bản mới: tắt bản kia trước${other.pid ? ` (kill ${other.pid})` : ''} rồi chạy lại lệnh này.`);

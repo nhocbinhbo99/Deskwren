@@ -15,7 +15,7 @@ module.exports = function init({ WS, cfg, json, body }) {
   Object.keys(DEFAULT_LABELS).forEach((k) => fs.mkdirSync(path.join(ROOT, k), { recursive: true }));
   // Nguồn ngoài (chỉ đọc): mặc định thư mục build của Build Hub nếu có
   const externals = () => {
-    const list = Array.isArray(cfg.fileSources) ? cfg.fileSources : [{ category: 'build', label: 'App đã build', path: '~/SocinBuilds/_out' }];
+    const list = Array.isArray(cfg.fileSources) ? cfg.fileSources : [{ category: 'build', label: 'App đã build', path: '~/DeskwrenBuilds/_out' }];
     return list.map((s) => ({ category: String(s.category || 'build').replace(/[^\w-]/g, ''), label: s.label, dir: path.resolve(expand(s.path)) })).filter((s) => { try { return fs.statSync(s.dir).isDirectory(); } catch { return false; } });
   };
   const slug = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);

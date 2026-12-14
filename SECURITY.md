@@ -4,4 +4,4 @@ Nếu bạn phát hiện lỗ hổng bảo mật, **đừng mở issue công kha
 
 Chúng tôi sẽ phản hồi trong vòng 7 ngày và báo cho bạn khi bản sửa được phát hành.
 
-Phạm vi: Deskwren (mã trong repo này). Lỗi của dịch vụ cloud Socin hãy báo cho Socin.
+Phạm vi: Deskwren (mã trong repo này). Lỗi của dịch vụ cloud Deskwren hãy báo cho Deskwren.

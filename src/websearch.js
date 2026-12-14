@@ -1,10 +1,10 @@
-// Deskwren: tìm web ngay trên máy, để AI tự tìm khi cần mà không phụ thuộc admin Socin đã bật tìm web hay chưa.
-// Thứ tự trong lệnh web_search (socinai.js): máy chủ Socin (nếu đã đăng nhập và admin đã bật) → nguồn trên máy này.
+// Deskwren: tìm web ngay trên máy, để AI tự tìm khi cần mà không phụ thuộc admin Deskwren đã bật tìm web hay chưa.
+// Thứ tự trong lệnh web_search (assistant.js): máy chủ Deskwren (nếu đã đăng nhập và admin đã bật) → nguồn trên máy này.
 // Nguồn trên máy:
 //   - duckduckgo: không cần khoá (đọc trang kết quả bản HTML của DuckDuckGo). Mặc định, đủ dùng cá nhân; có thể bị chặn nếu tìm dồn dập.
 //   - brave / tavily: khoá API riêng của người dùng (gói miễn phí), ổn định hơn.
 //   - searxng: máy SearXNG tự host (cần bật định dạng json).
-// Cấu hình lưu ở <workspace>/socin-studio/websearch.json (mode 600), không dùng .env. Kết quả cùng định dạng với máy chủ Socin
+// Cấu hình lưu ở <workspace>/deskwren-studio/websearch.json (mode 600), không dùng .env. Kết quả cùng định dạng với máy chủ Deskwren
 // ("[1] tiêu đề — địa chỉ") để khung chat hiện chip Nguồn như cũ.
 
 const LIMITS = { queryChars: 300, maxResults: 10, snippetChars: 400, cacheMs: 10 * 60 * 1000 };
@@ -14,8 +14,8 @@ const PROVIDERS = {
   tavily: { label: 'Tavily', needsKey: true, needsUrl: false, help: 'Tạo khoá tvly-… ở app.tavily.com (1.000 lượt/tháng miễn phí).' },
   searxng: { label: 'SearXNG tự host', needsKey: false, needsUrl: true, help: 'Địa chỉ máy SearXNG, ví dụ http://127.0.0.1:8888; cần bật định dạng json trong settings.yml (search.formats).' },
 };
-// Nguồn: auto = máy chủ Socin trước (khi đã đăng nhập và admin bật), không được thì tìm trên máy; socin = chỉ máy chủ Socin; device = chỉ trên máy.
-const SOURCES = ['auto', 'socin', 'device'];
+// Nguồn: auto = máy chủ Deskwren trước (khi đã đăng nhập và admin bật), không được thì tìm trên máy; deskwren = chỉ máy chủ Deskwren; device = chỉ trên máy.
+const SOURCES = ['auto', 'deskwren', 'device'];
 
 class SearchError extends Error { constructor(m, code = 502) { super(m); this.code = code; } }
 
@@ -84,7 +84,7 @@ async function search(cfg, q, n = 6, lang = 'vi', fetchImpl = fetch) {
   const lg = /^[a-z]{2}$/.test(String(lang || '')) ? lang : 'vi';
   const call = async (url, init, as = 'json') => {
     let r;
-    try { r = await fetchImpl(url, { ...init, headers: { accept: as === 'json' ? 'application/json' : 'text/html', 'user-agent': as === 'json' ? 'socin-studio' : UA, ...(init.headers || {}) }, signal: AbortSignal.timeout(20000) }); }
+    try { r = await fetchImpl(url, { ...init, headers: { accept: as === 'json' ? 'application/json' : 'text/html', 'user-agent': as === 'json' ? 'deskwren-studio' : UA, ...(init.headers || {}) }, signal: AbortSignal.timeout(20000) }); }
     catch { throw new SearchError(c.provider === 'searxng' ? 'Không kết nối được máy SearXNG (kiểm tra địa chỉ)' : 'Không kết nối được dịch vụ tìm web (mất mạng?)'); }
     if (!r.ok && !(c.provider === 'duckduckgo' && r.status === 202)) {
       const why = r.status === 401 || r.status === 403 ? 'Dịch vụ tìm web từ chối khoá (sai, hết hạn, hoặc SearXNG chưa bật định dạng json)' : r.status === 429 ? 'Dịch vụ tìm web đang giới hạn tốc độ hoặc hết hạn mức tháng' : `Dịch vụ tìm web trả lỗi ${r.status}`;
@@ -113,7 +113,7 @@ async function search(cfg, q, n = 6, lang = 'vi', fetchImpl = fetch) {
   return hits;
 }
 
-/** Kết quả dạng chữ có đánh số để model trích nguồn [1], [2]… (giống máy chủ Socin). */
+/** Kết quả dạng chữ có đánh số để model trích nguồn [1], [2]… (giống máy chủ Deskwren). */
 function hitsText(q, hits, via) {
   if (!hits.length) return `Không có kết quả cho "${q}". Thử từ khoá khác (có thể bằng tiếng Anh).`;
   return [`Kết quả tìm web cho "${q}"${via ? ` (${via})` : ''} (trích nguồn bằng [số](địa chỉ); cần chi tiết thì đọc trang bằng web_read):`, ...hits.map((h, i) => `[${i + 1}] ${h.title} — ${h.url}${h.published ? ` (${h.published})` : ''}\n${h.snippet}`)].join('\n\n');

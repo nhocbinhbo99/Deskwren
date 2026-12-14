@@ -1,5 +1,5 @@
 const PORT = require('./testport.js'); const PORT_4797 = PORT();
-// Test Socin CI: GitHub giả (API + repo git cục bộ), không cần mạng.
+// Test Deskwren CI: GitHub giả (API + repo git cục bộ), không cần mạng.
 const { spawn, execSync } = require('child_process'); const http = require('http'); const fs = require('fs'); const os = require('os'); const path = require('path'); const crypto = require('crypto');
 const Y = require('../src/ciyaml');
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'shubci-')); const WS = path.join(T, 'ws'); const GIT = path.join(T, 'git');
@@ -69,7 +69,7 @@ on:
   push:
     branches: [main]
 env:
-  APP: socin
+  APP: deskwren
 jobs:
   check:
     name: Trên máy GitHub
@@ -188,7 +188,7 @@ jobs:
       - run: echo SHOULD_NOT_RUN_FLUTTER
 `;
 mkRepo('delta', { '.github/workflows/ci.yml': DELTA_WF, 'package.json': JSON.stringify({ name: 'delta', packageManager: 'pnpm@7.33.0' }), 'pnpm-lock.yaml': 'lockfileVersion: 5.4\n' });
-mkRepo('gamma', { '.socin-ci.yml': 'env:\n  G: gamma\nsteps:\n  - echo "socin-ci-file $G"\n  - name: Bước hai\n    run: echo buoc-hai\n' });
+mkRepo('gamma', { '.deskwren-ci.yml': 'env:\n  G: gamma\nsteps:\n  - echo "deskwren-ci-file $G"\n  - name: Bước hai\n    run: echo buoc-hai\n' });
 
 // ---------- GitHub API giả ----------
 const now = () => new Date().toISOString();
@@ -197,7 +197,7 @@ const pulls = { alpha: [] }; const statuses = []; let cmpFiles = [{ filename: 'R
 const head = (name, br) => sh(`git rev-parse refs/heads/${br}`, path.join(GIT, 'lucid', name + '.git'));
 const api = http.createServer(async (q, r) => {
   hits++;
-  // GET / không token: S Hub quét cổng local tìm app web, không phải Socin CI
+  // GET / không token: S Hub quét cổng local tìm app web, không phải Deskwren CI
   if (q.headers.authorization !== 'Bearer ' + TOKEN) { if (q.url !== '/') authBad++; r.writeHead(401); return r.end('{"message":"Bad credentials"}'); }
   const u = new URL(q.url, 'http://x'); const p = u.pathname; let b = ''; for await (const c of q) b += c;
   const send = (code, obj) => {
@@ -218,7 +218,7 @@ const api = http.createServer(async (q, r) => {
   send(404, { message: 'Not Found ' + p });
 });
 
-// npx giả: ghi lại lệnh để biết Socin CI gọi đúng bản pnpm (không cần mạng)
+// npx giả: ghi lại lệnh để biết Deskwren CI gọi đúng bản pnpm (không cần mạng)
 const FAKEBIN = path.join(T, 'fakebin'); fs.mkdirSync(FAKEBIN, { recursive: true });
 fs.writeFileSync(path.join(FAKEBIN, 'npx'), '#!/bin/sh\necho "FAKE_NPX $*"\n', { mode: 0o755 });
 fs.writeFileSync(path.join(FAKEBIN, 'rustup'), '#!/bin/sh\necho "FAKE_RUSTUP $*"\n', { mode: 0o755 });
@@ -231,7 +231,7 @@ api.listen(0, async () => {
   const srv = spawn('node', ['src/server.js'], { cwd: path.join(__dirname, '..'), env: { ...process.env, SHUB_CONFIG: path.join(T, 'c.json'), SHUB_NO_TIMER: '1', SHUB_NO_SGAME_BOOT: '1', SHUB_GH_API: 'http://127.0.0.1:' + api.address().port, SHUB_CI_GIT_BASE: 'file://' + GIT, SHUB_CI_PLATFORM: 'darwin', PATH: FAKEBIN + ':' + process.env.PATH, SHUB_CI_NO_GH_CLI: '1', GITHUB_TOKEN: TOKEN }, stdio: ['ignore', 'ignore', 'inherit'] });
   await sleep(1000);
   try {
-    ok((await req('/api/apps')).j.apps.some((a) => a.id === 'ci' && a.type === 'internal'), 'Socin CI có trong danh sách công cụ');
+    ok((await req('/api/apps')).j.apps.some((a) => a.id === 'ci' && a.type === 'internal'), 'Deskwren CI có trong danh sách công cụ');
     ok((await req('/ci.html')).s === 200, 'trang ci.html mở được');
     let st = (await req('/api/ci/status')).j;
     ok(st.hasToken && st.accounts[0].login === 'lucid' && !st.enabled, 'một token chung, đọc được tài khoản, mặc định đang tắt');
@@ -255,12 +255,12 @@ api.listen(0, async () => {
     ok(/PUSH_ONLY_STEP/.test(log) && /event=push sha=/.test(log) && /tool-chay/.test(log), 'GITHUB_ENV, GITHUB_PATH, ${{ github.* }} và bước if theo sự kiện');
     ok(/ONG_LENH_OK/.test(log) && j.run.jobs.find((x) => x.name === 'Kiểm tra trên Mac').steps.find((s) => /pipefail/.test(s.name)).state === 'failure', 'không ghi shell → bash -e (ống lệnh grep -q không bị đỏ như GitHub); shell: bash → có pipefail');
     ok(/ver=1\.2\.3/.test(log), 'outputs của bước → outputs của job → needs.<job>.outputs');
-    ok(!log.includes(SECRET) && /postgres:\/\/u:\*\*\*@/.test(log) && !log.includes(TOKEN) && /app=socin tok=\[\]/.test(log), 'secrets được thay vào lệnh nhưng che *** trong nhật ký, env cấp workflow có hiệu lực, token GitHub không lọt vào lệnh');
+    ok(!log.includes(SECRET) && /postgres:\/\/u:\*\*\*@/.test(log) && !log.includes(TOKEN) && /app=deskwren tok=\[\]/.test(log), 'secrets được thay vào lệnh nhưng che *** trong nhật ký, env cấp workflow có hiệu lực, token GitHub không lọt vào lệnh');
     ok(j.run.jobs.find((x) => x.name === 'Kiểm tra trên Mac').steps.some((s) => s.state === 'skipped' && /Linux/.test(s.note)), 'bỏ qua lệnh apt-get trên Mac');
     ok(!/SHOULD_NOT_RUN_SELFHOSTED_LINUX/.test(log) && /runner tự host/.test(log), 'job [self-hosted, linux] không chạy trên Mac');
     ok(!/SHOULD_NOT_RUN_RELEASE_STEP|SHOULD_NOT_RUN_GH_RELEASE/.test(log) && /ghcfg=.*gh-empty/.test(log) && j.run.jobs.find((x) => x.name === 'ship').steps.filter((x) => /phát hành/.test(x.note)).length === 2, 'mặc định chặn bước phát hành (tên hoặc lệnh gh release), gh CLI không dùng đăng nhập có sẵn');
     let ss = statuses.filter((x) => x.sha === sha1);
-    ok(ss.length === 2 && ss[0].state === 'pending' && ss[1].state === 'success' && ss.every((x) => x.context === 'Socin CI'), 'báo GitHub: pending rồi success, tên "Socin CI"');
+    ok(ss.length === 2 && ss[0].state === 'pending' && ss[1].state === 'success' && ss.every((x) => x.context === 'Deskwren CI'), 'báo GitHub: pending rồi success, tên "Deskwren CI"');
 
     // PR mới (nhánh feature) → chạy, job image (chỉ push) bị bỏ
     const sha2 = commit('alpha', { 'a.txt': 'pr' }, 'tinh nang', 'feat/x');
@@ -269,10 +269,10 @@ api.listen(0, async () => {
     pl = (await req('/api/ci/poll', {})).j; ok(pl.queued.length === 1, 'PR mới mở (kể cả nháp) → xếp lượt dù repo không có push mới lên main');
     j = await waitRun(pl.queued[0]);
     ok(j.run.state === 'success' && j.run.kind === 'pr' && j.run.pr === 7 && !/PUSH_ONLY_STEP/.test(j.log) && /event=pull_request/.test(j.log), 'lượt PR đạt, sự kiện là pull_request');
-    ok(statuses.filter((x) => x.sha === sha2 && x.context === 'Socin CI').map((x) => x.state).join() === 'pending,success', 'báo trạng thái lên commit của PR');
-    // Kiểm định PR (tầng 3): dấu kiểm riêng "Socin Kiểm định", diff sạch → đạt
-    for (let i = 0; i < 50 && statuses.filter((x) => x.sha === sha2 && x.context === 'Socin Kiểm định').length < 2; i++) await sleep(100);
-    ok(statuses.filter((x) => x.sha === sha2 && x.context === 'Socin Kiểm định').map((x) => x.state).join() === 'pending,success', 'Kiểm định PR: dấu kiểm riêng "Socin Kiểm định" pending → success khi diff sạch');
+    ok(statuses.filter((x) => x.sha === sha2 && x.context === 'Deskwren CI').map((x) => x.state).join() === 'pending,success', 'báo trạng thái lên commit của PR');
+    // Kiểm định PR (tầng 3): dấu kiểm riêng "Deskwren Kiểm định", diff sạch → đạt
+    for (let i = 0; i < 50 && statuses.filter((x) => x.sha === sha2 && x.context === 'Deskwren Kiểm định').length < 2; i++) await sleep(100);
+    ok(statuses.filter((x) => x.sha === sha2 && x.context === 'Deskwren Kiểm định').map((x) => x.state).join() === 'pending,success', 'Kiểm định PR: dấu kiểm riêng "Deskwren Kiểm định" pending → success khi diff sạch');
     let rv = (await req('/api/ci/run?id=' + encodeURIComponent(pl.queued[0]))).j.run;
     ok(rv.reviewDetail && rv.reviewDetail.state === 'success' && rv.review.state === 'success' && /Không lỗi chặn/.test(rv.review.line), 'Kiểm định lưu kết quả trong lượt chạy');
     // diff có token GitHub + .env + dấu xung đột → chặn, đăng bình luận khi bật
@@ -280,7 +280,7 @@ api.listen(0, async () => {
     cmpFiles = [{ filename: 'src/cfg.js', status: 'modified', patch: '@@ -1,1 +1,3 @@\n x\n+const t = "ghp_' + 'A'.repeat(36) + '";\n+<<<<<<< HEAD' }, { filename: '.env', status: 'added', patch: '@@ -0,0 +1 @@\n+A=1' }, { filename: 'test/a.test.js', status: 'modified', patch: '@@ -1 +1 @@\n+it.skip("x", () => {})' }];
     const rr = (await req('/api/ci/rerun', { id: pl.queued[0] })).j; await waitRun(rr.id);
     for (let i = 0; i < 50 && !comments.length; i++) await sleep(100);
-    const last = statuses.filter((x) => x.sha === sha2 && x.context === 'Socin Kiểm định').pop();
+    const last = statuses.filter((x) => x.sha === sha2 && x.context === 'Deskwren Kiểm định').pop();
     rv = (await req('/api/ci/run?id=' + encodeURIComponent(rr.id))).j.run.reviewDetail;
     ok(last.state === 'failure' && /3 lỗi chặn/.test(last.description) && /1 cảnh báo/.test(last.description), 'Kiểm định chặn: token GitHub lộ, file .env, dấu xung đột (cảnh báo .skip): ' + (last && last.description));
     ok(rv && rv.findings.some((f) => f.file === 'src/cfg.js' && f.line === 2 && /token GitHub/.test(f.msg)) && !JSON.stringify(rv).includes('A'.repeat(36)), 'Kiểm định chỉ ra file:dòng, không lưu lại giá trị token');
@@ -296,7 +296,7 @@ api.listen(0, async () => {
     ok(j.run.state === 'failure' && /npm run test/.test(j.run.description) && /chay-test-beta/.test(j.log) && /tự nhận/.test(j.run.source), 'không có workflow → tự nhận npm test, test lỗi → đỏ: ' + j.run.description);
     ok(statuses.filter((s) => s.repo === 'beta').pop().state === 'failure', 'báo failure lên GitHub');
 
-    // gamma: .socin-ci.yml
+    // gamma: .deskwren-ci.yml
     x = (await req('/api/ci/run', { full: 'gamma' })).j; ok(x.error && /Tên repo/.test(x.error), 'tên repo sai dạng bị chặn');
     // pnpm/action-setup + setup-python: máy thiếu đúng bản pnpm và Python chặn pip (PEP 668) vẫn chạy được
     x = (await req('/api/ci/run', { full: 'lucid/delta' })).j; j = await waitRun(x.id, 90000);
@@ -307,7 +307,7 @@ api.listen(0, async () => {
     const fl = j.run.jobs.find((y) => y.name === 'fl');
     ok(fl.state === 'failure' && /chưa cài Flutter/.test(fl.steps[0].note) && !/SHOULD_NOT_RUN_FLUTTER/.test(j.log), 'máy thiếu công cụ của setup-* → báo rõ, không chạy tiếp như đã xong');
     x = (await req('/api/ci/run', { full: 'lucid/gamma' })).j; j = await waitRun(x.id);
-    ok(j.run.state === 'success' && /socin-ci-file gamma/.test(j.log) && /buoc-hai/.test(j.log) && j.run.source === '.socin-ci.yml', 'đọc lệnh từ .socin-ci.yml');
+    ok(j.run.state === 'success' && /deskwren-ci-file gamma/.test(j.log) && /buoc-hai/.test(j.log) && j.run.source === '.deskwren-ci.yml', 'đọc lệnh từ .deskwren-ci.yml');
 
     // lệnh riêng nhập trong Deskwren + biến vars
     ok((await req('/api/ci/repo', { full: 'lucid/beta', commands: 'echo lenh-rieng-$MY\n# chú thích\necho xong', vars: { 'BAD NAME': 1 } })).s === 400, 'tên biến sai bị chặn');
@@ -339,12 +339,12 @@ api.listen(0, async () => {
     x = (await req('/api/ci/run', { full: 'lucid/beta' })).j; j = await waitRun(x.id);
     ok(j.run.state === 'success' && /Xoá khoá git còn sót: \.git\/shallow\.lock/.test(j.log) && !fs.existsSync(path.join(betaDir, '.git', 'index.lock')), 'tự xoá shallow.lock, index.lock còn sót rồi kéo mã bình thường: ' + j.run.description);
     const other = spawn('sleep', ['30']);
-    fs.writeFileSync(path.join(WS, 'ci', 'repos', 'lucid__beta.socinci-lock'), String(other.pid));
+    fs.writeFileSync(path.join(WS, 'ci', 'repos', 'lucid__beta.deskwrenci-lock'), String(other.pid));
     x = (await req('/api/ci/run', { full: 'lucid/beta' })).j; j = await waitRun(x.id);
     ok(j.run.state === 'error' && /Deskwren khác/.test(j.run.description) && !/token/.test(j.run.description), 'repo đang bị Deskwren khác giữ → báo đúng nguyên nhân: ' + j.run.description);
     other.kill(); await sleep(200);
     x = (await req('/api/ci/run', { full: 'lucid/beta' })).j; j = await waitRun(x.id);
-    ok(j.run.state === 'success' && !fs.existsSync(path.join(WS, 'ci', 'repos', 'lucid__beta.socinci-lock')), 'khoá của tiến trình đã tắt được bỏ qua, chạy xong thì nhả khoá');
+    ok(j.run.state === 'success' && !fs.existsSync(path.join(WS, 'ci', 'repos', 'lucid__beta.deskwrenci-lock')), 'khoá của tiến trình đã tắt được bỏ qua, chạy xong thì nhả khoá');
 
     // commit lên nhánh phụ (workflow chỉ chạy cho main → bỏ qua), rồi gộp fast-forward vào main cùng commit → main vẫn chạy
     await req('/api/ci/settings', { allBranches: true });

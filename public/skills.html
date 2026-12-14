@@ -27,7 +27,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)
 #msg{position:fixed;right:20px;bottom:20px;background:var(--card);border:1px solid var(--line);padding:10px 14px;border-radius:10px;box-shadow:var(--shadow);max-width:440px;z-index:5}[hidden]{display:none!important}
 @media(max-width:760px){.wrap{grid-template-columns:1fr}nav{border-right:0;border-bottom:1px solid var(--line);display:flex;overflow-x:auto}nav button{width:auto;white-space:nowrap}nav .c{display:none}}
 </style></head><body>
-<div class="top"><h1>🧩 Skill & MCP</h1><input id="q" placeholder="Tìm skill, quy trình, lệnh MCP trong mọi sản phẩm…" autocomplete="off"><button id="bReload" class="ghost">↻ Tải lại từ Socin</button><span class="src" id="src"></span></div>
+<div class="top"><h1>🧩 Skill & MCP</h1><input id="q" placeholder="Tìm skill, quy trình, lệnh MCP trong mọi sản phẩm…" autocomplete="off"><button id="bReload" class="ghost">↻ Tải lại từ Deskwren</button><span class="src" id="src"></span></div>
 <div class="wrap"><nav id="nav"></nav><main id="main"><div class="empty">Đang tải thư viện…</div></main></div>
 <div id="msg" hidden></div>
 <script>
@@ -42,13 +42,13 @@ let L=null,cur=localStorage.getItem('skills_cur')||'',tab='skill';
 
 async function load(refresh){
   try{L=await api('/api/ai/library'+(refresh?'?refresh=1':''))}catch(e){$('main').innerHTML=`<div class="card err">Không đọc được thư viện: ${E(e.message)}</div>`;return}
-  const src={socin:'Lấy từ Socin vừa xong',cache:'Bản lưu trên máy'+(L.updated?' ('+new Date(L.updated).toLocaleString('vi-VN')+')':''),offline:'Chưa có thư viện'}[L.source]||L.source;
+  const src={deskwren:'Lấy từ Deskwren vừa xong',cache:'Bản lưu trên máy'+(L.updated?' ('+new Date(L.updated).toLocaleString('vi-VN')+')':''),offline:'Chưa có thư viện'}[L.source]||L.source;
   $('src').innerHTML=E(src)+(L.error?` · <span class="err">${E(L.error)}</span>`:'');
   if(!L.products.some(p=>p.id===cur))cur=(L.products[0]||{}).id||'';
   render();
 }
 const live=()=>new Map(L.tools.map(t=>[t.name,t]));
-// Lệnh trong thư viện ứng với lệnh đang có trên máy: tên trùng (lệnh Deskwren, Socin) hoặc mcp_<máy chủ>__<tên> (S Draw và MCP khác).
+// Lệnh trong thư viện ứng với lệnh đang có trên máy: tên trùng (lệnh Deskwren, Deskwren) hoặc mcp_<máy chủ>__<tên> (S Draw và MCP khác).
 function liveOf(t,m){return m.get(t.name)||m.get(`mcp_${t.server}__${t.name}`)||null}
 const offSkill=id=>L.off.skills.includes(id);
 function sw(kind,id,on,dis){return`<label class="sw" title="${on?'Đang bật, bấm để tắt':'Đang tắt, bấm để bật'}"><input type="checkbox" data-kind="${kind}" data-id="${E(id)}" ${on?'checked':''} ${dis?'disabled':''}><span></span></label>`}
@@ -68,7 +68,7 @@ function render(){
     }
     $('main').innerHTML=html||'<div class="empty">Không thấy gì khớp.</div>';return;
   }
-  const p=L.products.find(x=>x.id===cur);if(!p){$('main').innerHTML='<div class="card">Chưa có thư viện. Đăng nhập Socin (máy chủ bản 0.168.0 trở lên) rồi bấm Tải lại.</div>';return}
+  const p=L.products.find(x=>x.id===cur);if(!p){$('main').innerHTML='<div class="card">Chưa có thư viện. Đăng nhập Deskwren (máy chủ bản 0.168.0 trở lên) rồi bấm Tải lại.</div>';return}
   const c=p.counts||{};
   let html=`<div class="card"><div class="head"><div class="ic">${E(p.icon)}</div><div><h3>${E(p.name)}</h3><div class="mut">${E(p.summary)}</div><div class="mut" style="font-size:12.5px;margin-top:4px">Repo: ${(p.repos||[]).map(E).join(', ')} · ${c.skill||0} skill · ${c.playbook||0} quy trình · ${c.rule||0} luật · ${c.mcp||0} lệnh MCP</div></div></div>`;
   if(!p.ai){$('main').innerHTML=html+'<div style="margin-top:10px">Sản phẩm này cố ý không có skill hay lệnh nào cho AI.</div></div>';return}

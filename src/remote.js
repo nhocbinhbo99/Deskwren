@@ -1,6 +1,6 @@
-// S Remote: điều khiển máy Windows của chính bạn từ Mac này bằng RustDesk, theo danh sách máy trong Socin (Điều khiển từ xa).
-// Liên kết theo tài khoản Socin qua kết nối của S Creator (khoá spcr_ của admin hoặc chủ doanh nghiệp). Khoá không bao giờ trả về trình duyệt.
-// Socin không giữ mật khẩu RustDesk: lần đầu kết nối RustDesk hỏi mật khẩu, tick "Remember password" là lần sau vào thẳng.
+// S Remote: điều khiển máy Windows của chính bạn từ Mac này bằng RustDesk, theo danh sách máy trong Deskwren (Điều khiển từ xa).
+// Liên kết theo tài khoản Deskwren qua kết nối của S Creator (khoá spcr_ của admin hoặc chủ doanh nghiệp). Khoá không bao giờ trả về trình duyệt.
+// Deskwren không giữ mật khẩu RustDesk: lần đầu kết nối RustDesk hỏi mật khẩu, tick "Remember password" là lần sau vào thẳng.
 const fs = require('fs');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
@@ -10,19 +10,19 @@ module.exports = function init({ WS, json, body }) {
   const bad = (m, s = 400) => { const e = new Error(m); e.status = s; throw e; };
   const rj = (p, d) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return d; } };
   const CRF = path.join(WS, 'creator', 'settings.json');
-  const link = () => { const c = (rj(CRF, {}) || {}).socin || {}; return c.baseUrl && c.token ? { baseUrl: String(c.baseUrl).replace(/\/+$/, ''), token: c.token } : null; };
+  const link = () => { const c = (rj(CRF, {}) || {}).deskwren || {}; return c.baseUrl && c.token ? { baseUrl: String(c.baseUrl).replace(/\/+$/, ''), token: c.token } : null; };
   const OPEN = process.env.SHUB_OPEN_BIN || 'open';
   const BREW = process.env.SHUB_BREW_BIN || 'brew';
   const APPS = process.env.SHUB_APPS_DIR || '/Applications';
   const has = (bin) => spawnSync('which', [bin]).status === 0;
 
-  async function socin(method, p, payload) {
-    const l = link(); if (!l) bad('Chưa liên kết Socin: mở S Creator → Kết nối, nhập địa chỉ Socin và khoá S Creator của admin hoặc chủ doanh nghiệp.', 409);
+  async function deskwren(method, p, payload) {
+    const l = link(); if (!l) bad('Chưa liên kết Deskwren: mở S Creator → Kết nối, nhập địa chỉ Deskwren và khoá S Creator của admin hoặc chủ doanh nghiệp.', 409);
     let r;
     try { r = await fetch(l.baseUrl + '/api/integration/creator/remote-devices' + p, { method, headers: { authorization: 'Bearer ' + l.token, 'content-type': 'application/json' }, body: payload ? JSON.stringify(payload) : undefined, signal: AbortSignal.timeout(15000) }); }
-    catch (e) { bad('Không gọi được Socin: ' + (e.message || e), 502); }
+    catch (e) { bad('Không gọi được Deskwren: ' + (e.message || e), 502); }
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) bad(r.status === 403 ? (j.message || 'Khoá S Creator không phải của admin hoặc chủ doanh nghiệp.') : r.status === 404 ? (p ? 'Không thấy máy này trên Socin.' : 'Bản Socin này chưa có Điều khiển từ xa cho Deskwren (cần 0.161.0 trở lên).') : r.status === 401 ? 'Socin từ chối khoá S Creator: kiểm tra tab Kết nối của S Creator.' : (j.message || `Socin trả lỗi HTTP ${r.status}`), r.status === 400 ? 400 : 502);
+    if (!r.ok) bad(r.status === 403 ? (j.message || 'Khoá S Creator không phải của admin hoặc chủ doanh nghiệp.') : r.status === 404 ? (p ? 'Không thấy máy này trên Deskwren.' : 'Bản Deskwren này chưa có Điều khiển từ xa cho Deskwren (cần 0.161.0 trở lên).') : r.status === 401 ? 'Deskwren từ chối khoá S Creator: kiểm tra tab Kết nối của S Creator.' : (j.message || `Deskwren trả lỗi HTTP ${r.status}`), r.status === 400 ? 400 : 502);
     return j;
   }
 
@@ -58,12 +58,12 @@ module.exports = function init({ WS, json, body }) {
     try {
       if (r === 'status') return json(res, 200, { link: link() ? { baseUrl: link().baseUrl } : null, tools: tools(), job: job && { what: job.what, running: job.running, ok: job.ok, error: job.error } }), true;
       if (r === 'logs') return json(res, 200, { lines: LOG }), true;
-      if (r === 'devices' && !post) return json(res, 200, await socin('GET', '')), true;
+      if (r === 'devices' && !post) return json(res, 200, await deskwren('GET', '')), true;
       if (!post) return json(res, 404, { error: 'not found' }), true;
       const b = await body(req);
-      if (r === 'devices') { const out = await socin('POST', '', { name: b.name, mode: b.mode, server_host: b.server_host, server_key: b.server_key }); out.saved = saveInstaller(out.installer); return json(res, 201, out), true; }
+      if (r === 'devices') { const out = await deskwren('POST', '', { name: b.name, mode: b.mode, server_host: b.server_host, server_key: b.server_key }); out.saved = saveInstaller(out.installer); return json(res, 201, out), true; }
       const m = /^devices\/([0-9a-f-]{36})\/install$/i.exec(r);
-      if (m) { const out = await socin('POST', '/' + m[1] + '/install', {}); out.saved = saveInstaller(out.installer); return json(res, 200, out), true; }
+      if (m) { const out = await deskwren('POST', '/' + m[1] + '/install', {}); out.saved = saveInstaller(out.installer); return json(res, 200, out), true; }
       if (r === 'connect') {
         const t = String(b.target || '').trim(); if (!TARGET.test(t)) bad('Địa chỉ kết nối không hợp lệ.');
         if (!tools().rustdesk && !process.env.SHUB_APPS_DIR) bad('Mac này chưa có RustDesk: bấm "Cài RustDesk".');

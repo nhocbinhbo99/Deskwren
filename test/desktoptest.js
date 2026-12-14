@@ -1,9 +1,9 @@
-// Test Điều khiển ứng dụng máy tính (socindesktop.js): mặc định tắt và ẩn lệnh, bật/tắt, chặn Facebook/trình duyệt/mật khẩu,
+// Test Điều khiển ứng dụng máy tính (desktop.js): mặc định tắt và ẩn lệnh, bật/tắt, chặn Facebook/trình duyệt/mật khẩu,
 // ref phải từ lần chụp của Studio, chữ gõ đi qua stdin, mỗi thao tác cần đồng ý (không "Luôn cho phép"), cổng MCP không thấy lệnh.
 // Không cần agent-desktop thật (giả lập lệnh); nếu có AGENT_DESKTOP_BIN thì thử thêm "status" với bản thật.
 const fs = require('fs'); const os = require('os'); const path = require('path');
-const socinAi = require('../src/socinai.js');
-const socinDesktop = require('../src/socindesktop.js');
+const deskwrenAi = require('../src/assistant.js');
+const deskwrenDesktop = require('../src/desktop.js');
 const AI = require('../public/aicore.js');
 let pass = 0, fail = 0; const ok = (c, m) => { c ? pass++ : (fail++, console.log('FAIL', m)); if (c) console.log('ok  ', m); };
 
@@ -13,17 +13,17 @@ const call = async (h, method, p, data) => { const res = {}; const req = { metho
 
 (async () => {
   // ---------- hàm thuần ----------
-  const D = socinDesktop;
+  const D = deskwrenDesktop;
   ok(D.blockedApp('Facebook') && D.blockedApp('Messenger') && D.blockedApp('Google Chrome') && D.blockedApp('Microsoft Edge') && D.blockedApp('Safari') && D.blockedApp('Cốc Cốc') && D.blockedApp('1Password 8') && D.blockedApp('Keychain Access'), 'chặn Facebook, trình duyệt, trình quản lý mật khẩu');
   ok(!D.blockedApp('Finder') && !D.blockedApp('Microsoft Excel') && !D.blockedApp('Notepad') && !D.blockedApp('MISA SME'), 'không chặn ứng dụng thường');
   const ix = D.indexTree({ role: 'window', name: 'Doanh thu.xlsx', children: [{ role: 'button', name: 'Lưu', ref_id: '@s1:e1' }, { role: 'group', children: [{ role: 'secure text field', name: 'Mật khẩu', ref_id: '@s1:e2' }] }] });
   ok(ix.refs.size === 2 && ix.refs.get('@s1:e2').role === 'secure text field' && ix.titles[0] === 'Doanh thu.xlsx', 'đọc ref và tên cửa sổ từ cây');
-  const exists = (p) => p === path.join('/W', 'socin-studio', 'agent-desktop', 'node_modules', 'agent-desktop', 'bin', 'agent-desktop');
-  ok(D.findBin({ dir: path.join('/W', 'socin-studio'), env: { PATH: '/usr/bin' }, platform: 'darwin', exists }).endsWith(path.join('agent-desktop', 'bin', 'agent-desktop')), 'tìm bản cài riêng của Studio');
+  const exists = (p) => p === path.join('/W', 'deskwren-studio', 'agent-desktop', 'node_modules', 'agent-desktop', 'bin', 'agent-desktop');
+  ok(D.findBin({ dir: path.join('/W', 'deskwren-studio'), env: { PATH: '/usr/bin' }, platform: 'darwin', exists }).endsWith(path.join('agent-desktop', 'bin', 'agent-desktop')), 'tìm bản cài riêng của Studio');
   ok(D.findBin({ dir: 'C:/W', env: { PATH: '', APPDATA: 'C:/A' }, platform: 'win32', arch: 'x64', exists: (p) => p.endsWith('agent-desktop-win32-x64.exe') }).endsWith('agent-desktop-win32-x64.exe'), 'Windows: chạy thẳng tệp .exe (không qua cmd)');
 
   // ---------- module với Studio thật, agent-desktop giả lập ----------
-  const ai = socinAi({ WS, cfg: { port: 1 }, json, body: async () => ({}), ROOT: path.join(__dirname, '..') });
+  const ai = deskwrenAi({ WS, cfg: { port: 1 }, json, body: async () => ({}), ROOT: path.join(__dirname, '..') });
   const calls = [];
   const runImpl = async (args, opts = {}) => {
     calls.push({ args, stdin: opts.stdin });
@@ -38,7 +38,7 @@ const call = async (h, method, p, data) => { const res = {}; const req = { metho
     if (['click', 'type', 'press', 'scroll', 'launch', 'double-click'].includes(cmd)) return { ok: true, data: { action: cmd } };
     return { ok: false, error: { code: 'X', message: 'không hỗ trợ' } };
   };
-  const h = socinDesktop({ WS, json, body: async (req) => req._body || {}, ai, runImpl, binPath: '/fake/agent-desktop', platform: 'darwin' });
+  const h = deskwrenDesktop({ WS, json, body: async (req) => req._body || {}, ai, runImpl, binPath: '/fake/agent-desktop', platform: 'darwin' });
   const names = async () => (await ai.allTools(true)).map((t) => t.name);
 
   ok(!(await names()).some((n) => n.startsWith('desktop_')), 'mặc định tắt: model không thấy lệnh desktop_*');
@@ -50,7 +50,7 @@ const call = async (h, method, p, data) => { const res = {}; const req = { metho
   const tg = { method: 'POST', headers: {}, _body: { enabled: true } }; const tres = {};
   await h(tg, tres, new URL('http://x/api/desktop/toggle'));
   ok(tres.body.enabled === true && tres.body.permissions.accessibility.state === 'granted', 'bật được, đọc quyền Trợ năng');
-  ok((fs.statSync(path.join(WS, 'socin-studio', 'desktop.json')).mode & 0o777) === 0o600, 'desktop.json mode 600');
+  ok((fs.statSync(path.join(WS, 'deskwren-studio', 'desktop.json')).mode & 0o777) === 0o600, 'desktop.json mode 600');
 
   const all = await ai.allTools(true);
   const dn = all.filter((t) => t.name.startsWith('desktop_'));
@@ -59,7 +59,7 @@ const call = async (h, method, p, data) => { const res = {}; const req = { metho
   ok(dn.filter((t) => t.access !== 'read').every((t) => t.access === 'files' && t.noAlways === true && AI.needsAsk(t.access)), 'mọi thao tác đều hỏi, không có "Luôn cho phép"');
 
   // cổng MCP cho AI bên ngoài
-  fs.writeFileSync(path.join(WS, 'socin-studio', 'mcp.json'), JSON.stringify({ enabled: true, token: 'x'.repeat(30), mode: 'full' }));
+  fs.writeFileSync(path.join(WS, 'deskwren-studio', 'mcp.json'), JSON.stringify({ enabled: true, token: 'x'.repeat(30), mode: 'full' }));
   const tl = await ai.rpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
   ok(!tl.result.tools.some((t) => t.name.startsWith('desktop_')), 'cổng MCP S Hub không liệt kê desktop_*');
   const tc = await ai.rpc({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'desktop_launch', arguments: { app: 'Calculator' } } });
@@ -108,8 +108,8 @@ const call = async (h, method, p, data) => { const res = {}; const req = { metho
 
   // bản thật (tuỳ chọn)
   if (process.env.AGENT_DESKTOP_BIN) {
-    fs.writeFileSync(path.join(WS, 'socin-studio', 'desktop.json'), JSON.stringify({ enabled: true, bin: process.env.AGENT_DESKTOP_BIN }));
-    const real = socinDesktop({ WS, json, body: async () => ({}), ai: { register() {} } });
+    fs.writeFileSync(path.join(WS, 'deskwren-studio', 'desktop.json'), JSON.stringify({ enabled: true, bin: process.env.AGENT_DESKTOP_BIN }));
+    const real = deskwrenDesktop({ WS, json, body: async () => ({}), ai: { register() {} } });
     const s = await real.status();
     ok(s.installed && /^\d+\.\d+/.test(s.version || ''), `agent-desktop thật trả status (${s.version}, ${s.platform})`);
   }
