@@ -110,7 +110,7 @@ const build = async () => (await req('/api/apps')).j.apps.find((a) => a.id === '
     try {
       process.kill(Number(fs.readFileSync(path.join(T, 'bh.pid'), 'utf8')));
     } catch {}
-    fs.rmSync(T, { recursive: true, force: true });
+    fs.rmSync(T, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
     console.log(`\n${pass} đạt, ${fail} lỗi`);
     process.exit(fail ? 1 : 0);
   }

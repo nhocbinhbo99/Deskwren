@@ -36,6 +36,7 @@ const POSIX_ONLY = new Set([
   'remotetest.js', // cài RustDesk bằng brew, mở bằng open (macOS)
   'zoomtest.js', // npm giả là script bash
   'termtest.js', // terminal chạy /bin/sh
+  'vpstest.js', // ssh, crontab giả là script bash
 ]);
 
 const files = FILES.filter((f) => process.platform !== 'win32' || !POSIX_ONLY.has(f)).map((f) =>
