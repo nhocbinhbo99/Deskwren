@@ -349,6 +349,11 @@ const req = (p, o, headers = {}) =>
       (await call('write_file', { path: '.git/config', content: 'x' }, { mode: 'edit' })).isError,
       'không ghi vào .git',
     );
+    for (const p of ['.GIT/hooks/pre-commit', '.Git/config', 'vendor/lib/.git/config', '.git'])
+      ok((await call('write_file', { path: p, content: 'x' }, { mode: 'edit' })).isError, `không ghi vào ${p}`);
+    ok(!fs.existsSync(path.join(REPO, '.git', 'hooks', 'pre-commit')), 'không có hook nào bị ghi vào .git');
+    for (const p of ['.gitignore', '.github/workflows/ci.yml', 'docs/.gitkeep'])
+      ok(!(await call('write_file', { path: p, content: 'x\n' }, { mode: 'edit' })).isError, `vẫn ghi được ${p}`);
     const t3 = await call('run_command', { command: 'npm test' }, { confirmed: true });
     ok(!t3.isError && /ok/.test(t3.text) && t3.meta.code === 0, 'run_command chạy test sau khi đồng ý');
     const ch = (await req('/api/code/changes?ws=' + w.id)).j;
