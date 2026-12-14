@@ -17,7 +17,7 @@ function stripComment(s) {
       continue;
     }
     if (c === '"' || c === "'") {
-      if (i === 0 || /[\s:\[{,-]/.test(s[i - 1])) q = c;
+      if (i === 0 || /[\s:[{,-]/.test(s[i - 1])) q = c;
       continue;
     }
     if (c === '#' && (i === 0 || /\s/.test(s[i - 1]))) return s.slice(0, i).replace(/\s+$/, '');
@@ -129,7 +129,7 @@ const balanced = (s) => {
   }
   return d <= 0;
 };
-const KEY = /^((?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s'"{\[#\-?][^#]*?|-[^\s][^#]*?|\?[^\s][^#]*?))\s*:(?:\s+|$)/;
+const KEY = /^((?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s'"{[#\-?][^#]*?|-[^\s][^#]*?|\?[^\s][^#]*?))\s*:(?:\s+|$)/;
 
 function parseYaml(src) {
   const L = String(src)

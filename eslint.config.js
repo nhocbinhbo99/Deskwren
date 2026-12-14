@@ -38,7 +38,7 @@ module.exports = [
       // Regex lọc ký tự điều khiển (ANSI, tên file) là cố ý
       'no-control-regex': 'off',
       'preserve-caught-error': 'off',
-      'no-useless-escape': 'warn',
+      'no-useless-escape': 'error',
     },
   },
   {

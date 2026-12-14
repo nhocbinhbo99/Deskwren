@@ -16,7 +16,7 @@ const VERSION = '1.0.0';
 const RANK = { read: 0, edit: 1, full: 2 };
 const ASK_TIMEOUT_MS = 15 * 60 * 1000;
 const MAX_SESSIONS = 50;
-const AI_MODEL_RE = /^[A-Za-z0-9@._\-:\/]{2,100}$/; // tên model Ollama (vd qwen3-coder:30b, bge-m3)
+const AI_MODEL_RE = /^[A-Za-z0-9@._\-:/]{2,100}$/; // tên model Ollama (vd qwen3-coder:30b, bge-m3)
 
 /** Đọc luồng SSE: trả về hàm nhận từng mảnh chữ, gọi onEvent(event, dataObj) khi đủ một sự kiện. Thuần, để test. */
 function sseParser(onEvent) {

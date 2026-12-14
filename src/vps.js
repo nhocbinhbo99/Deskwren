@@ -26,10 +26,10 @@ module.exports = function init({ WS, json, body }) {
     id: /^[a-z0-9][a-z0-9_-]{0,40}$/i,
     host: /^[A-Za-z0-9._:-]{1,255}$/,
     user: /^[a-z_][a-z0-9_-]{0,31}$/i,
-    key: /^[\w ~\/.\-]{0,300}$/,
-    repo: /^(git@[\w.-]+:|https:\/\/[\w.-]+\/)[\w.\-\/]+$/,
-    branch: /^[\w.\/-]{1,100}$/,
-    dir: /^(~\/|\/)[\w.\/-]{1,200}$/,
+    key: /^[\w ~/.-]{0,300}$/,
+    repo: /^(git@[\w.-]+:|https:\/\/[\w.-]+\/)[\w.\-/]+$/,
+    branch: /^[\w./-]{1,100}$/,
+    dir: /^(~\/|\/)[\w./-]{1,200}$/,
   };
   const bad = (m) => {
     const e = new Error(m);
@@ -272,7 +272,7 @@ command -v apt-get >/dev/null 2>&1 && { run asroot apt-get clean; [ "$DRY" = "1"
 command -v journalctl >/dev/null 2>&1 && { D=$KEEP; [ "$EMERG" = "1" ] && D=1; run asroot journalctl --vacuum-time=\${D}d; }
 if [ "$DRY" != "1" ]; then
   asroot find /var/log -type f \\( -name '*.gz' -o -name '*.[0-9]' -o -name '*.old' \\) -mtime +14 -delete 2>/dev/null
-  asroot find /var/log -type f -name '*.log' -size +200M -exec truncate -s 0 {} \; 2>/dev/null
+  asroot find /var/log -type f -name '*.log' -size +200M -exec truncate -s 0 {} ; 2>/dev/null
   find /tmp -xdev -type f -atime +7 -user "$(id -un)" -delete 2>/dev/null
   asroot find /var/tmp -xdev -type f -atime +14 -delete 2>/dev/null
 fi

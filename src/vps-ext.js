@@ -281,11 +281,11 @@ module.exports = function ext(c) {
     const exclude = b.exclude === undefined ? old.exclude || [] : lines(b.exclude);
     const volumes = b.volumes === undefined ? old.volumes || [] : lines(b.volumes);
     paths.forEach((p) => {
-      if (!/^(~\/|\/)[\w.\/ -]{1,200}$/.test(p) || p === '/' || /^\/(proc|sys|dev|run)(\/|$)/.test(p))
+      if (!/^(~\/|\/)[\w./ -]{1,200}$/.test(p) || p === '/' || /^\/(proc|sys|dev|run)(\/|$)/.test(p))
         bad('Đường dẫn backup không hợp lệ: ' + p);
     });
     exclude.forEach((x) => {
-      if (!/^[\w.*\/-]{1,100}$/.test(x)) bad('Mẫu loại trừ không hợp lệ: ' + x);
+      if (!/^[\w.*/-]{1,100}$/.test(x)) bad('Mẫu loại trừ không hợp lệ: ' + x);
     });
     volumes.forEach((v) => {
       if (!SAFE.test(v)) bad('Tên volume không hợp lệ: ' + v);

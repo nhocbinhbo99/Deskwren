@@ -1836,7 +1836,7 @@ module.exports = function init({ WS, cfg, json, body }) {
       );
     }
     const br = b.branch ? String(b.branch) : repo.branch;
-    if (!/^[\w.\/-]{1,200}$/.test(br)) bad('Tên nhánh không hợp lệ');
+    if (!/^[\w./-]{1,200}$/.test(br)) bad('Tên nhánh không hợp lệ');
     const { data } = await gh('GET', `/repos/${repo.full}/git/ref/heads/${encodeURIComponent(br)}`, null, repo.acct);
     return enqueue({ full: repo.full, acct: repo.acct, kind: 'branch', ref: br, sha: data.object.sha }, 'manual');
   }
