@@ -1962,7 +1962,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
   // Đặt nháy cho lệnh người dùng dán vào Terminal: nháy đơn kiểu sh, trên Windows (cmd/PowerShell) dùng nháy kép.
   const shq = (a) =>
     process.platform === 'win32'
-      ? /^[\w@%+=:,./\\-]+$/.test(a)
+      ? /^[\w@%+=:,./\\~-]+$/.test(a)
         ? a
         : `"${String(a).replace(/"/g, '\\"')}"`
       : /^[\w@%+=:,./-]+$/.test(a)

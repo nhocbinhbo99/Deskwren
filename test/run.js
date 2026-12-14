@@ -33,6 +33,7 @@ const FILES = [
 ];
 const POSIX_ONLY = new Set([
   'newtest.js', // claude giả là script bash
+  'creatortest.js', // claude giả là script bash
   'remotetest.js', // cài RustDesk bằng brew, mở bằng open (macOS)
   'zoomtest.js', // npm giả là script bash
   'termtest.js', // terminal chạy /bin/sh

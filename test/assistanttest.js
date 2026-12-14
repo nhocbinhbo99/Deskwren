@@ -659,8 +659,9 @@ deskwren.listen(0, () =>
       ok(gw.enabled && gw.token.length >= 24 && /\/mcp$/.test(gw.url), 'bật cổng MCP, sinh mã khoá');
       ok((await req('/mcp', { jsonrpc: '2.0', id: 1, method: 'initialize' })).s === 401, 'cổng MCP cần mã khoá');
       ok(
-        /^claude mcp add deskwren --scope user -e SHUB_WORKSPACE=\S+ -- \S+ \S*mcp-stdio\.js$/.test(gw.claudeCodeCmd) &&
-          !gw.claudeCodeCmd.includes(gw.token),
+        /^claude mcp add deskwren --scope user -e SHUB_WORKSPACE=\S+ -- ("[^"]+"|\S+) \S*mcp-stdio\.js$/.test(
+          gw.claudeCodeCmd,
+        ) && !gw.claudeCodeCmd.includes(gw.token),
         'lệnh cài cho Claude Code: stdio, phạm vi user, không chứa mã khoá',
       );
       fs.mkdirSync(path.join(T, 'gh', '.gemini'), { recursive: true });
