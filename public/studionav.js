@@ -89,7 +89,7 @@
   if (wm) {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const set = () => {
-      wm.src = mq.matches ? '/brand/deskwren-logo-dark.svg' : '/brand/deskwren-logo.svg';
+      wm.src = mq.matches ? '/brand/deskwren-logo-dark.png' : '/brand/deskwren-logo.png';
     };
     set();
     mq.addEventListener && mq.addEventListener('change', set);
