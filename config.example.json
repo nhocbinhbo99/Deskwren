@@ -1,0 +1,75 @@
+{
+  "port": 4777,
+  "workspace": "~/TestHubWorkspace",
+  "githubToken": "",
+  "owner": "",
+  "timeoutMinutes": 10,
+  "apps": [
+    {
+      "id": "build",
+      "name": "S Build Hub",
+      "icon": "🛠",
+      "type": "web",
+      "titleMatch": "Build Hub",
+      "url": "",
+      "startCommand": "",
+      "desc": "Build app Mac / Win / Android / iOS từ repo GitHub"
+    },
+    {
+      "id": "test",
+      "name": "S Test Hub",
+      "icon": "🧪",
+      "type": "internal",
+      "path": "/test.html",
+      "desc": "Lint, build, test, bảo mật, giao diện cho repo GitHub"
+    },
+    {
+      "id": "vps",
+      "name": "S VPS",
+      "icon": "🖥",
+      "type": "internal",
+      "path": "/vps.html",
+      "desc": "Quản lý VPS: deploy từ GitHub, tự cập nhật, dọn rác tự động"
+    },
+    {
+      "id": "github",
+      "name": "S GitHub",
+      "icon": "🐙",
+      "type": "internal",
+      "path": "/github.html",
+      "desc": "Quản lý repo: tạo, public/private, thống kê"
+    },
+    {
+      "id": "files",
+      "name": "Kho file",
+      "icon": "🗂",
+      "type": "internal",
+      "path": "/files.html",
+      "desc": "File tải về, quản lý theo danh mục"
+    },
+    {
+      "id": "claude",
+      "name": "S Claude",
+      "icon": "✨",
+      "type": "internal",
+      "path": "/claude.html",
+      "desc": "Workflow agent, dọn cache, plugin, MCP, artifacts, dự án"
+    },
+    {
+      "id": "zoom",
+      "name": "S Zoom worker",
+      "icon": "🎥",
+      "type": "internal",
+      "path": "/zoom.html",
+      "desc": "Chạy zoom-worker cho Zoom giữ phòng của Socin ngay trên máy này"
+    },
+    {
+      "id": "creator",
+      "name": "S Creator",
+      "icon": "🎬",
+      "type": "internal",
+      "path": "/creator.html",
+      "desc": "Tạo content, ảnh, video từ concept và đăng theo lịch qua Socin"
+    }
+  ]
+}
