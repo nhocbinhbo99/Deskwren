@@ -649,7 +649,9 @@ async function appStatus(a) {
 // Thứ tự: thư mục đã lưu từ giao diện → "buildHubDir" trong config.json → các chỗ hay đặt → app .app trong Applications.
 const BH_FILE = path.join(WS, 'buildhub.json');
 const BH_LOG = path.join(WS, 'buildhub.log');
-const shq = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+// Lệnh khởi động chạy qua shell: sh trên macOS/Linux, cmd.exe trên Windows (khác cách đặt nháy và cd).
+const WIN = process.platform === 'win32';
+const shq = (s) => (WIN ? `"${String(s).replace(/"/g, '""')}"` : `'${String(s).replace(/'/g, `'\\''`)}'`);
 const isDir = (p) => {
   try {
     return fs.statSync(p).isDirectory();
@@ -689,13 +691,18 @@ const BH_APPS = ['S Build Hub', 'SPrime Build Hub', 'Build Hub', 'SBuildHub'];
 function buildHubCmdForDir(d) {
   if (/\.app\/?$/.test(d) && isDir(d)) return `${process.env.SHUB_OPEN_BIN || 'open'} ${shq(d)}`;
   if (!isDir(d)) return '';
-  const cd = `cd ${shq(d)} && `,
+  const cd = `cd ${WIN ? '/d ' : ''}${shq(d)} && `,
     log = ` >> ${shq(BH_LOG)} 2>&1`;
   let pkg = null;
   try {
     pkg = JSON.parse(fs.readFileSync(path.join(d, 'package.json'), 'utf8'));
   } catch {}
-  const deps = pkg && Object.keys({ ...pkg.dependencies }).length ? '([ -d node_modules ] || npm install) && ' : '';
+  const deps =
+    pkg && Object.keys({ ...pkg.dependencies }).length
+      ? WIN
+        ? '(if not exist node_modules npm install) && '
+        : '([ -d node_modules ] || npm install) && '
+      : '';
   if (pkg && pkg.scripts && pkg.scripts.start) return `${cd}${deps}npm start${log}`;
   for (const f of ['server.js', 'index.js', 'app.js'])
     if (isFile(path.join(d, f))) return `${cd}${deps}${shq(process.execPath)} ${f}${log}`;
@@ -910,7 +917,8 @@ const server = http.createServer(async (req, res) => {
     if (u.pathname === '/api/run' && req.method === 'POST') {
       const b = await body(req);
       if (!b.url || !b.name) return json(res, 400, { error: 'Thiếu name/url' });
-      if (!/^(https:\/\/|git@|\/)/.test(b.url)) return json(res, 400, { error: 'URL phải là https hoặc git@' });
+      if (!/^(https:\/\/|git@)/.test(b.url) && !path.isAbsolute(b.url))
+        return json(res, 400, { error: 'URL phải là https hoặc git@' });
       const id = new Date().toISOString().replace(/[:.]/g, '-') + '_' + safeName(b.name);
       runs.set(id, { log: [], steps: [], clients: new Set(), done: null });
       runChecks({ name: b.name, url: b.url }, id, {
