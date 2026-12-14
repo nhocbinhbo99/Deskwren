@@ -43,5 +43,15 @@ const POSIX_ONLY = new Set([
 const files = FILES.filter((f) => process.platform !== 'win32' || !POSIX_ONLY.has(f)).map((f) =>
   path.join(__dirname, f),
 );
+// Test không được đụng config.json thật của người phát triển ở gốc repo (mỗi test dùng SHUB_CONFIG riêng).
+const fs = require('fs');
+const CFG = path.join(__dirname, '..', 'config.json');
+const read = () => (fs.existsSync(CFG) ? fs.readFileSync(CFG, 'utf8') : null);
+const before = read();
+
 const r = spawnSync(process.execPath, ['--test', '--test-concurrency=1', ...files], { stdio: 'inherit' });
+if (read() !== before) {
+  console.error('\nconfig.json ở gốc repo đã bị test thay đổi hoặc xoá.');
+  process.exit(1);
+}
 process.exit(r.status === null ? 1 : r.status);
