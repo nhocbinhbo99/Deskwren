@@ -45,7 +45,7 @@ function cleanManifest(m, source) {
     needs: strs(m.needs, 10),
     permissions: strs(m.permissions, 10, 30),
     run: { lazy: run.lazy !== false, idleMinutes: Math.min(240, Math.max(1, Number(run.idleMinutes) || 10)) },
-    ui: typeof m.ui === 'string' && /^\/[a-z0-9._\/-]{1,80}$/i.test(m.ui) ? m.ui : '',
+    ui: typeof m.ui === 'string' && /^\/[a-z0-9._/-]{1,80}$/i.test(m.ui) ? m.ui : '',
     source,
   };
 }

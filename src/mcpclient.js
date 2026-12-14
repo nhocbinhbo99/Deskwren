@@ -379,7 +379,7 @@ module.exports = function mcpClients({ dir, fetchImpl }) {
       s.url = url;
     } else {
       const command = String(b.command || '').trim();
-      if (!/^[\w.\/~@+-]{1,200}$/.test(command)) throw new Error('Lệnh chạy không hợp lệ (ví dụ npx, uvx, node)');
+      if (!/^[\w./~@+-]{1,200}$/.test(command)) throw new Error('Lệnh chạy không hợp lệ (ví dụ npx, uvx, node)');
       const args = Array.isArray(b.args)
         ? b.args.map((a) => String(a).slice(0, 300)).slice(0, 30)
         : String(b.args || '')

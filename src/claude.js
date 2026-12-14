@@ -410,7 +410,7 @@ module.exports = function init({ WS, json, body }) {
       };
     });
     Object.keys(g.projects || {}).forEach((p) => {
-      const k = p.replace(/[\/._]/g, '-');
+      const k = p.replace(/[/._]/g, '-');
       if (!items.some((i) => i.key === k))
         items.push({ key: k, name: p, sessions: 0, bytes: 0, last: 0, source: 'Claude Code' });
     });

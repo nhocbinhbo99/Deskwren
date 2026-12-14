@@ -115,7 +115,7 @@ module.exports = function init({ WS, cfg, json, body }) {
     for (const k of [getSet().token, linkToken, (link() || {}).token])
       if (k && k.length >= 6) s = s.split(k).join('••••');
     return s
-      .replace(/(Bearer\s+)[A-Za-z0-9._~+\/=-]{6,}/gi, '$1••••')
+      .replace(/(Bearer\s+)[A-Za-z0-9._~+/=-]{6,}/gi, '$1••••')
       .replace(/x-access-token:[^@\s]+@/g, 'x-access-token:••••@');
   };
   const log = (src, chunk) => {

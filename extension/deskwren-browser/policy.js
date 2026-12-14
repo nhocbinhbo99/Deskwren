@@ -414,7 +414,7 @@
     const s =
       ' ' +
       norm(splitCamel([d.name, d.id, d.label, d.placeholder].join(' ')))
-        .replace(/[_\-.\[\]()/:*]+/g, ' ')
+        .replace(/[_\-.[\]()/:*]+/g, ' ')
         .replace(/\s+/g, ' ') +
       ' ';
     if (

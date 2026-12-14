@@ -266,7 +266,7 @@ const SECRET_RULES = [
   ['Google API key', /AIza[0-9A-Za-z_-]{35}/g],
   ['Slack token', /xox[baprs]-[A-Za-z0-9-]{10,}/g],
   ['Stripe live key', /sk_live_[0-9a-zA-Z]{20,}/g],
-  ['Gán khóa/mật khẩu cứng', /(?:api[_-]?key|secret|passwd|password|token)\s*[:=]\s*['"][A-Za-z0-9_\-\/+=]{16,}['"]/gi],
+  ['Gán khóa/mật khẩu cứng', /(?:api[_-]?key|secret|passwd|password|token)\s*[:=]\s*['"][A-Za-z0-9_\-/+=]{16,}['"]/gi],
 ];
 function scanSecrets(dir) {
   const skip = new Set([
@@ -964,7 +964,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { reports: list.slice((page - 1) * size, page * size), total: list.length, page, size });
     }
     if (u.pathname.startsWith('/reports/')) {
-      const p = path.join(REPORTS, path.normalize(u.pathname.slice(9)).replace(/^(\.\.[\/\\])+/, ''));
+      const p = path.join(REPORTS, path.normalize(u.pathname.slice(9)).replace(/^(\.\.[/\\])+/, ''));
       if (!p.startsWith(REPORTS) || !fs.existsSync(p)) return json(res, 404, {});
       res.writeHead(200, { 'Content-Type': MIME[path.extname(p)] || 'application/octet-stream' });
       return fs.createReadStream(p).pipe(res);

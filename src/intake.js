@@ -198,7 +198,7 @@ module.exports = function deskwrenIntake({ WS, json, body, ai, fetchImpl }) {
       }
       if (r === '/config' && post) {
         const b = await body(req);
-        if (b.model && !/^[\w.:\/-]{2,80}$/.test(String(b.model))) bad('Tên model không hợp lệ');
+        if (b.model && !/^[\w.:/-]{2,80}$/.test(String(b.model))) bad('Tên model không hợp lệ');
         wj(F.cfg, I.cleanConfig({ ...config(), ...b }));
         return (json(res, 200, { ok: true, config: config() }), true);
       }
