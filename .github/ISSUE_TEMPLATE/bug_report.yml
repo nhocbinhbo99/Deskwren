@@ -1,0 +1,62 @@
+name: Báo lỗi
+description: Deskwren chạy sai, lỗi giao diện hoặc test hỏng.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cảm ơn bạn đã báo lỗi. Đừng dán khoá API, token, mật khẩu hay `config.json` thật vào đây.
+        Lỗ hổng bảo mật xin báo riêng theo [SECURITY.md](https://github.com/nhocbinhbo99/Deskwren/blob/main/SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: Mô tả lỗi
+      description: Chuyện gì xảy ra?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước tái hiện
+      placeholder: |
+        1. Chạy `npm start`
+        2. Mở http://127.0.0.1:4777/...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Kết quả mong đợi
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Phiên bản Deskwren
+      description: Commit hoặc phiên bản (`git rev-parse --short HEAD`).
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Phiên bản Node
+      description: Kết quả `node -v`.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Hệ điều hành
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log hoặc ảnh chụp
+      description: Log từ terminal hoặc console trình duyệt. Che thông tin riêng trước khi dán.
+      render: text

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Báo lỗ hổng bảo mật
+    url: https://github.com/nhocbinhbo99/Deskwren/security/advisories/new
+    about: Đừng mở issue công khai cho lỗ hổng bảo mật, hãy báo riêng ở đây.

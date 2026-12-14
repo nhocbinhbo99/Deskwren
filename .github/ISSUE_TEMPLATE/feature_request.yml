@@ -1,0 +1,30 @@
+name: Đề xuất tính năng
+description: Ý tưởng mới hoặc cải tiến cho Deskwren.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Vấn đề
+      description: Bạn đang gặp khó ở đâu? Vì sao cần tính năng này?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Giải pháp đề xuất
+      description: Bạn muốn Deskwren làm gì? Lệnh trợ lý, trang hay mức quyền nào liên quan?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Phương án khác
+      description: Cách khác bạn đã nghĩ tới hoặc đang dùng tạm.
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Phạm vi
+      options:
+        - label: Không cần thêm thư viện ngoài khi chạy (chỉ Node 18+ có sẵn).
+        - label: Tôi có thể tự gửi pull request cho đề xuất này.
