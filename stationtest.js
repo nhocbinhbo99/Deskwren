@@ -86,7 +86,7 @@ const body = (req) => new Promise((r) => { let b = ''; req.on('data', (d) => (b 
   const hub = http.createServer(async (q, r) => { const u = new URL(q.url, 'http://x'); if (!(await h(q, r, u))) json(r, 404, {}); });
   await new Promise((r) => hub.listen(0, '127.0.0.1', r));
   const P = hub.address().port;
-  const api = (p, o) => new Promise((res) => { const rq = http.request({ host: '127.0.0.1', port: P, path: p, method: o ? 'POST' : 'GET', headers: { 'content-type': 'application/json' } }, (x) => { let d = ''; x.on('data', (c) => (d += c)); x.on('end', () => res({ s: x.statusCode, j: JSON.parse(d || '{}') })); }); rq.end(o ? JSON.stringify(o) : undefined); });
+  const api = (p, o) => new Promise((res, rej) => { const rq = http.request({ host: '127.0.0.1', port: P, path: p, method: o ? 'POST' : 'GET', headers: { 'content-type': 'application/json' } }, (x) => { let d = ''; x.on('data', (c) => (d += c)); x.on('end', () => res({ s: x.statusCode, j: JSON.parse(d || '{}') })); }); rq.on('error', rej); rq.end(o ? JSON.stringify(o) : undefined); });
 
   // ghép cặp
   let st = (await api('/api/station/status')).j;

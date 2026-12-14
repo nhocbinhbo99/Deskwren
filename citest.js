@@ -223,7 +223,7 @@ const FAKEBIN = path.join(T, 'fakebin'); fs.mkdirSync(FAKEBIN, { recursive: true
 fs.writeFileSync(path.join(FAKEBIN, 'npx'), '#!/bin/sh\necho "FAKE_NPX $*"\n', { mode: 0o755 });
 fs.writeFileSync(path.join(FAKEBIN, 'rustup'), '#!/bin/sh\necho "FAKE_RUSTUP $*"\n', { mode: 0o755 });
 const P = PORT_4797;
-const req = (p, o) => new Promise((res) => { const rq = http.request({ host: '127.0.0.1', port: P, path: p, method: o ? 'POST' : 'GET', headers: o ? { Origin: 'http://127.0.0.1:' + P } : {} }, (r) => { let d = ''; r.on('data', (x) => (d += x)); r.on('end', () => res({ s: r.statusCode, t: d, j: (() => { try { return JSON.parse(d || '{}'); } catch { return {}; } })() })); }); rq.end(o ? JSON.stringify(o) : undefined); });
+const req = (p, o) => new Promise((res, rej) => { const rq = http.request({ host: '127.0.0.1', port: P, path: p, method: o ? 'POST' : 'GET', headers: o ? { Origin: 'http://127.0.0.1:' + P } : {} }, (r) => { let d = ''; r.on('data', (x) => (d += x)); r.on('end', () => res({ s: r.statusCode, t: d, j: (() => { try { return JSON.parse(d || '{}'); } catch { return {}; } })() })); }); rq.on('error', rej); rq.end(o ? JSON.stringify(o) : undefined); });
 const waitRun = async (id, ms = 30000) => { let j; for (let i = 0; i < ms / 150; i++) { j = (await req('/api/ci/run?id=' + encodeURIComponent(id))).j; if (j.run && !['queued', 'running'].includes(j.run.state)) return j; await sleep(150); } return j; };
 
 api.listen(0, async () => {
@@ -371,7 +371,7 @@ api.listen(0, async () => {
     ok(authBad === 0, 'mọi lần gọi đều mang đúng token chung');
     ok((await req('/api/ci/account', { token: 'ngan' })).s === 400, 'token thêm sai dạng bị chặn');
     // chặn trang lạ gọi API
-    const forb = await new Promise((res) => { const rq = http.request({ host: '127.0.0.1', port: P, path: '/api/ci/run', method: 'POST', headers: { Origin: 'https://evil.example' } }, (r) => res(r.statusCode)); rq.end('{"full":"lucid/beta"}'); });
+    const forb = await new Promise((res, rej) => { const rq = http.request({ host: '127.0.0.1', port: P, path: '/api/ci/run', method: 'POST', headers: { Origin: 'https://evil.example' } }, (r) => res(r.statusCode)); rq.on('error', rej); rq.end('{"full":"lucid/beta"}'); });
     ok(forb === 403, 'trang web lạ không gọi được /api/ci');
   } catch (e) { fail++; console.log('FAIL exception', e); }
   srv.kill(); api.close();
