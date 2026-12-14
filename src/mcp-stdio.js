@@ -11,7 +11,8 @@ function workspace() {
   if (process.env.SHUB_WORKSPACE) return expand(process.env.SHUB_WORKSPACE);
   try {
     return expand(
-      JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config.json'), 'utf8')).workspace || '~/TestHubWorkspace',
+      JSON.parse(fs.readFileSync(process.env.SHUB_CONFIG || path.join(__dirname, '..', 'config.json'), 'utf8'))
+        .workspace || '~/TestHubWorkspace',
     );
   } catch {
     return expand('~/TestHubWorkspace');

@@ -53,10 +53,18 @@ git('commit -qm v1');
 git('push -q origin HEAD:main');
 const ws = path.join(tmp, 'ws');
 fs.mkdirSync(ws);
-fs.writeFileSync(path.join(__dirname, '..', 'config.json'), JSON.stringify({ port: PORT_4798, workspace: ws }));
+// Cấu hình riêng trong thư mục tạm (SHUB_CONFIG), không đụng config.json của người phát triển.
+const cfgFile = path.join(tmp, 'config.json');
+fs.writeFileSync(cfgFile, JSON.stringify({ port: PORT_4798, workspace: ws }));
 const srv = spawn('node', ['src/server.js'], {
   cwd: path.join(__dirname, '..'),
-  env: { ...process.env, SHUB_NO_TIMER: '1', PATH: bin + ':' + process.env.PATH, SHUB_SSH_BIN: path.join(bin, 'ssh') },
+  env: {
+    ...process.env,
+    SHUB_CONFIG: cfgFile,
+    SHUB_NO_TIMER: '1',
+    PATH: bin + ':' + process.env.PATH,
+    SHUB_SSH_BIN: path.join(bin, 'ssh'),
+  },
   stdio: 'inherit',
 });
 const P = (p, b) =>
@@ -262,13 +270,9 @@ const ok = (c, m) => {
   ok(sl.ok, 'sys: liệt kê tiến trình/cổng');
   console.log(fails ? 'VPSTEST FAIL' : 'VPSTEST OK');
   srv.kill();
-  fs.unlinkSync(path.join(__dirname, '..', 'config.json'));
   process.exit(fails ? 1 : 0);
 })().catch((e) => {
   console.log('ERR', e);
   srv.kill();
-  try {
-    fs.unlinkSync(path.join(__dirname, '..', 'config.json'));
-  } catch {}
   process.exit(1);
 });

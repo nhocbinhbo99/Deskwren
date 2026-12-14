@@ -30,8 +30,14 @@ fs.writeFileSync(
 fs.writeFileSync(path.join(repo, 'leak.js'), 'const k = "AKIAABCDEFGHIJKLMNOP";\n');
 execSync('git init -q && git add -A && git -c user.email=a@b -c user.name=t commit -qm init', { cwd: repo });
 const ws = path.join(tmp, 'ws');
-fs.writeFileSync(path.join(__dirname, '..', 'config.json'), JSON.stringify({ port: PORT_4799, workspace: ws }));
-const srv = spawn('node', ['src/server.js'], { cwd: path.join(__dirname, '..'), stdio: 'inherit' });
+// Cấu hình riêng trong thư mục tạm (SHUB_CONFIG), không đụng config.json của người phát triển.
+const cfgFile = path.join(tmp, 'config.json');
+fs.writeFileSync(cfgFile, JSON.stringify({ port: PORT_4799, workspace: ws }));
+const srv = spawn('node', ['src/server.js'], {
+  cwd: path.join(__dirname, '..'),
+  env: { ...process.env, SHUB_CONFIG: cfgFile },
+  stdio: 'inherit',
+});
 (async () => {
   await new Promise((r) => setTimeout(r, 800));
   const { id } = await (
@@ -75,7 +81,6 @@ const srv = spawn('node', ['src/server.js'], { cwd: path.join(__dirname, '..'), 
         bad.push(['URL chèn lệnh', fs.existsSync(mark) ? 'đã chạy lệnh chèn' : 'không báo lỗi tải mã']);
       console.log(bad.length ? 'SELFTEST FAIL: ' + JSON.stringify(bad) : 'SELFTEST OK');
       srv.kill();
-      fs.unlinkSync(path.join(__dirname, '..', 'config.json'));
       process.exit(bad.length ? 1 : 0);
     }
   }
