@@ -37,6 +37,14 @@ const done = (code) => {
     console.log(`${ok ? 'ok  ' : 'FAIL'} ${p} ${r.status}`);
     if (!ok) fail++;
   }
+  // Trang web khác gọi /api (trình duyệt gửi Sec-Fetch-Site: cross-site) thì bị chặn
+  const cross = await new Promise((res, rej) =>
+    require('http')
+      .get(base + '/api/env', { headers: { 'Sec-Fetch-Site': 'cross-site' } }, (r) => (r.resume(), res(r.statusCode)))
+      .on('error', rej),
+  );
+  console.log(`${cross === 403 ? 'ok  ' : 'FAIL'} /api/env từ trang web khác ${cross}`);
+  if (cross !== 403) fail++;
   console.log(fail ? `${fail} lỗi` : 'SMOKE OK');
   done(fail ? 1 : 0);
 })().catch((e) => {
