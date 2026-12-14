@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Ứng dụng · Deskwren</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/brand/deskwren-icon.svg">
+<link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/brand.css">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:grid;grid-template-columns:252px 1fr;font-size:14px;line-height:1.5}
+aside{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px;overflow:auto;min-width:0}
+.brand{display:flex;align-items:center;gap:11px;padding:2px 8px 14px;cursor:pointer}
+.brand img{width:38px;height:38px;border-radius:11px}.brand b{display:block;font-size:19px;line-height:1.1;letter-spacing:-.01em}.brand small{color:var(--mut);font-size:11.5px}
+.search{position:relative;margin:0 2px 10px}
+.search input{width:100%;padding:8px 10px 8px 32px;font-size:13.5px}
+.search .ic{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--mut);font-size:13px;pointer-events:none}
+.search kbd{position:absolute;right:8px;top:50%;transform:translateY(-50%);font:600 10.5px/1 inherit;color:var(--mut);border:1px solid var(--line);border-radius:5px;padding:3px 5px;background:var(--card)}
+.results{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:var(--r2);box-shadow:0 10px 30px rgba(0,0,0,.18);z-index:20;padding:5px;display:none;max-height:340px;overflow:auto}
+.results.show{display:block}
+.res{display:flex;gap:10px;align-items:center;padding:7px 9px;border-radius:var(--r1);cursor:pointer}.res.sel,.res:hover{background:var(--hover)}
+.res .e{font-size:17px;width:22px;text-align:center}.res b{display:block;font-weight:600;font-size:13.5px}.res span span{color:var(--mut);font-size:11.5px}
+.grp{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:14px 10px 6px}
+.nav{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:var(--r1);cursor:pointer;color:var(--tx);font-weight:500;position:relative;user-select:none}
+.nav:hover{background:var(--hover)}.nav.on{background:var(--hover);color:var(--acc-t)}.nav.on::before{content:"";position:absolute;left:-12px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--sun)}
+.nav .i{width:22px;text-align:center;font-size:16px}.nav .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cnt{font-size:11px;font-weight:600;color:var(--mut);background:var(--off-bg);border-radius:99px;padding:1px 8px}
+.nav.sm{padding:6px 10px;font-size:13px;font-weight:400}.nav.sm .i{font-size:14px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none;display:inline-block}.dot.on{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}.dot.off{background:var(--bad)}
+.foot{margin-top:auto;padding:14px 10px 2px;color:var(--mut);font-size:11.5px;border-top:1px solid var(--line)}
+main{display:flex;flex-direction:column;min-width:0;height:100vh}
+.top{display:flex;align-items:center;gap:12px;padding:12px 26px;border-bottom:1px solid var(--line);background:var(--side);min-height:62px}
+.top .tt{flex:1;min-width:0}
+.crumb{font-size:12px;color:var(--mut);display:flex;gap:6px;align-items:center}.crumb a{cursor:pointer;color:var(--mut);text-decoration:none}.crumb a:hover{color:var(--acc-t)}
+.top h1{font-size:18px;margin:0;font-weight:700;line-height:1.3}.top .sub{color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#back{padding:7px 12px;font-size:13px}
+.view{flex:1;overflow:auto;padding:24px 26px 40px}
+iframe{flex:1;border:0;width:100%;background:var(--bg)}
+.msg{margin:60px auto;max-width:460px;text-align:center;color:var(--mut)}.msg .big{font-size:42px}.msg h3{color:var(--tx);margin:8px 0}
+h2.sec{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:30px 0 12px;display:flex;align-items:center;gap:10px}
+h2.sec:first-child{margin-top:0}h2.sec .r{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500}
+/* Danh mục trên trang chủ */
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.cat{background:var(--card);border:1px solid var(--line);border-radius:var(--r3);padding:18px;box-shadow:var(--shadow);cursor:pointer;display:flex;flex-direction:column;gap:10px;transition:border-color .15s,transform .15s}
+.cat:hover{border-color:var(--acc);transform:translateY(-2px)}
+.cat .hd{display:flex;align-items:center;gap:12px}.cat .ce{width:44px;height:44px;border-radius:13px;background:var(--hover);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.cat b{font-size:15.5px;display:block}.cat .mut{display:block}.cat p{margin:0;color:var(--mut);font-size:13px;flex:1}
+.cat .ft{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;background:var(--in);border:1px solid var(--line);border-radius:99px;padding:2px 9px}
+/* Bảng tool trong danh mục */
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.tool{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;cursor:pointer;transition:border-color .15s,transform .15s}
+.tool:hover{border-color:var(--acc);transform:translateY(-1px)}
+.tool .hd{display:flex;gap:12px;align-items:center}.tool .te{width:42px;height:42px;border-radius:12px;background:var(--hover);display:flex;align-items:center;justify-content:center;font-size:21px;flex:none}
+.tool b{font-size:15px;display:block}.tool p{margin:0;color:var(--mut);font-size:13px;flex:1}
+.tool .ft{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.st{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:7px}
+.tool button{padding:6px 14px;font-size:13px}
+.others{display:flex;gap:8px;flex-wrap:wrap}.others .chip{cursor:pointer;padding:5px 12px;font-size:13px}.others .chip:hover{border-color:var(--acc)}
+/* Trang chủ: lối tắt + cấu hình */
+.qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
+.qgrp{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:12px;box-shadow:var(--shadow)}
+.qh{font-size:12.5px;font-weight:600;color:var(--mut);margin:0 2px 8px;cursor:pointer;display:flex;gap:6px}.qh span{margin-left:auto}.qh:hover{color:var(--acc-t)}
+.qrow{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.qt{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:8px 4px;border-radius:var(--r1);cursor:pointer;border:1px solid transparent;transition:background .15s,border-color .15s}
+.qt:hover{background:var(--hover);border-color:var(--line)}.qt .qe{font-size:22px;line-height:1.2}.qt b{font-size:12px;line-height:1.25;font-weight:600}.qt span{font-size:11px;color:var(--mut)}
+.cfgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.cfg{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:9px}
+.cfg .ch{display:flex;align-items:center;gap:11px}.cfg .ch>span:nth-child(2){flex:1;min-width:0}.cfg .ch b{display:block;font-size:15px}.cfg .ch .mut{display:block;font-size:12px}
+.cfg .ce{width:38px;height:38px;border-radius:11px;background:var(--hover);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;padding:2px 0}.kv span{color:var(--mut)}.kv b{font-weight:600;display:flex;align-items:center;gap:6px;min-width:0}
+.kv .path{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%;display:block;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.av{width:20px;height:20px;border-radius:50%}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:4px}.btns button{padding:6px 12px;font-size:12.5px}
+button.s{padding:5px 11px;font-size:12.5px}
+.lnk{color:var(--acc-t);cursor:pointer;text-decoration:none;font-size:12.5px}.lnk:hover{text-decoration:underline}
+.frm{display:flex;flex-direction:column;gap:9px}.frm label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut)}.frm input{padding:8px 10px;font-size:13.5px}
+.err{display:none;background:var(--bad-bg);color:var(--bad);border-radius:var(--r1);padding:7px 10px;font-size:12.5px}
+.pill.off{background:var(--off-bg);color:var(--mut)}
+.tks{display:flex;flex-wrap:wrap;gap:6px}.tk{font-size:12px;border-radius:99px;padding:2px 9px;background:var(--bad-bg);color:var(--bad)}.tk.ok{background:var(--ok-bg);color:var(--ok)}
+.mut code{font-size:11.5px;padding:1px 4px;border-radius:4px}
+/* Quy trình */
+.flow{display:grid;grid-template-columns:1fr 24px 1fr 24px 1fr;align-items:stretch}
+.arrow{display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:20px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:14px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}
+.step .num{width:24px;height:24px;border-radius:50%;background:var(--sun);color:#2A1A00;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:12.5px}
+.step .hd{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}.step p{margin:0;color:var(--mut);font-size:13px;flex:1}
+.step button{align-self:flex-start;padding:6px 14px;font-size:13px}
+.recent{display:flex;gap:8px;flex-wrap:wrap}.recent .chip{cursor:pointer;padding:6px 12px;font-size:13px}.recent .chip:hover{border-color:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--shadow);overflow:hidden}
+.row{display:flex;justify-content:space-between;align-items:center;padding:11px 16px;border-bottom:1px solid var(--line);gap:10px}.row:last-child{border-bottom:0}
+.pill{padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600}.pill.ok{background:var(--ok-bg);color:var(--ok)}.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.mut{color:var(--mut);font-size:12.5px}
+@media(max-width:900px){
+ .qrow{grid-template-columns:repeat(3,1fr)}
+ body{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+ aside{flex-direction:row;align-items:center;gap:4px;padding:8px 10px;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden}
+ aside .brand{padding:0 8px 0 0}.brand small,.brand b{display:none}aside .search,aside .grp,aside #n_recent,aside .foot{display:none}
+ aside #n_cats{display:flex;gap:4px}.nav{white-space:nowrap;padding:7px 10px}.nav .cnt,.nav .dot{display:none}.nav.on::before{display:none}
+ main{height:auto;min-height:0}.top{padding:10px 16px}.view{padding:16px}
+ .flow{grid-template-columns:1fr}.arrow{transform:rotate(90deg);height:22px}}
+</style></head><body>
+<aside>
+ <div class="brand" data-go="home"><img src="/brand/deskwren-icon.svg" alt="Deskwren"><span><b>Deskwren</b><small>Ứng dụng</small></span></div>
+ <div class="search"><span class="ic">🔍</span><input id="q" placeholder="Tìm công cụ…" autocomplete="off" aria-label="Tìm công cụ"><kbd>/</kbd><div class="results" id="res"></div></div>
+ <a class="nav" href="/" style="text-decoration:none;color:inherit"><span class="i">💬</span><span class="n">Deskwren</span></a>
+ <div class="nav" data-go="home"><span class="i">🏠</span><span class="n">Tổng quan</span></div>
+ <div class="grp">Danh mục</div><div id="n_cats"></div>
+ <div id="n_recent"></div>
+ <div class="foot">© Socin.org<br><span id="clock"></span></div>
+</aside>
+<main>
+ <div class="top"><button class="ghost" id="back" style="display:none">‹ Quay lại</button>
+  <div class="tt"><div class="crumb" id="crumb" style="display:none"></div><h1 id="ttl">Tổng quan</h1><div class="sub" id="sub">Mọi công cụ của Socin trong một nơi</div></div>
+  <button class="ghost" id="reload" style="display:none">Tải lại</button><button class="ghost" id="pop" style="display:none">Mở cửa sổ riêng</button></div>
+ <div class="view" id="home"></div><div class="view" id="catv" style="display:none"></div><iframe id="fr" style="display:none" title="app"></iframe><div class="view" id="msgv" style="display:none"><div class="msg" id="msg"></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);let apps=[],cur='home',reports=[],servers=[];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Danh mục: menu chính chỉ hiện danh mục, bấm vào mới thấy bảng công cụ. Công cụ lạ trong config.json: type "launch" vào "Ứng dụng trên Mac", còn lại vào "Khác".
+const CATS=[
+ {id:'release',icon:'🚀',name:'Dựng & kiểm thử',desc:'Kiểm thử repo và dựng app Mac, Windows, Android, iOS trước khi phát hành.',tools:['ci','test','build']},
+ {id:'server',icon:'🖥',name:'Máy chủ & thiết bị',desc:'Triển khai lên VPS, điều khiển máy Windows từ xa, chạy worker của Socin.',tools:['vps','remote','zoom']},
+ {id:'code',icon:'🧠',name:'Mã nguồn & AI',desc:'Quản lý repo GitHub, workflow Claude, kho file tải về, thư viện skill và lệnh MCP, terminal.',tools:['github','claude','files','skills','terminal']},
+ {id:'content',icon:'🎬',name:'Nội dung',desc:'Tạo content, ảnh, video từ concept và đăng theo lịch qua Socin.',tools:['creator']},
+ {id:'mac',icon:'💻',name:'Ứng dụng trên Mac',desc:'Mở nhanh các app Socin đã cài trên máy này.',tools:[]},
+ {id:'other',icon:'📦',name:'Khác',desc:'Công cụ thêm trong config.json chưa thuộc danh mục nào.',tools:[]}];
+// Trang phụ không có trong /api/apps, chỉ hiện khi công cụ "cha" có mặt
+const PAGES={};
+const SUB={home:'Mọi công cụ của Socin trong một nơi',ci:'CI riêng thay GitHub Actions cho mọi repo, báo xanh/đỏ lên GitHub',build:'Dựng app Mac, Windows, Android, iOS từ repo GitHub',test:'Lint, build, test, bảo mật và giao diện cho repo GitHub',vps:'Deploy từ GitHub, backup, Docker, dọn rác tự động',zoom:'Chạy zoom-worker cho Zoom giữ phòng của Socin',remote:'Điều khiển máy Windows của bạn từ Mac này',skills:'Thư viện skill và lệnh MCP theo từng sản phẩm Socin: xem, tìm, bật tắt'};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const A=id=>apps.find(a=>a.id===id)||(PAGES[id]&&apps.some(a=>a.id===PAGES[id].parent)?PAGES[id]:{});
+const catOf=id=>{const c=CATS.find(c=>c.tools.includes(id));if(c)return c.id;const a=A(id);return a.type==='launch'?'mac':'other'};
+const catTools=cid=>{const c=CATS.find(x=>x.id===cid);const listed=c.tools.map(A).filter(a=>a.id);const extra=apps.filter(a=>!CATS.some(x=>x.tools.includes(a.id))&&catOf(a.id)===cid);return[...listed,...extra]};
+const visibleCats=()=>CATS.filter(c=>catTools(c.id).length);
+const dotCls=a=>a.online===true?'on':a.online===false?'off':'';
+const running=list=>list.filter(a=>a.type==='web'&&a.online===true).length;
+async function load(){
+ try{apps=(await (await fetch('/api/apps')).json()).apps}catch{apps=[]}
+ try{reports=(await (await fetch('/api/reports?all=1')).json()).reports}catch{reports=[]}
+ try{servers=(await (await fetch('/api/vps/servers')).json()).servers||[]}catch{servers=[]}
+ nav();render();if(cur==='home')loadHome()}
+function render(){if(cur==='home')home();else if(cur.startsWith('c-'))catView(cur.slice(2))}
+function bindGo(root){root.querySelectorAll('[data-go]').forEach(n=>n.onclick=e=>{e.stopPropagation();go(n.dataset.go)})}
+function nav(){
+ const curCat=cur==='home'?'':cur.startsWith('c-')?cur.slice(2):catOf(cur);
+ $('n_cats').innerHTML=visibleCats().map(c=>{const t=catTools(c.id),r=running(t);
+  return `<div class="nav ${curCat===c.id?'on':''}" data-go="c-${c.id}" title="${esc(t.map(a=>a.name).join(', '))}"><span class="i">${c.icon}</span><span class="n">${esc(c.name)}</span>${r?'<i class="dot on"></i>':''}<span class="cnt">${t.length}</span></div>`}).join('');
+ const rec=recent();
+ $('n_recent').innerHTML=rec.length?`<div class="grp">Dùng gần đây</div>`+rec.slice(0,4).map(a=>`<div class="nav sm ${cur===a.id?'on':''}" data-go="${a.id}"><span class="i">${a.icon||'📦'}</span><span class="n">${esc(a.name)}</span></div>`).join(''):'';
+ document.querySelector('aside > .nav[data-go=home]').classList.toggle('on',cur==='home');
+ bindGo(document.querySelector('aside'))}
+function recent(){return store.get('shub.recent',[]).map(A).filter(a=>a.id)}
+function pushRecent(id){store.set('shub.recent',[id,...store.get('shub.recent',[]).filter(x=>x!==id)].slice(0,8))}
+function stateOf(a){
+ if(a.type==='internal')return'<i class="dot on"></i>Tích hợp sẵn';
+ if(a.type==='page')return'<i class="dot on"></i>Trang riêng';
+ if(a.type==='launch')return'<i class="dot"></i>Mở app trên Mac';
+ return a.online?'<i class="dot on"></i>Đang chạy':a.canStart?'<i class="dot"></i>Sẵn sàng khởi động':'<i class="dot off"></i>Chưa chạy'}
+// ---- Trang chủ: cấu hình chung + lối tắt nhanh + tổng quan ----
+let HS={cr:null,gh:null,env:null,zoom:null,acc:null,accErr:'',edit:false};
+const SOCIN_DEFAULT='https://app.socin.org';
+const SHORT={test:'Kiểm thử repo',build:'Dựng app',vps:'Triển khai VPS',remote:'Điều khiển Windows',zoom:'Zoom giữ phòng',github:'Repo GitHub',claude:'Workflow Claude',creator:'Tạo video'};
+const jget=u=>fetch(u).then(r=>r.json()).catch(()=>null);
+async function loadHome(){
+ const [cr,gh,env,zoom]=await Promise.all([jget('/api/cr/settings'),jget('/api/gh/me'),jget('/api/env'),jget('/api/zoom/status')]);
+ HS.cr=cr&&cr.settings;HS.gh=gh;HS.env=env;HS.zoom=zoom;
+ if(HS.cr&&HS.cr.socin.hasToken&&HS.acc===null)await testSocin(true);
+ if(cur==='home')home()}
+async function testSocin(quiet){
+ HS.accErr='';try{const r=await fetch('/api/cr/socin/accounts').then(r=>r.json());if(r.ok)HS.acc=r.accounts||[];else{HS.acc=false;HS.accErr=r.error||'Không kết nối được'}}catch{HS.acc=false;HS.accErr='Không kết nối được'}
+ if(!quiet&&cur==='home')home()}
+async function saveSocin(body){
+ const r=await fetch('/api/cr/settings/save',{method:'POST',body:JSON.stringify(body)}).then(r=>r.json()).catch(()=>({error:'Không lưu được'}));
+ if(r.error||r.ok===false)return alertBox(r.error||'Không lưu được');
+ HS.cr=r.settings||HS.cr;HS.edit=false;HS.acc=null;await loadHome()}
+function alertBox(m){const e=$('s_err');if(e){e.textContent=m;e.style.display='block'}}
+function socinCard(){
+ const c=HS.cr;if(!c)return`<div class="cfg"><div class="ch"><span class="ce">🌐</span><b>Tài khoản Socin</b></div><p class="mut">Đang tải…</p></div>`;
+ const on=c.socin.hasToken&&c.socin.baseUrl,ok=on&&Array.isArray(HS.acc);
+ const st=!on?'<span class="pill off">Chưa kết nối</span>':ok?'<span class="pill ok">Đã kết nối</span>':HS.acc===false?'<span class="pill bad">Lỗi kết nối</span>':'<span class="pill off">Đang kiểm tra…</span>';
+ const form=`<div class="frm"><label>Địa chỉ Socin<input id="s_url" value="${esc(c.socin.baseUrl||SOCIN_DEFAULT)}" placeholder="${SOCIN_DEFAULT}"></label>
+  <label>Khoá S Creator ${c.socin.hasToken?'<span class="mut">(đã lưu, để trống nếu giữ nguyên)</span>':''}<input id="s_tok" type="password" placeholder="spcr_…" autocomplete="off"></label>
+  <div class="mut">Tạo khoá trong Socin: menu <b>Khoá S Creator</b> → Tạo khoá (tài khoản admin hoặc chủ doanh nghiệp). Khoá lưu trên Mac này (quyền 600), không gửi lại trình duyệt.</div>
+  <div class="err" id="s_err"></div>
+  <div class="btns"><button class="cta" id="s_save">Lưu và kiểm tra</button>${on?'<button class="ghost" id="s_cancel">Huỷ</button>':''}</div></div>`;
+ const info=`<div class="kv"><span>Địa chỉ</span><b>${esc((c.socin.baseUrl||'').replace(/^https?:\/\//,'')||'—')}</b></div>
+  <div class="kv"><span>Tài khoản MXH đã liên kết</span><b>${ok?HS.acc.length:'—'}</b></div>
+  ${HS.accErr?`<div class="err" style="display:block">${esc(HS.accErr)}</div>`:''}
+  <div class="btns"><button class="ghost s" id="s_edit">Đổi khoá</button><button class="ghost s" id="s_test">Kiểm tra lại</button>${c.socin.baseUrl?`<a class="lnk" href="${esc(c.socin.baseUrl)}" target="_blank" rel="noopener">Mở Socin ↗</a>`:''}<button class="ghost s" id="s_clr">Đăng xuất</button></div>`;
+ return`<div class="cfg wide"><div class="ch"><span class="ce">🌐</span><span><b>Tài khoản Socin</b><span class="mut">Dùng chung cho S Creator, S Zoom worker, S Remote</span></span>${st}</div>${on&&!HS.edit?info:form}</div>`}
+function ghCard(){
+ const g=HS.gh;const ok=g&&g.ok;
+ return`<div class="cfg"><div class="ch"><span class="ce">🐙</span><span><b>GitHub</b><span class="mut">S Test Hub, S Build Hub, S VPS, S GitHub</span></span>${ok?'<span class="pill ok">Đã kết nối</span>':'<span class="pill off">Chưa kết nối</span>'}</div>
+ ${ok?`<div class="kv"><span>Tài khoản</span><b>${g.avatar?`<img src="${esc(g.avatar)}" alt="" class="av">`:''}${esc(g.login)}</b></div><div class="kv"><span>Tổ chức</span><b>${(g.orgs||[]).length}</b></div><div class="btns"><button class="ghost s" data-go="github">Mở S GitHub</button></div>`
+ :`<p class="mut">${esc((g&&g.error)||'Đang tải…')}</p><div class="mut">Cách nhanh nhất: mở Terminal, chạy <code>gh auth login</code> rồi bấm Kiểm tra lại.</div><div class="btns"><button class="ghost s" id="g_test">Kiểm tra lại</button></div>`}</div>`}
+function macCard(){
+ const e=HS.env||{},t=(HS.cr&&HS.cr.tools)||{};const it=(n,v)=>`<span class="tk ${v?'ok':''}">${v?'✓':'✕'} ${n}</span>`;
+ return`<div class="cfg"><div class="ch"><span class="ce">💻</span><span><b>Máy này</b><span class="mut">Công cụ cần cho các tính năng</span></span></div>
+ <div class="tks">${it('Node '+(e.node||''),!!e.node)}${it('git',e.git)}${it('gh',e.gh)}${it('Playwright',e.playwright)}${it('ffmpeg',t.ffmpeg)}${it('Claude',t.claude)}</div>
+ <div class="kv"><span>Thư mục làm việc</span><b class="path" title="${esc(e.workspace||'')}">${esc((e.workspace||'—').replace(/^\/Users\/[^/]+/,'~'))}</b></div>
+ <div class="btns"><button class="ghost s" data-go="files">Mở Kho file</button></div></div>`}
+// S Game: tự kiểm tra công cụ làm game mỗi lần mở trang chủ
+function svcCard(){
+ const z=HS.zoom;const zs=!z?'—':z.running?(z.health&&z.health.state==='error'?'<span class="pill bad">Lỗi</span>':'<span class="pill ok">Đang chạy</span>'):'<span class="pill off">Đang tắt</span>';
+ const b=A('build');
+ return`<div class="cfg"><div class="ch"><span class="ce">⚙️</span><span><b>Dịch vụ nền</b><span class="mut">Trạng thái chạy trên máy này</span></span></div>
+ <div class="kv"><span>🎥 S Zoom worker</span><b>${zs}</b></div>
+ <div class="kv"><span>🛠 S Build Hub</span><b>${b.id?(b.online?'<span class="pill ok">Đang chạy</span>':'<span class="pill off">Chưa chạy</span>'):'—'}</b></div>
+ <div class="kv"><span>🖥 Server VPS</span><b>${servers.length}</b></div>
+ <div class="btns"><button class="ghost s" data-go="zoom">Zoom worker</button><button class="ghost s" data-go="vps">S VPS</button></div></div>`}
+function home(){
+ const last=reports[0];const fails=reports.filter(r=>r.failed).length;const rec=recent();
+ const tile=a=>`<div class="qt" data-go="${a.id}" title="${esc(a.desc||'')}"><span class="qe">${a.icon||'📦'}</span><b>${esc(SHORT[a.id]||a.name)}</b>${SHORT[a.id]&&SHORT[a.id]!==a.name?`<span>${esc(a.name)}</span>`:''}</div>`;
+ $('home').innerHTML=`
+ <h2 class="sec">Lối tắt nhanh ${rec.length?`<span class="r mut">Gần đây: ${rec.slice(0,4).map(a=>`<a class="lnk" data-go="${a.id}">${a.icon||''} ${esc(a.name)}</a>`).join(' · ')}</span>`:''}</h2>
+ <div class="qgrid">${visibleCats().map(c=>`<div class="qgrp"><div class="qh" data-go="c-${c.id}">${c.icon} ${esc(c.name)} <span>›</span></div><div class="qrow">${catTools(c.id).map(tile).join('')}</div></div>`).join('')}</div>
+ <h2 class="sec">Kết nối &amp; cấu hình chung</h2>
+ <div class="cfgs">${socinCard()}${ghCard()}${macCard()}${svcCard()}</div>
+ <h2 class="sec">Tổng quan</h2>
+ <div class="kpis">
+  <div class="kpi"><span>Kiểm thử gần đây</span><b>${reports.length}</b></div>
+  <div class="kpi"><span>Có lỗi cần xem</span><b style="color:${fails?'var(--bad)':'var(--ok)'}">${fails}</b></div>
+  <div class="kpi"><span>Server VPS</span><b>${servers.length}</b></div>
+  <div class="kpi"><span>Tài khoản MXH trên Socin</span><b>${Array.isArray(HS.acc)?HS.acc.length:'—'}</b></div>
+ </div>
+ <div class="list" style="margin-top:14px"><div class="row"><b>Kiểm thử gần đây</b><a class="lnk" data-go="test">Mở S Test Hub ›</a></div>${reports.slice(0,5).map(p=>`<div class="row"><span>${esc(p.repo)}</span><span><span class="pill ${p.failed?'bad':'ok'}">${p.failed?p.failed+' lỗi':'đạt'}</span> <span class="mut">${new Date(p.at).toLocaleString('vi-VN')}</span></span></div>`).join('')||'<div class="row mut">Chưa có lần chạy nào.</div>'}</div>`;
+ bindGo($('home'));
+ const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+ on('s_save',()=>{const url=$('s_url').value.trim(),tok=$('s_tok').value.trim();if(!url)return alertBox('Nhập địa chỉ Socin');if(!tok&&!(HS.cr&&HS.cr.socin.hasToken))return alertBox('Dán khoá S Creator');saveSocin({socinBaseUrl:url,socinToken:tok||undefined})});
+ on('s_cancel',()=>{HS.edit=false;home()});on('s_edit',()=>{HS.edit=true;home()});
+ on('s_test',async()=>{HS.acc=null;home();await testSocin()});
+ on('s_clr',()=>{if(confirm('Xoá khoá Socin trên máy này? S Creator, S Zoom worker, S Remote sẽ ngừng liên kết.'))saveSocin({clearToken:true})});
+ on('g_test',async()=>{HS.gh=await jget('/api/gh/me');home()})}
+function catView(cid){
+ const c=CATS.find(x=>x.id===cid);if(!c)return;const t=catTools(cid);
+ $('catv').innerHTML=`<div class="tools">${t.map(a=>`<div class="tool" data-go="${a.id}">
+  <div class="hd"><span class="te">${a.icon||'📦'}</span><span><b>${esc(a.name)}</b></span></div>
+  <p>${esc(a.desc||'')}</p>
+  <div class="ft"><span class="st">${stateOf(a)}</span><button class="${a.type==='launch'?'ghost':'cta'}" data-go="${a.id}">${a.type==='launch'?'Mở app':'Mở'}</button></div></div>`).join('')||'<span class="mut">Chưa có công cụ nào.</span>'}</div>
+ <h2 class="sec">Danh mục khác</h2><div class="others">${visibleCats().filter(x=>x.id!==cid).map(x=>`<span class="chip" data-go="c-${x.id}">${x.icon} ${esc(x.name)} <span class="mut">${catTools(x.id).length}</span></span>`).join('')}</div>`;
+ bindGo($('catv'))}
+function show(mode){for(const[k,el]of Object.entries({home:'home',cat:'catv',fr:'fr',msg:'msgv'}))$(el).style.display=mode===k?'block':'none';$('reload').style.display=$('pop').style.display=mode==='fr'?'':'none'}
+// S Build Hub chưa lên: chỉ chỗ cài (thư mục mã nguồn hoặc file .app), Deskwren nhớ và lần sau tự khởi động.
+async function buildHubHelp(a){const b=await fetch('/api/buildhub').then(r=>r.json()).catch(()=>({}));
+ const tried=b.found?`<p>Deskwren đã chạy lệnh khởi động từ <code>${esc(b.found.dir)}</code> nhưng sau 30 giây vẫn chưa thấy trang S Build Hub.</p>${b.tail?`<pre style="text-align:left;max-height:180px;overflow:auto;font-size:12px;white-space:pre-wrap">${esc(b.tail)}</pre>`:''}<p class="mut">Nhật ký đầy đủ: <code>${esc(b.log||'')}</code></p>`:'<p>Deskwren chưa tìm thấy S Build Hub trên máy này.</p>';
+ say('🔌',esc(a.name)+' chưa chạy',`${tried}<p>Chọn chỗ cài S Build Hub (thư mục mã nguồn, hoặc file <code>.app</code>). Deskwren sẽ nhớ và từ nay tự khởi động khi bạn bấm.</p>
+ <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><input id="bhdir" placeholder="~/SPrimeBuilds/build-hub" value="${esc(b.saved||'')}" style="min-width:280px;padding:8px 10px;border-radius:8px;border:1px solid var(--line,#ccc);background:transparent;color:inherit"><button class="cta" id="bhsave">Lưu và khởi động</button></div>
+ <p class="mut" id="bhmsg">Hoặc tự mở S Build Hub, đợi trang hiện lên rồi bấm lại.</p>`);
+ $('bhsave').onclick=async()=>{const r=await fetch('/api/buildhub',{method:'POST',body:JSON.stringify({dir:$('bhdir').value})}).then(r=>r.json());if(r.error){$('bhmsg').textContent='⚠️ '+r.error;return}await load();go('build')}}
+function say(icon,title,html){show('msg');$('msg').innerHTML=`<div class="big">${icon}</div><h3>${title}</h3><div>${html}</div>`}
+function header(title,sub,cat){
+ $('ttl').textContent=title;$('sub').textContent=sub||'';
+ $('crumb').style.display=$('back').style.display=cat?'':'none';
+ if(cat){$('crumb').innerHTML=`<a data-go="home">Tổng quan</a>›<a data-go="c-${cat.id}">${cat.icon} ${esc(cat.name)}</a>`;bindGo($('crumb'));$('back').textContent='‹ '+cat.name;$('back').onclick=()=>go('c-'+cat.id)}}
+async function go(id){
+ closeSearch();cur=id;location.hash=id;
+ if(id==='home'){nav();header('Tổng quan',SUB.home);show('home');return load()}
+ if(id.startsWith('c-')){const c=CATS.find(x=>x.id===id.slice(2));if(!c)return go('home');nav();header(c.icon+' '+c.name,c.desc);$('crumb').style.display='none';$('back').style.display='';$('back').textContent='‹ Tổng quan';$('back').onclick=()=>go('home');show('cat');return catView(c.id)}
+ const a=A(id);if(!a.id)return go('home');
+ pushRecent(id);nav();header(a.name,SUB[id]||a.desc,CATS.find(c=>c.id===catOf(id)));
+ if(a.type==='page'){show('fr');$('fr').src=a.path;$('pop').onclick=()=>window.open(a.path,'_blank');$('reload').onclick=()=>{$('fr').src=a.path};return}
+ if(a.type==='launch'){const r=await fetch('/api/launch',{method:'POST',body:JSON.stringify({id})}).then(r=>r.json());return r.error?say('⚠️','Chưa mở được',esc(r.error)):say(a.icon||'🚀','Đã mở '+esc(a.name),'Ứng dụng chạy ở cửa sổ riêng trên máy của bạn.')}
+ let u=a.online?a.url:null;
+ if(!u&&a.canStart){say('⏳','Đang khởi động '+esc(a.name),'Vui lòng chờ vài giây…');await fetch('/api/launch',{method:'POST',body:JSON.stringify({id})});
+  for(let i=0;i<20&&!u;i++){await new Promise(r=>setTimeout(r,1500));await load();const n=A(id);if(n.online)u=n.url}}
+ if(!u&&id==='build')return buildHubHelp(a);
+ if(!u)return say('🔌',esc(a.name)+' chưa chạy','Hãy mở app này lên rồi bấm lại. Hoặc điền <code>url</code> và <code>startCommand</code> cho "'+esc(a.id)+'" trong config.json để Deskwren tự khởi động.');
+ show('fr');$('fr').src=u;$('pop').onclick=()=>window.open(u,'_blank');$('reload').onclick=()=>{$('fr').src=u}}
+// Tìm công cụ: gõ để lọc, ↑↓ chọn, Enter mở, phím / hoặc ⌘K để mở ô tìm
+let sel=0,hits=[];
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase();
+function allTools(){return[...apps,...Object.values(PAGES).map(p=>A(p.id)).filter(a=>a.id)]}
+function search(){const q=norm($('q').value.trim());if(!q)return closeSearch();
+ hits=allTools().filter(a=>norm(a.name+' '+a.desc+' '+(CATS.find(c=>c.id===catOf(a.id))||{}).name).includes(q)).sort((x,y)=>norm(y.name).includes(q)-norm(x.name).includes(q)).slice(0,8);sel=0;drawHits()}
+function drawHits(){$('res').classList.add('show');$('res').innerHTML=hits.map((a,i)=>`<div class="res ${i===sel?'sel':''}" data-go="${a.id}"><span class="e">${a.icon||'📦'}</span><span><b>${esc(a.name)}</b><span>${esc((CATS.find(c=>c.id===catOf(a.id))||{}).name||'')}</span></span></div>`).join('')||'<div class="res mut">Không tìm thấy công cụ nào</div>';bindGo($('res'))}
+function closeSearch(){$('res').classList.remove('show');$('q').value=''}
+$('q').oninput=search;
+$('q').onkeydown=e=>{if(e.key==='ArrowDown'){sel=Math.min(sel+1,hits.length-1);drawHits();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(sel-1,0);drawHits();e.preventDefault()}else if(e.key==='Enter'&&hits[sel]){go(hits[sel].id);$('q').blur()}else if(e.key==='Escape'){closeSearch();$('q').blur()}};
+$('q').onblur=()=>setTimeout(()=>$('res').classList.remove('show'),150);
+document.addEventListener('keydown',e=>{if((e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))||(e.key==='k'&&(e.metaKey||e.ctrlKey))){e.preventDefault();$('q').focus()}});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1)||'home';if(h!==cur)go(h)});
+setInterval(()=>{$('clock').textContent=new Date().toLocaleString('vi-VN')},1000);
+setInterval(()=>fetch('/api/apps').then(r=>r.json()).then(d=>{apps=d.apps;nav();if(cur.startsWith('c-'))render()}).catch(()=>{}),15000);
+load().then(()=>{const h=location.hash.slice(1);if(h&&h!=='home')go(h)});
+</script></body></html>
