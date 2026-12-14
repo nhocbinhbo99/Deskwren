@@ -138,11 +138,10 @@ deskwren.listen(0, async () => {
     ok(d.s === 200 && d.j.devices[0].target === DEV.target, 'lấy danh sách máy từ Deskwren');
     ok((await req('/api/remote/connect', { target: 'evil; rm -rf /' })).s === 400, 'địa chỉ kết nối lạ bị chặn');
     ok((await req('/api/remote/connect', { target: DEV.target })).s === 200, 'bấm Kết nối');
-    for (let i = 0; i < 50 && !fs.existsSync(OPENLOG); i++) await sleep(100); // lệnh open giả chạy nền, máy CI bận có thể chậm hơn 300 ms
-    ok(
-      fs.existsSync(OPENLOG) && fs.readFileSync(OPENLOG, 'utf8').includes('rustdesk://connection/new/100.101.102.103'),
-      'mở RustDesk đúng địa chỉ',
-    );
+    // Lệnh open giả chạy nền: shell tạo tệp log trước rồi mới ghi, nên chờ tới khi có nội dung chứ không chỉ chờ tệp có mặt.
+    const opened = () => fs.existsSync(OPENLOG) && fs.readFileSync(OPENLOG, 'utf8');
+    for (let i = 0; i < 50 && !opened(); i++) await sleep(100);
+    ok(String(opened()).includes('rustdesk://connection/new/100.101.102.103'), 'mở RustDesk đúng địa chỉ');
     ok((await req('/api/remote/devices', { name: '' })).s === 400, 'Deskwren báo lỗi đầu vào → 400');
     const c = await req('/api/remote/devices', { name: 'Laptop', mode: 'tailscale' });
     ok(
