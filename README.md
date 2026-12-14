@@ -7,7 +7,12 @@
 
 <p align="center">Trợ lý <b>Deskwren AI</b> chạy ngay trên máy bạn: trò chuyện để mở ứng dụng, kiểm thử repo, triển khai VPS, điều khiển máy từ xa, và kết nối nhiều AI qua MCP.</p>
 
-<p align="center"><a href="LICENSE">AGPL-3.0</a> · Node 18+ · macOS, Windows, Linux</p>
+<p align="center">
+  <a href="https://github.com/nhocbinhbo99/Deskwren/actions/workflows/ci.yml"><img src="https://github.com/nhocbinhbo99/Deskwren/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="Giấy phép AGPL-3.0"></a>
+  <img src="https://img.shields.io/badge/node-%3E%3D18-339933?logo=node.js&logoColor=white" alt="Node 18+">
+  <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" alt="macOS, Windows, Linux">
+</p>
 
 <p align="center">Based on Socin by samuelmastercheef</p>
 
