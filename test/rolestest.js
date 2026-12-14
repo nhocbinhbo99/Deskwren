@@ -543,7 +543,7 @@ const a = (s) => ({ role: 'assistant', content: txt(s) });
   let arrivals = 0;
   const prompts3 = [];
   let reviewSeen = null;
-  ai.llmChat = async (m, tools, ctx, prof, d2, sig, model, opts) => {
+  ai.llmChat = async (m, tools, ctx, prof, d2, sig, model, _opts) => {
     const q = R.msgText(m[0]);
     if (/người soát mã độc lập/.test(q)) {
       reviewSeen = { model, q };

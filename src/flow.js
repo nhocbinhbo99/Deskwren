@@ -386,7 +386,7 @@ module.exports = function deskwrenFlow({ WS, json, body, ai, now = () => Date.no
   }
 
   /** Chạy flow. Trả về lượt chạy khi xong (hoặc khi dừng). */
-  async function execFlow(flow, input, { via = 'tay', depth = 0, parent = null, run: given } = {}) {
+  async function execFlow(flow, input, { via = 'tay', depth = 0, run: given } = {}) {
     const run =
       given ||
       newRun({

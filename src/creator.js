@@ -1,6 +1,5 @@
 // S Creator: tạo content, hình ảnh, video từ concept theo từng bước và đăng theo lịch qua hạ tầng Deskwren.
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
 const { deskwrenBase } = require('./cloudurl.js');
@@ -514,7 +513,6 @@ module.exports = function init({ WS, json, body }) {
         c === 0 ? resolve() : reject(new Error(cmd + ' lỗi: ' + e.slice(-400)));
       });
     });
-  const run = (cmd, args, ms) => runBase(cmd, args, ms);
   const jobCtx = new Map();
   const dur = (f) => {
     const r = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], {

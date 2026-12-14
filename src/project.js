@@ -761,7 +761,7 @@ module.exports = function deskwrenProject({ WS, json, ai, fetchImpl, ollamaUrl =
           json(res, 200, {
             ok: true,
             ...addFile(pid, name.replace(/\.(docx|pptx|odt)$/i, '') + '.md', text.slice(0, P.LIMITS.fileBytes - 2000), {
-              kind: (/\.(\w+)$/.exec(name) || [, 'doc'])[1].toLowerCase(),
+              kind: (/\.(\w+)$/.exec(name) || [null, 'doc'])[1].toLowerCase(),
             }),
             truncated: Buffer.byteLength(text) > P.LIMITS.fileBytes - 2000,
             project: get(pid),

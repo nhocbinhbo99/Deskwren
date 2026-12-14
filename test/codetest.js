@@ -263,7 +263,7 @@ const req = (p, o, headers = {}) =>
       'ngữ cảnh: nhánh git, DESKWREN.md, cây thư mục',
     );
     const rd = await call('read_file', { path: 'src/math.js' });
-    ok(/2→  return a - b;/.test(rd.text), 'read_file có số dòng');
+    ok(/2→ {2}return a - b;/.test(rd.text), 'read_file có số dòng');
     ok((await call('read_file', { path: '.env' })).isError, 'read_file từ chối .env');
     ok(
       (await call('read_file', { path: '../../etc/passwd' })).isError &&
@@ -353,7 +353,7 @@ const req = (p, o, headers = {}) =>
     ok(!t3.isError && /ok/.test(t3.text) && t3.meta.code === 0, 'run_command chạy test sau khi đồng ý');
     const ch = (await req('/api/code/changes?ws=' + w.id)).j;
     ok(
-      ch.repo && ch.files.some((f) => f.file === 'src/math.js') && /\+  return a \+ b;/.test(ch.diff),
+      ch.repo && ch.files.some((f) => f.file === 'src/math.js') && /\+ {2}return a \+ b;/.test(ch.diff),
       'bảng Thay đổi: file đổi và diff',
     );
     const un = (await req('/api/code/undo', { session: 'sess1', snap: ed.meta.snap })).j;

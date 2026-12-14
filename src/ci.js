@@ -10,7 +10,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
-const { parseYaml, evaluate, interp, globMatch, truthy, toStr } = require('./ciyaml');
+const { parseYaml, evaluate, interp, globMatch, truthy } = require('./ciyaml');
 const T = require('../public/tiercore.js');
 
 const STATUS_FN = /\b(success|failure|always|cancelled)\s*\(/i;

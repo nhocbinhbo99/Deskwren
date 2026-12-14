@@ -564,6 +564,7 @@ module.exports = function init({ WS, json, body }) {
     for (const id of order) {
       const n = f.nodes.find((x) => x.id === id);
       const inEdges = f.edges.filter((e) => e.to === id);
+      let input = '';
       if (n.type !== 'trigger') {
         const live = inEdges.filter((e) => outs[e.from] && outs[e.from].ports.includes(e.port));
         if (!live.length) {
@@ -571,8 +572,8 @@ module.exports = function init({ WS, json, body }) {
           continue;
         }
         outs[id] = { text: '', ports: [] };
-        var input = live.map((e) => outs[e.from].text).join('\n\n');
-      } else var input = '';
+        input = live.map((e) => outs[e.from].text).join('\n\n');
+      }
       const c = n.cfg;
       let text = '',
         ports = ['out'],
@@ -733,7 +734,7 @@ Yêu cầu: ${req0}`;
         const f = normFlow(raw, 'tmp');
         return (json(res, 200, { ok: true, flow: f }), true);
       }
-      const simple = (file, build) => {
+      const simple = (file) => {
         const list = rj(path.join(DIR, file), []);
         return list;
       };

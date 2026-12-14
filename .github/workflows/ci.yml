@@ -9,6 +9,19 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+
   test:
     name: test (${{ matrix.os }}, Node ${{ matrix.node }})
     runs-on: ${{ matrix.os }}
@@ -32,7 +45,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       # Playwright is optional for users, but the S Creator test renders image cards with it.
-      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: npm ci && npx playwright install --with-deps chromium
       - run: npm test
 
   # The full suite relies on POSIX tools and file modes, so Windows runs the

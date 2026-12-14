@@ -15,7 +15,15 @@ npm start      # mở http://127.0.0.1:4777
 npm test       # toàn bộ test, không cần mạng (Deskwren, MCP, Ollama, GitHub đều giả lập)
 ```
 
-Không cần `npm install`: Deskwren chỉ dùng thư viện có sẵn của Node 18+. `playwright` là tuỳ chọn, chỉ cho S Test Hub kiểm tra giao diện.
+Chạy Deskwren không cần `npm install`: chỉ dùng thư viện có sẵn của Node 18+. `playwright` là tuỳ chọn, chỉ cho S Test Hub kiểm tra giao diện.
+
+Khi phát triển, chạy `npm ci` một lần để có ESLint và Prettier, rồi:
+
+```bash
+npm run lint          # ESLint
+npm run format        # tự định dạng bằng Prettier
+npm run format:check  # kiểm tra định dạng (CI chạy bước này)
+```
 
 ## Thêm lệnh cho trợ lý
 

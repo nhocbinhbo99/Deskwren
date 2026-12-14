@@ -15,7 +15,7 @@ const el = (tag, cls, html) => {
 };
 
 let S = { conn: null, mode: 'ask_risky', readOnlyExtra: [], bridge: true, sites: [], profiles: [], profileActive: '' };
-let history = [];
+let chatHistory = [];
 let tabId = null;
 let job = null; // { aborted, ctl: AbortController, cards:Set, once:Set }
 
@@ -628,7 +628,7 @@ async function send(text) {
   }
   const t = await activeTab();
   tabId = t ? t.id : null;
-  history = [...history, { role: 'user', content: [{ type: 'text', text }] }];
+  chatHistory = [...chatHistory, { role: 'user', content: [{ type: 'text', text }] }];
   add(el('div', 'msg-u', esc(text)));
   job = { aborted: false, ctl: new AbortController(), cards: new Set(), once: new Set() };
   setRunning(true);
@@ -654,11 +654,11 @@ async function send(text) {
     aborted: () => !job || job.aborted,
   });
   const model = A.createModel(S.conn);
-  let from = history.length;
+  let from = chatHistory.length;
   const thinking = add(el('div', 'call run', '<span class="st"></span><span class="tx">Deskwren đang nghĩ…</span>'));
   await ex.overlay(true, 'Deskwren đang thao tác trên trang');
   try {
-    const out = await A.runTask(history, {
+    const out = await A.runTask(chatHistory, {
       model: (q) => {
         thinking.remove();
         return model({ ...q, signal: job.ctl.signal }).then((r) => r);
@@ -670,10 +670,10 @@ async function send(text) {
       onUpdate: (msgs) => {
         renderMessages(msgs, from);
         from = msgs.length;
-        history = msgs;
+        chatHistory = msgs;
       },
     });
-    history = out.messages;
+    chatHistory = out.messages;
     if (out.auth) add(el('div', 'msg-a err', 'Mở ⚙ Cài đặt để kết nối lại.'));
   } catch (e) {
     add(el('div', 'msg-a err', 'Lỗi: ' + esc(e.message || e)));
@@ -719,7 +719,7 @@ $('sugs').onclick = (e) => {
 };
 $('newTask').onclick = () => {
   if (job) return;
-  history = [];
+  chatHistory = [];
   calls.clear();
   feed.querySelectorAll(':scope > :not(#empty)').forEach((n) => n.remove());
   $('empty').hidden = false;

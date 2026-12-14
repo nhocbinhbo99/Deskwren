@@ -1,10 +1,9 @@
 // S VPS mở rộng: quản lý backup (nhiều phiên bản), Docker, tiến trình hệ thống.
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
-const { shQ, exportsOf, PRE } = require('./vps-common');
+const { exportsOf, PRE } = require('./vps-common');
 
 const BK_NAME = /^\d{8}-\d{6}_[\w-]{1,30}\.tar\.gz$/;
 const SAFE = /^[\w.-]{1,128}$/;
@@ -246,7 +245,7 @@ const DISK_DIRS = ['/', '/var', '/var/lib', '/var/lib/docker', '/var/log', '/hom
 
 // ---------- Router ----------
 module.exports = function ext(c) {
-  const { load, save, ssh, sshArgs, SSH_BIN, findSP, bad, startJob, json, body, WS, expand } = c;
+  const { load, save, ssh, sshArgs, SSH_BIN, findSP, bad, startJob, json, body, WS } = c;
   const MIRROR = (sid) => path.join(WS, 'downloads', 'backup', sid);
   const parseBackups = (out) => {
     const list = [];

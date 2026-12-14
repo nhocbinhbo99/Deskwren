@@ -262,7 +262,7 @@ ${Buffer.from(`<p>Hi,</p><p>Your code: <b>${code}</b></p><a href="https://www.no
 }
 
 // ---------- IMAP giả ----------
-function fakeImap({ now, msgs, password = 'good' }) {
+function fakeImap({ msgs, password = 'good' }) {
   const seen = [];
   const srv = net.createServer((sock) => {
     let box = '';

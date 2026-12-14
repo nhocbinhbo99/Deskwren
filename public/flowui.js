@@ -530,7 +530,6 @@
           const t = T[n.type],
             L = look(n),
             s = FV.st[n.id] || '';
-          const [cx, cy] = cxy(n);
           return `<div class="fe-nd ${n.id === FV.sel ? 'sel' : ''} ${s}" data-id="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px;--c:${L.color}">
       <div class="bub" title="${esc(bodyOf(n))}"><span class="ico">${esc(L.icon)}</span>${n.type !== 'tool' && n.type !== 'agent' ? '' : `<span class="badge">${t.icon}</span>`}${s ? `<span class="stb ${s}"></span>` : ''}</div>
       <div class="lb"><b>${esc(n.name)}</b><small>${esc(L.sub)}</small><em>${esc(bodyOf(n).slice(0, 60))}</em></div>
@@ -541,8 +540,6 @@
           return `<span class="out" data-p="${o}" style="left:${ox - n.x - 7}px;top:${oy - n.y - 7}px"></span>${free.has(n.id + '|' + o) && (n.id === FV.sel || F.nodes.length < 12) ? `<button class="plus" data-p="${o}" title="Thêm bước tiếp theo${FC.PORT_LABEL[o] ? ' (' + FC.PORT_LABEL[o] + ')' : ''}" style="left:${ox - n.x + (t.outs.length > 1 ? 18 : 22)}px;top:${oy - n.y - 13 + (t.outs.length > 1 ? (i ? 10 : -10) : 0)}px">＋${t.outs.length > 1 ? `<i>${FC.PORT_LABEL[o]}</i>` : ''}</button>` : ''}`;
         })
         .join('')}</div>`;
-          void cx;
-          void cy;
         })
         .join('');
       edges();

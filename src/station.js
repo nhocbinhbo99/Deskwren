@@ -66,18 +66,7 @@ function compact(messages) {
   );
 }
 
-module.exports = function station({
-  WS,
-  cfg,
-  json,
-  body,
-  ai,
-  code,
-  proj,
-  fetchImpl,
-  autoStart = true,
-  reconnectMs = 1000,
-}) {
+module.exports = function station({ WS, json, body, ai, code, proj, fetchImpl, autoStart = true, reconnectMs = 1000 }) {
   // Artifact (hình SVG, tài liệu, trang HTML...) tạo/sửa trong lúc chat từ máy khác: gửi bản mới nhất về khung chat của máy đó
   // (trang máy trạm không có khung bên). Tối đa 200 KB; lớn hơn thì chỉ báo tên để mở trên máy trạm.
   const ART_MAX = 200 * 1024;

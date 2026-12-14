@@ -212,10 +212,10 @@ async function runJob(job, conn) {
 // ---------- long-poll tới Studio ----------
 let polling = false;
 let pollGen = 0;
-let status = { online: false, error: '', at: 0 };
+let bridgeStatus = { online: false, error: '', at: 0 };
 function setStatus(s) {
-  status = { ...status, ...s, at: Date.now() };
-  chrome.runtime.sendMessage({ type: 'deskwren:bridge', status }).catch(() => {});
+  bridgeStatus = { ...bridgeStatus, ...s, at: Date.now() };
+  chrome.runtime.sendMessage({ type: 'deskwren:bridge', status: bridgeStatus }).catch(() => {});
 }
 async function startPoll() {
   if (polling) return;
@@ -289,7 +289,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   }
   if (sender.id !== chrome.runtime.id || (sender.tab && msg.type !== 'deskwren:stop')) return; // chỉ khung bên của tiện ích được gửi các lệnh dưới
   if (msg.type === 'deskwren:pending') {
-    reply({ cards: [...pending.values()].map((p) => p.card), status, log, running: !!running });
+    reply({ cards: [...pending.values()].map((p) => p.card), status: bridgeStatus, log, running: !!running });
     return;
   }
   if (msg.type === 'deskwren:answer') {
