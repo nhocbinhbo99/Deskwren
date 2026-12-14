@@ -1,3 +1,4 @@
+const isPrivate = require('./private.js');
 // Test mã giao diện (uiauth.js): đường cần mã, đọc cookie/header, so mã, mở bằng ?k=, tạo tệp ui-key mode 600, lệnh `url`.
 const fs = require('fs');
 const os = require('os');
@@ -34,11 +35,11 @@ try {
   const dir = path.join(T, 'ws', 'deskwren-studio');
   const k = U.loadKey(dir);
   const f = U.keyFile(dir);
-  ok(/^[A-Za-z0-9_-]{43}$/.test(k) && (fs.statSync(f).mode & 0o777) === 0o600, 'tạo mã 32 byte, tệp mode 600');
+  ok(/^[A-Za-z0-9_-]{43}$/.test(k) && isPrivate(f), 'tạo mã 32 byte, tệp mode 600');
   ok(U.loadKey(dir) === k, 'chạy lại giữ nguyên mã (cookie cũ vẫn dùng được)');
   fs.chmodSync(f, 0o644);
   U.loadKey(dir);
-  ok((fs.statSync(f).mode & 0o777) === 0o600, 'tệp bị nới quyền thì đặt lại 600');
+  ok(isPrivate(f), 'tệp bị nới quyền thì đặt lại 600');
   fs.writeFileSync(f, 'ngan');
   const k2 = U.loadKey(dir);
   ok(k2 !== 'ngan' && /^[A-Za-z0-9_-]{43}$/.test(k2), 'tệp hỏng thì tạo mã mới');

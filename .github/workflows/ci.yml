@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
         node: [20, 22]
     steps:
       - uses: actions/checkout@v4
@@ -46,20 +46,5 @@ jobs:
         run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       # Playwright is optional for users, but the S Creator test renders image cards with it.
       - run: npm ci && npx playwright install --with-deps chromium
+      # On Windows, test/run.js skips the few files that fake programs with bash scripts.
       - run: npm test
-
-  # The full suite relies on POSIX tools and file modes, so Windows runs the
-  # smoke test: start the server and check that the main pages and API respond.
-  windows-smoke:
-    name: smoke (windows-latest, Node ${{ matrix.node }})
-    runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        node: [20, 22]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node }}
-      - run: npm run smoke

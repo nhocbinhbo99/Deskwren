@@ -1959,7 +1959,15 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
       ...e.args,
     ];
   };
-  const shq = (a) => (/^[\w@%+=:,./-]+$/.test(a) ? a : `'${String(a).replace(/'/g, `'\\''`)}'`);
+  // Đặt nháy cho lệnh người dùng dán vào Terminal: nháy đơn kiểu sh, trên Windows (cmd/PowerShell) dùng nháy kép.
+  const shq = (a) =>
+    process.platform === 'win32'
+      ? /^[\w@%+=:,./\\~-]+$/.test(a)
+        ? a
+        : `"${String(a).replace(/"/g, '\\"')}"`
+      : /^[\w@%+=:,./-]+$/.test(a)
+        ? a
+        : `'${String(a).replace(/'/g, `'\\''`)}'`;
   const claudeCodeCmd = () => ['claude', ...claudeCodeArgs()].map(shq).join(' ');
   function addToClaudeCode() {
     const bin = claudeBin();

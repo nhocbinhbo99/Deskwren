@@ -34,7 +34,9 @@ const fake = http.createServer((q, r) => {
   });
 });
 const mp3 = path.join(T, 'tone.mp3');
-require('child_process').execSync(`ffmpeg -y -f lavfi -i sine=frequency=440:duration=1 -q:a 6 "${mp3}" 2>/dev/null`);
+require('child_process').execSync(`ffmpeg -y -f lavfi -i sine=frequency=440:duration=1 -q:a 6 "${mp3}"`, {
+  stdio: 'ignore',
+});
 const citHits = [];
 const cit = http.createServer((q, r) => {
   let b = '';
@@ -83,7 +85,8 @@ const gemHits = { img: [], vid: 0 };
 const GKEY = 'AIzaFakeKey1234567890abcdef';
 const mp4 = path.join(T, 'clip.mp4');
 require('child_process').execSync(
-  `ffmpeg -y -f lavfi -i testsrc=size=540x960:rate=30:duration=1 -pix_fmt yuv420p "${mp4}" 2>/dev/null`,
+  `ffmpeg -y -f lavfi -i testsrc=size=540x960:rate=30:duration=1 -pix_fmt yuv420p "${mp4}"`,
+  { stdio: 'ignore' },
 );
 const gem = http.createServer((q, r) => {
   let b = '';

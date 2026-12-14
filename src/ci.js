@@ -10,6 +10,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
+const killTree = require('./killtree');
 const { parseYaml, evaluate, interp, globMatch, truthy } = require('./ciyaml');
 const T = require('../public/tiercore.js');
 
@@ -311,10 +312,7 @@ module.exports = function init({ WS, cfg, json, body }) {
     const a = active.get(id);
     if (!a) return false;
     a.cancelled = why || 'Đã dừng';
-    if (a.child)
-      try {
-        process.kill(-a.child.pid, 'SIGKILL');
-      } catch {}
+    if (a.child) killTree(a.child);
     return true;
   }
   function pump() {
@@ -1472,7 +1470,12 @@ module.exports = function init({ WS, cfg, json, body }) {
         const t0 = Date.now();
         slot.timedOut = false;
         const code = await new Promise((resolve) => {
-          const p = spawn(argv[0], argv.slice(1), { cwd, env, detached: true });
+          const p = spawn(argv[0], argv.slice(1), {
+            cwd,
+            env,
+            detached: process.platform !== 'win32',
+            windowsHide: true,
+          });
           slot.child = p;
           p.stdout.on('data', log);
           p.stderr.on('data', log);
@@ -1480,9 +1483,7 @@ module.exports = function init({ WS, cfg, json, body }) {
           const tm = setTimeout(() => {
             log(`\n[Deskwren CI] Quá thời gian, dừng lệnh\n`);
             slot.timedOut = true;
-            try {
-              process.kill(-p.pid, 'SIGKILL');
-            } catch {}
+            killTree(p);
           }, left);
           p.on('close', (c) => {
             clearTimeout(tm);

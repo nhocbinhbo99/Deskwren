@@ -1,4 +1,5 @@
 const PORT = require('./testport.js');
+const isPrivate = require('./private.js');
 const PORT_4796 = PORT();
 // Test S Remote: Deskwren giả, lệnh open/brew giả, thư mục Applications giả. Không cần mạng.
 const { spawn } = require('child_process');
@@ -149,9 +150,7 @@ deskwren.listen(0, async () => {
       'thêm máy, nhận bộ cài',
     );
     ok(
-      c.j.saved &&
-        fs.readFileSync(c.j.saved, 'utf8') === INST.installer.content &&
-        (fs.statSync(c.j.saved).mode & 0o777) === 0o600,
+      c.j.saved && fs.readFileSync(c.j.saved, 'utf8') === INST.installer.content && isPrivate(c.j.saved),
       'bộ cài lưu vào Kho file (mode 600)',
     );
     ok((await req('/api/remote/devices/' + DEV.id + '/install', {})).s === 200, 'bộ cài mới cho máy có sẵn');

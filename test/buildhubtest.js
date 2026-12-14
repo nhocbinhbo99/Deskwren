@@ -55,6 +55,7 @@ const build = async () => (await req('/api/apps')).j.apps.find((a) => a.id === '
     env: {
       ...process.env,
       HOME: T,
+      USERPROFILE: T,
       SHUB_CONFIG: path.join(T, 'c.json'),
       SHUB_NO_TIMER: '1',
       SHUB_NO_SGAME_BOOT: '1',
@@ -109,8 +110,11 @@ const build = async () => (await req('/api/apps')).j.apps.find((a) => a.id === '
     try {
       process.kill(Number(fs.readFileSync(path.join(T, 'bh.pid'), 'utf8')));
     } catch {}
-    fs.rmSync(T, { recursive: true, force: true });
     console.log(`\n${pass} đạt, ${fail} lỗi`);
+    // Windows có thể còn giữ thư mục một lúc sau khi dừng tiến trình; thư mục tạm nên bỏ qua nếu chưa xoá được.
+    try {
+      fs.rmSync(T, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+    } catch {}
     process.exit(fail ? 1 : 0);
   }
 })();

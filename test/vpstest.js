@@ -1,4 +1,5 @@
 const PORT = require('./testport.js');
+const isPrivate = require('./private.js');
 const PORT_4798 = PORT();
 // Tự kiểm tra S VPS: dùng shim ssh chạy bash cục bộ (HOME giả) làm "VPS".
 const { execSync, spawn } = require('child_process');
@@ -42,7 +43,7 @@ esac
 const origin = path.join(tmp, 'origin.git'),
   work = path.join(tmp, 'work');
 execSync(`git init -q --bare -b main ${origin} && git clone -q ${origin} ${work}`);
-const git = (c) => execSync(`cd ${work} && git -c user.email=a@b -c user.name=t ${c}`, { stdio: 'pipe' }).toString();
+const git = (c) => execSync(`git -c user.email=a@b -c user.name=t ${c}`, { cwd: work, stdio: 'pipe' }).toString();
 fs.writeFileSync(
   path.join(work, 'package.json'),
   JSON.stringify({ name: 'x', scripts: { build: 'echo building > built.txt' } }),
@@ -233,7 +234,7 @@ const ok = (c, m) => {
   const pem = '-----BEGIN OPENSSH PRIVATE KEY-----\nAAAAfake\n-----END OPENSSH PRIVATE KEY-----';
   r = await P('servers', { name: 'KeyTest', host: 'example.com', user: 'root', keyPem: pem });
   const kp = path.join(ws, 'keys', 'keytest');
-  ok(r.ok && fs.existsSync(kp) && (fs.statSync(kp).mode & 0o777) === 0o600, 'dán private key: lưu file quyền 600');
+  ok(r.ok && fs.existsSync(kp) && isPrivate(kp), 'dán private key: lưu file quyền 600');
   const sv = await (await fetch('http://127.0.0.1:' + PORT_4798 + '/api/vps/servers')).text();
   ok(sv.includes('keys/keytest') && !sv.includes('AAAAfake'), 'API không trả nội dung key');
   r = await P('servers', { name: 'BadKey', host: 'example.com', keyPem: 'khong phai key' });

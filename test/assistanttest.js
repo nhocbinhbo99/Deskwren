@@ -1,4 +1,5 @@
 const PORT = require('./testport.js');
+const isPrivate = require('./private.js');
 const PORT_4793 = PORT();
 // Test Deskwren: lõi trợ lý (aicore), sổ lệnh, Deskwren giả (AI có gọi lệnh, kho plugin), máy chủ MCP giả (HTTP + stdio),
 // cổng MCP của Deskwren và cầu nối stdio. Không cần mạng, không cần Ollama.
@@ -397,8 +398,7 @@ deskwren.listen(0, () =>
     const UH = { 'x-deskwren-ui': UIK };
     try {
       ok(
-        /^[A-Za-z0-9_-]{43}$/.test(UIK) &&
-          (fs.statSync(path.join(WS, 'deskwren-studio', 'ui-key')).mode & 0o777) === 0o600,
+        /^[A-Za-z0-9_-]{43}$/.test(UIK) && isPrivate(path.join(WS, 'deskwren-studio', 'ui-key')),
         'mã giao diện: 32 byte ngẫu nhiên, tệp mode 600',
       );
       ok(
@@ -481,9 +481,7 @@ deskwren.listen(0, () =>
       );
       const crf = fs.readFileSync(path.join(WS, 'creator', 'settings.json'), 'utf8');
       ok(
-        crf.includes(SPCR) &&
-          !crf.includes('Mat-khau-dai-123') &&
-          (fs.statSync(path.join(WS, 'creator', 'settings.json')).mode & 0o777) === 0o600,
+        crf.includes(SPCR) && !crf.includes('Mat-khau-dai-123') && isPrivate(path.join(WS, 'creator', 'settings.json')),
         'lưu khoá (mode 600), không lưu mật khẩu',
       );
       ok(
@@ -661,8 +659,9 @@ deskwren.listen(0, () =>
       ok(gw.enabled && gw.token.length >= 24 && /\/mcp$/.test(gw.url), 'bật cổng MCP, sinh mã khoá');
       ok((await req('/mcp', { jsonrpc: '2.0', id: 1, method: 'initialize' })).s === 401, 'cổng MCP cần mã khoá');
       ok(
-        /^claude mcp add deskwren --scope user -e SHUB_WORKSPACE=\S+ -- \S+ \S*mcp-stdio\.js$/.test(gw.claudeCodeCmd) &&
-          !gw.claudeCodeCmd.includes(gw.token),
+        /^claude mcp add deskwren --scope user -e SHUB_WORKSPACE=\S+ -- ("[^"]+"|\S+) \S*mcp-stdio\.js$/.test(
+          gw.claudeCodeCmd,
+        ) && !gw.claudeCodeCmd.includes(gw.token),
         'lệnh cài cho Claude Code: stdio, phạm vi user, không chứa mã khoá',
       );
       fs.mkdirSync(path.join(T, 'gh', '.gemini'), { recursive: true });
