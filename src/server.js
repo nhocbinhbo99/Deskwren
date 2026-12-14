@@ -747,6 +747,7 @@ const MIME = {
   '.svg': 'image/svg+xml',
   '.html': 'text/html; charset=utf-8',
   '.png': 'image/png',
+  '.ico': 'image/x-icon',
   '.js': 'text/javascript',
   '.css': 'text/css; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',

@@ -1,6 +1,9 @@
-<p align="center"><img src="public/brand/deskwren-icon.svg" width="96" alt="Deskwren"></p>
-
-<h1 align="center">Deskwren</h1>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/deskwren-logo-dark.png">
+    <img src="public/brand/deskwren-logo.png" width="360" alt="Deskwren">
+  </picture>
+</p>
 
 <p align="center">Trợ lý <b>Deskwren AI</b> chạy ngay trên máy bạn: trò chuyện để mở ứng dụng, kiểm thử repo, triển khai VPS, điều khiển máy từ xa, và kết nối nhiều AI qua MCP.</p>
 
