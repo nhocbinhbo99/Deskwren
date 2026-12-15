@@ -250,6 +250,7 @@ Cấu trúc chính:
 | `public/memcore.js`, `memory.js` | Trí nhớ về bạn (lõi thuần + `/api/memory/*`, lệnh `user_memory`) |
 | `public/groupcore.js` | Nhóm agent 4 chế độ (`execGroup` trong `flow.js`) |
 | `public/chat.*` | Giao diện Deskwren |
+| `public/pluginui.js` | Trang Plugin & kết nối (tách khỏi `chat.js`; hàm thuần `gwHttp` có test `node test/pluginuitest.js`) |
 | `public/apps.html` | Trang Ứng dụng |
 | `project.js`, `threads.js`, `docextract.js`, `public/projcore.js`, `public/projui.js` | Dự án (hướng dẫn, trí nhớ, tệp, artifacts), luồng, định kỳ, nạp tài liệu |
 | `flow.js`, `public/flowcore.js`, `public/flowui.*` | Flow và Agent |
