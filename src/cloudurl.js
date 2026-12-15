@@ -12,4 +12,9 @@ function deskwrenBase(u) {
   if (!m) return s.replace(/\/+$/, '');
   return `${m[1].toLowerCase()}://${m[2].toLowerCase()}`;
 }
-module.exports = { deskwrenBase, DESKWREN_URL, DESKWREN_DISABLED };
+// Có máy chủ Deskwren cấu hình sẵn và chưa bị tắt không? Dùng để quyết định có tự mời đăng nhập hay không.
+function cloudOn(env = process.env) {
+  const off = /^(1|true|yes)$/i.test(env.DESKWREN_NO_CLOUD || '');
+  return !off && !!String(env.DESKWREN_CLOUD_URL || '').trim();
+}
+module.exports = { deskwrenBase, cloudOn, DESKWREN_URL, DESKWREN_DISABLED };

@@ -3294,7 +3294,7 @@
     if (['plugins', 'projects', 'flows', 'agents', 'schedules'].includes(h)) go(h);
     pollNow();
     if (h === 'model') $('modelBtn').click();
-    if (!S.account.linked && !store.get('sc.offlineOk', false)) {
+    if (S.account.cloud && !S.account.linked && !store.get('sc.offlineOk', false)) {
       openLogin();
       store.set('sc.offlineOk', true);
     }
