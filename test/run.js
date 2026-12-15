@@ -21,6 +21,7 @@ const FILES = [
   'seotest.js',
   'cloudurltest.js',
   'ciplantest.js',
+  'pluginuitest.js',
   'assistanttest.js',
   'projtest.js',
   'plugintest.js',
