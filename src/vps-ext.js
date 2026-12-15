@@ -1,4 +1,4 @@
-// S VPS mở rộng: quản lý backup (nhiều phiên bản), Docker, tiến trình hệ thống.
+// VPS mở rộng: quản lý backup (nhiều phiên bản), Docker, tiến trình hệ thống.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');

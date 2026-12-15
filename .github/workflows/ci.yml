@@ -39,12 +39,12 @@ jobs:
       - run: |
           git config --global user.name "Deskwren CI"
           git config --global user.email "ci@deskwren.invalid"
-      # The S Creator test generates a short audio clip with ffmpeg.
+      # The Creator test generates a short audio clip with ffmpeg.
       - if: runner.os == 'macOS'
         run: brew install ffmpeg
       - if: runner.os == 'Linux'
         run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
-      # Playwright is optional for users, but the S Creator test renders image cards with it.
+      # Playwright is optional for users, but the Creator test renders image cards with it.
       - run: npm ci && npx playwright install --with-deps chromium
       # On Windows, test/run.js skips the few files that fake programs with bash scripts.
       - run: npm test

@@ -1,9 +1,9 @@
-# S Creator ↔ Deskwren
+# Creator ↔ Deskwren
 
-S Creator đẩy bài **nháp** sang Deskwren (máy chủ đám mây) qua khoá API riêng.
+Creator đẩy bài **nháp** sang Deskwren (máy chủ đám mây) qua khoá API riêng.
 
-1. Deskwren → Nội dung & Đăng bài → **Khoá S Creator** → Tạo khoá (hiện một lần).
-2. Deskwren → S Creator → Kết nối: nhập địa chỉ Deskwren (https) và dán khoá.
+1. Deskwren → Nội dung & Đăng bài → **Khoá Creator** → Tạo khoá (hiện một lần).
+2. Deskwren → Creator → Kết nối: nhập địa chỉ Deskwren (https) và dán khoá.
 
 ## API (Bearer `spcr_…`)
 - `GET  {base}/api/integration/creator/accounts` → `{accounts:[{id,platform,display_name,status}]}` (TikTok, Threads của chủ khoá)

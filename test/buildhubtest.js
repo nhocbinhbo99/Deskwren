@@ -1,7 +1,7 @@
 const PORT = require('./testport.js');
 const PORT_4793 = PORT();
 const PORT_4794 = PORT();
-// Test S Build Hub: Deskwren tự tìm chỗ cài, tự khởi động khi bấm, và nhớ thư mục chọn từ giao diện.
+// Test Build Hub: Deskwren tự tìm chỗ cài, tự khởi động khi bấm, và nhớ thư mục chọn từ giao diện.
 const { spawn } = require('child_process');
 const http = require('http');
 const fs = require('fs');
@@ -68,18 +68,15 @@ const build = async () => (await req('/api/apps')).j.apps.find((a) => a.id === '
   await sleep(1000);
   try {
     let b = await build();
-    ok(b && !b.canStart && !b.online, 'chưa cài S Build Hub: không khởi động được');
+    ok(b && !b.canStart && !b.online, 'chưa cài Build Hub: không khởi động được');
     ok((await req('/api/buildhub')).j.found === null, 'API báo chưa tìm thấy');
-    ok(
-      (await req('/api/buildhub', { dir: path.join(T, 'khong-co') })).s === 400,
-      'từ chối thư mục không có S Build Hub',
-    );
+    ok((await req('/api/buildhub', { dir: path.join(T, 'khong-co') })).s === 400, 'từ chối thư mục không có Build Hub');
     // Cài giả ở chỗ hay đặt: ~/SPrimeBuilds/build-hub
     const D = path.join(T, 'SPrimeBuilds', 'build-hub');
     fs.mkdirSync(D, { recursive: true });
     fs.writeFileSync(
       path.join(D, 'server.js'),
-      `require('fs').writeFileSync(${JSON.stringify(path.join(T, 'bh.pid'))}, String(process.pid));require('http').createServer((q,r)=>r.end('<title>S Build Hub</title>')).listen(${BP},'127.0.0.1');`,
+      `require('fs').writeFileSync(${JSON.stringify(path.join(T, 'bh.pid'))}, String(process.pid));require('http').createServer((q,r)=>r.end('<title>Build Hub</title>')).listen(${BP},'127.0.0.1');`,
     );
     b = await build();
     ok(b.canStart, 'tự tìm thấy ~/SPrimeBuilds/build-hub, sẵn sàng khởi động');
@@ -91,15 +88,15 @@ const build = async () => (await req('/api/apps')).j.apps.find((a) => a.id === '
         http.get(`http://127.0.0.1:${BP}/`, (x) => r(x.statusCode === 200)).on('error', () => r(false)),
       );
     }
-    ok(up, 'S Build Hub đã lên');
+    ok(up, 'Build Hub đã lên');
     if (require('child_process').spawnSync('sh', ['-c', 'command -v lsof']).status === 0) {
       await sleep(8500);
       b = await build();
-      ok(b.online && b.url === `http://127.0.0.1:${BP}/`, 'Deskwren nhận ra S Build Hub đang chạy để nhúng vào');
+      ok(b.online && b.url === `http://127.0.0.1:${BP}/`, 'Deskwren nhận ra Build Hub đang chạy để nhúng vào');
     }
     ok(fs.readFileSync(path.join(T, 'ws', 'buildhub.log'), 'utf8').includes('khởi động'), 'ghi nhật ký khởi động');
     // Chọn file .app từ giao diện thì ưu tiên chỗ đã chọn
-    const A = path.join(T, 'Khac', 'S Build Hub.app');
+    const A = path.join(T, 'Khac', 'Build Hub.app');
     fs.mkdirSync(A, { recursive: true });
     const r = (await req('/api/buildhub', { dir: A })).j;
     ok(r.ok && r.found.dir === A && r.found.cmd.includes('.app'), 'lưu file .app đã chọn, lần sau dùng chỗ này');

@@ -60,9 +60,9 @@ const req = (p, o, headers = {}) =>
 // ---- lõi (thuần) ----
 (async () => {
   const apps = [
-    { id: 'vps', name: 'S VPS' },
-    { id: 'zoom', name: 'S Zoom worker' },
-    { id: 'build', name: 'S Build Hub' },
+    { id: 'vps', name: 'VPS' },
+    { id: 'zoom', name: 'Zoom worker' },
+    { id: 'build', name: 'Build Hub' },
   ];
   const names = ['hub_status', 'open_app', 'zoom_start', 'zoom_stop', 'vps_servers', 'list_plugins'];
   ok(
@@ -469,7 +469,7 @@ deskwren.listen(0, () =>
       );
       ok((await req('/api/ai/plugins')).j.source === 'offline', 'kho plugin offline khi chưa đăng nhập');
 
-      // đăng nhập Deskwren (lưu chung với S Creator)
+      // đăng nhập Deskwren (lưu chung với Creator)
       const bad = await req('/api/ai/login', { baseUrl: DESKWREN, username: 'lucid', password: 'sai-mat-khau' });
       ok(bad.s === 401 && /Sai tên đăng nhập/.test(bad.j.error), 'đăng nhập sai mật khẩu: báo lỗi của Deskwren');
       ok((await req('/api/ai/account')).j.linked === false, 'sai mật khẩu thì chưa liên kết');
@@ -503,7 +503,7 @@ deskwren.listen(0, () =>
       );
       ok(
         /TikTok A/.test((await req('/api/ai/call', { name: 'deskwren_accounts', input: {} })).j.text),
-        'lệnh Deskwren gọi API Deskwren bằng khoá S Creator',
+        'lệnh Deskwren gọi API Deskwren bằng khoá Creator',
       );
       ok(
         /AI soạn, người bấm\. q=đăng nhóm/.test(

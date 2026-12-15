@@ -180,7 +180,7 @@ const DDG = `<html><body>
     'chưa đăng nhập: tìm ngay trên máy, có nguồn',
   );
 
-  const credPath = path.join(WS, 'creator', 'settings.json'); // khoá Deskwren dùng chung với S Creator
+  const credPath = path.join(WS, 'creator', 'settings.json'); // khoá Deskwren dùng chung với Creator
   fs.mkdirSync(path.dirname(credPath), { recursive: true });
   fs.writeFileSync(credPath, JSON.stringify({ deskwren: { baseUrl: 'https://app.deskwren.test', token: 'spcr_x' } }));
 

@@ -1,4 +1,4 @@
-// S VPS - quản lý VPS qua SSH: deploy từ GitHub, tự cập nhật, dọn rác tự động.
+// VPS - quản lý VPS qua SSH: deploy từ GitHub, tự cập nhật, dọn rác tự động.
 // Chạy hoàn toàn bằng ssh có sẵn trên máy; không lưu private key, chỉ lưu đường dẫn tới key.
 const fs = require('fs');
 const os = require('os');
@@ -124,7 +124,7 @@ module.exports = function init({ WS, json, body }) {
       p.stdout.on('data', feed);
       p.stderr.on('data', feed);
       const t = setTimeout(() => {
-        emit('\n[S VPS] Quá thời gian, ngắt kết nối\n');
+        emit('\n[VPS] Quá thời gian, ngắt kết nối\n');
         p.kill('SIGKILL');
       }, timeoutMs);
       p.on('close', (code) => {

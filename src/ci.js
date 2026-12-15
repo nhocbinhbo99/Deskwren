@@ -101,7 +101,7 @@ module.exports = function init({ WS, cfg, json, body }) {
     ghCliCache = { at: Date.now(), v: r.status === 0 ? r.stdout.trim() : '' };
     return ghCliCache.v;
   };
-  // Tài khoản: "main" = token chung của Deskwren (S GitHub / gh auth), cộng các token thêm ở màn Deskwren CI
+  // Tài khoản: "main" = token chung của Deskwren (GitHub / gh auth), cộng các token thêm ở màn Deskwren CI
   const accounts = () => {
     const out = [];
     const t = defaultToken();
@@ -121,7 +121,7 @@ module.exports = function init({ WS, cfg, json, body }) {
     const t = tokenOf(acct);
     if (!t)
       bad(
-        'Chưa có token GitHub. Vào S GitHub dán token (quyền repo) hoặc chạy gh auth login, hoặc thêm token ở mục Tài khoản.',
+        'Chưa có token GitHub. Vào GitHub dán token (quyền repo) hoặc chạy gh auth login, hoặc thêm token ở mục Tài khoản.',
         401,
       );
     const key = acct + ' ' + p;

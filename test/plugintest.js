@@ -83,7 +83,7 @@ const ok = (c, m) => {
     'nạp 10 plugin đi kèm + 1 plugin người dùng cài',
   );
   ok(
-    list.find((p) => p.id === 'vps').name === 'S VPS' && list.find((p) => p.id === 'vps').source === 'builtin',
+    list.find((p) => p.id === 'vps').name === 'VPS' && list.find((p) => p.id === 'vps').source === 'builtin',
     'plugin người dùng không ghi đè plugin đi kèm cùng id',
   );
   ok(
@@ -113,7 +113,7 @@ const ok = (c, m) => {
     'lệnh plugin cất trong thư viện (lazy), lệnh lõi và lệnh gốc luôn hiện',
   );
   ok(
-    /S VPS \(vps\)/.test(d.deskwren_find.description) && /Deskwren CI/.test(d.deskwren_find.description),
+    /VPS \(vps\)/.test(d.deskwren_find.description) && /Deskwren CI/.test(d.deskwren_find.description),
     'deskwren_find kể tên các plugin cho model biết mà tìm',
   );
   const shown = Object.values(d).filter((x) => !x.lazy).length;

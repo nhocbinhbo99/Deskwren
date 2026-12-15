@@ -1,6 +1,6 @@
 const PORT = require('./testport.js');
 const PORT_4793 = PORT();
-// Test S Creator: Claude giả, ffmpeg thật, Deskwren giả.
+// Test Creator: Claude giả, ffmpeg thật, Deskwren giả.
 const { spawn } = require('child_process');
 const http = require('http');
 const fs = require('fs');

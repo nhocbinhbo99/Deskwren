@@ -6,7 +6,7 @@ Deskwren CI chạy ngay trong Deskwren trên máy của bạn (Mac, Windows ho�
 
 ## Bật lần đầu
 
-1. Có token GitHub một lần: dán ở **S GitHub** (quyền `repo`) hoặc chạy `gh auth login`. Token này dùng cho **mọi repo** của tài khoản và các tổ chức bạn là thành viên. Không phải tạo khoá hay đăng ký runner ở từng repo.
+1. Có token GitHub một lần: dán ở **GitHub** (quyền `repo`) hoặc chạy `gh auth login`. Token này dùng cho **mọi repo** của tài khoản và các tổ chức bạn là thành viên. Không phải tạo khoá hay đăng ký runner ở từng repo.
 2. Mở **Ứng dụng → Dựng & kiểm thử → Deskwren CI**, bấm **Bật theo dõi**.
 3. Lần hỏi đầu chỉ ghi mốc commit hiện tại. Từ commit hoặc PR mới tiếp theo, Deskwren CI tự chạy. Muốn chạy ngay một repo thì bấm **▶ Chạy**.
 

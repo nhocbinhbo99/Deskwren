@@ -21,7 +21,7 @@ cfg.githubToken = process.env.GITHUB_TOKEN || cfg.githubToken;
 const DEFAULT_APPS = [
   {
     id: 'build',
-    name: 'S Build Hub',
+    name: 'Build Hub',
     icon: '🛠',
     type: 'web',
     titleMatch: 'Build Hub',
@@ -39,7 +39,7 @@ const DEFAULT_APPS = [
   },
   {
     id: 'test',
-    name: 'S Test Hub',
+    name: 'Test Hub',
     icon: '🧪',
     type: 'internal',
     path: '/test.html',
@@ -47,7 +47,7 @@ const DEFAULT_APPS = [
   },
   {
     id: 'vps',
-    name: 'S VPS',
+    name: 'VPS',
     icon: '🖥',
     type: 'internal',
     path: '/vps.html',
@@ -55,7 +55,7 @@ const DEFAULT_APPS = [
   },
   {
     id: 'github',
-    name: 'S GitHub',
+    name: 'GitHub',
     icon: '🐙',
     type: 'internal',
     path: '/github.html',
@@ -71,7 +71,7 @@ const DEFAULT_APPS = [
   },
   {
     id: 'claude',
-    name: 'S Claude',
+    name: 'Claude Workflow',
     icon: '✨',
     type: 'internal',
     path: '/claude.html',
@@ -79,7 +79,7 @@ const DEFAULT_APPS = [
   },
   {
     id: 'creator',
-    name: 'S Creator',
+    name: 'Creator',
     icon: '🎬',
     type: 'internal',
     path: '/creator.html',
@@ -87,7 +87,7 @@ const DEFAULT_APPS = [
   },
   {
     id: 'zoom',
-    name: 'S Zoom worker',
+    name: 'Zoom worker',
     icon: '🎥',
     type: 'internal',
     path: '/zoom.html',
@@ -95,7 +95,7 @@ const DEFAULT_APPS = [
   },
   {
     id: 'remote',
-    name: 'S Remote',
+    name: 'Remote',
     icon: '🖱',
     type: 'internal',
     path: '/remote.html',
@@ -119,7 +119,7 @@ const DEFAULT_APPS = [
   },
   {
     id: 'terminal',
-    name: 'S Terminal',
+    name: 'Terminal',
     icon: '⌨️',
     type: 'internal',
     path: '/terminal.html',
@@ -604,7 +604,7 @@ async function scanLocalApps() {
   let ports = Sys.scanListenPorts()
     .filter((p) => p >= 1024 && p !== cfg.port)
     .slice(0, 60);
-  // SHUB_SCAN_PORTS (test): chỉ xét các cổng này, để app thật đang chạy trên máy (vd S Build Hub) không lẫn vào kết quả
+  // SHUB_SCAN_PORTS (test): chỉ xét các cổng này, để app thật đang chạy trên máy (vd Build Hub) không lẫn vào kết quả
   if (process.env.SHUB_SCAN_PORTS !== undefined) {
     const only = new Set(String(process.env.SHUB_SCAN_PORTS).split(',').map(Number).filter(Boolean));
     ports = ports.filter((p) => only.has(p));
@@ -644,7 +644,7 @@ async function appStatus(a) {
   }
 }
 
-// ---------- S Build Hub: tự tìm chỗ cài và lệnh khởi động ----------
+// ---------- Build Hub: tự tìm chỗ cài và lệnh khởi động ----------
 // Thứ tự: thư mục đã lưu từ giao diện → "buildHubDir" trong config.json → các chỗ hay đặt → app .app trong Applications.
 const BH_FILE = path.join(WS, 'buildhub.json');
 const BH_LOG = path.join(WS, 'buildhub.log');
@@ -763,7 +763,7 @@ const creatorHandle = require('./creator')({ WS, json, body });
 const zoomHandle = require('./zoom')({ WS, cfg, json, body });
 const remoteHandle = require('./remote')({ WS, json, body });
 const aiHandle = require('./assistant')({ WS, cfg, json, body, ROOT });
-// S Creator viết ý tưởng, kịch bản bằng bộ chọn model chung của Studio (mặc định ưu tiên model trên máy)
+// Creator viết ý tưởng, kịch bản bằng bộ chọn model chung của Studio (mặc định ưu tiên model trên máy)
 creatorHandle.setAi(aiHandle);
 const flowHandle = require('./flow')({ WS, json, body, ai: aiHandle });
 const codeHandle = require('./code')({ WS, json, body });
@@ -790,7 +790,7 @@ const browserHandle = require('./browser')({ WS, json, body, ai: aiHandle });
 // Điều khiển ứng dụng máy tính qua agent-desktop (tuỳ chọn, mặc định tắt, mỗi thao tác hỏi người dùng)
 const desktopHandle = require('./desktop')({ WS, json, body, ai: aiHandle });
 // Thư viện plugin: plugins/<id>/deskwren-plugin.json; lệnh plugin cất trong thư viện, AI gọi khi cần (deskwren_find, deskwren_run)
-// S Terminal: terminal trong Studio (nhóm Công cụ), lệnh terminal_run cho AI luôn hỏi trước
+// Terminal: terminal trong Studio (nhóm Công cụ), lệnh terminal_run cho AI luôn hỏi trước
 const termHandle = require('./terminal')({ WS, json, body, ai: aiHandle });
 const pluginsHandle = require('./plugins')({ WS, ROOT, json, body, ai: aiHandle });
 const server = http.createServer(async (req, res) => {
@@ -992,7 +992,7 @@ const server = http.createServer(async (req, res) => {
     json(res, 500, { error: String(e.message || e) });
   }
 });
-// Cổng bận vì một S Hub khác đang chạy cùng workspace (vd bản cũ chưa tắt): không mở bản thứ hai ở cổng khác,
+// Cổng bận vì một Deskwren khác đang chạy cùng workspace (vd bản cũ chưa tắt): không mở bản thứ hai ở cổng khác,
 // vì hai bản cùng chạy Deskwren CI, giao diện vẫn gọi bản cũ ở cổng cũ.
 async function sameStudioOn(port) {
   try {

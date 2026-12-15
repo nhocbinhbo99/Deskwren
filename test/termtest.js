@@ -1,4 +1,4 @@
-// Test S Terminal (terminal.js): chạy lệnh, giữ thư mục sau cd, output dần, gửi chữ vào lệnh đang chờ, dừng lệnh,
+// Test Terminal (terminal.js): chạy lệnh, giữ thư mục sau cd, output dần, gửi chữ vào lệnh đang chờ, dừng lệnh,
 // phiên, lệnh nhanh, lệnh AI (terminal_run luôn hỏi, không qua cổng MCP), và server.js nối đúng (trang, menu, ứng dụng). Không cần mạng.
 const PORT = require('./testport.js');
 const { spawn } = require('child_process');
@@ -212,7 +212,7 @@ const reqEvil = (p, o) =>
     JSON.stringify({
       port: P,
       workspace: WS2,
-      apps: [{ id: 'vps', name: 'S VPS', type: 'internal', path: '/vps.html' }],
+      apps: [{ id: 'vps', name: 'VPS', type: 'internal', path: '/vps.html' }],
     }),
   );
   const srv = spawn('node', ['src/server.js'], {
@@ -222,14 +222,11 @@ const reqEvil = (p, o) =>
   });
   await sleep(1000);
   try {
-    ok((await req('/terminal.html')).s === 200 && (await req('/terminalui.js')).s === 200, 'trang S Terminal mở được');
-    ok(
-      /'terminal', 'S Terminal'/.test((await req('/studionav.js')).t),
-      'S Terminal có trong nhóm Công cụ ở thanh trái',
-    );
+    ok((await req('/terminal.html')).s === 200 && (await req('/terminalui.js')).s === 200, 'trang Terminal mở được');
+    ok(/'terminal', 'Terminal'/.test((await req('/studionav.js')).t), 'Terminal có trong nhóm Công cụ ở thanh trái');
     const a = (await req('/api/apps')).j.apps.find((x) => x.id === 'terminal');
-    ok(a && a.type === 'internal' && a.name === 'S Terminal', 'S Terminal tự có trong danh sách ứng dụng');
-    ok((await req('/api/term/state')).j.sessions.length >= 1, 'API S Terminal chạy trong server');
+    ok(a && a.type === 'internal' && a.name === 'Terminal', 'Terminal tự có trong danh sách ứng dụng');
+    ok((await req('/api/term/state')).j.sessions.length >= 1, 'API Terminal chạy trong server');
     ok(
       (await reqEvil('/api/term/run', { id: 'main', cmd: 'touch /tmp/x' })) === 403,
       'trang web lạ không gọi được lệnh terminal',
@@ -242,7 +239,7 @@ const reqEvil = (p, o) =>
     );
     const pl = (await req('/api/plugins')).j;
     const p = pl && (pl.plugins || []).find((x) => x.id === 'terminal');
-    ok(!pl.plugins || (p && p.tools.includes('terminal_run')), 'S Terminal có trong Thư viện plugin');
+    ok(!pl.plugins || (p && p.tools.includes('terminal_run')), 'Terminal có trong Thư viện plugin');
   } catch (e) {
     fail++;
     console.log('FAIL server', e);

@@ -667,7 +667,7 @@
     const user = $('lgUser').value.trim(),
       pw = $('lgPw').value;
     if (!key && !(user && pw)) {
-      lgMsg('Nhập tên đăng nhập và mật khẩu Deskwren (hoặc khoá S Creator)');
+      lgMsg('Nhập tên đăng nhập và mật khẩu Deskwren (hoặc khoá Creator)');
       return;
     }
     $('lgSave').disabled = true;

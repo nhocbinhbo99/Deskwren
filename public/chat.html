@@ -72,11 +72,11 @@
 <dialog id="login">
  <form method="dialog" class="dlg">
   <h3>Đăng nhập tài khoản Deskwren</h3>
-  <p class="mut">Đăng nhập bằng tài khoản Deskwren để dùng AI Deskwren (Claude/Gemini/OpenAI do admin cài), kho plugin và lệnh Deskwren. Khoá kết nối được cấp tự động cho máy này và dùng chung với S Creator, Zoom worker, S Remote; mật khẩu không được lưu. Không đăng nhập vẫn dùng offline được với model trên máy.</p>
+  <p class="mut">Đăng nhập bằng tài khoản Deskwren để dùng AI Deskwren (Claude/Gemini/OpenAI do admin cài), kho plugin và lệnh Deskwren. Khoá kết nối được cấp tự động cho máy này và dùng chung với Creator, Zoom worker, Remote; mật khẩu không được lưu. Không đăng nhập vẫn dùng offline được với model trên máy.</p>
   <label>Địa chỉ Deskwren<input id="lgUrl" value="" autocomplete="off"></label>
   <label>Tên đăng nhập<input id="lgUser" autocomplete="username"></label>
   <label>Mật khẩu<input id="lgPw" type="password" autocomplete="current-password"></label>
-  <details class="sm"><summary>Dùng khoá S Creator thay cho mật khẩu</summary><label>Khoá S Creator<input id="lgKey" type="password" placeholder="spcr_…" autocomplete="off"></label><p class="mut">Tạo khoá ở Deskwren → Nội dung &amp; Đăng bài → Khoá S Creator.</p></details>
+  <details class="sm"><summary>Dùng khoá Creator thay cho mật khẩu</summary><label>Khoá Creator<input id="lgKey" type="password" placeholder="spcr_…" autocomplete="off"></label><p class="mut">Tạo khoá ở Deskwren → Nội dung &amp; Đăng bài → Khoá Creator.</p></details>
   <p class="err" id="lgErr" role="alert"></p>
   <div class="row"><button type="button" class="ghost" id="lgOff">Dùng offline</button><span class="flex"></span><button class="cta" id="lgSave" value="save">Đăng nhập</button></div>
  </form>

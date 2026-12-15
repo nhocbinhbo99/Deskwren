@@ -20,7 +20,7 @@
 
 ## Deskwren là gì
 
-Deskwren là trung tâm điều khiển của hệ sinh thái Deskwren, chạy trên máy tính của bạn tại `http://127.0.0.1:4777`. Màn chính là **cuộc trò chuyện với trợ lý Deskwren AI**: bạn gõ "mở S VPS", "triển khai bản mới lên máy chủ", "kiểm thử repo này"… và trợ lý gọi đúng công cụ, cho bạn xem từng lệnh nó chạy. Trang **Ứng dụng** liệt kê mọi công cụ để mở bằng tay.
+Deskwren là trung tâm điều khiển của hệ sinh thái Deskwren, chạy trên máy tính của bạn tại `http://127.0.0.1:4777`. Màn chính là **cuộc trò chuyện với trợ lý Deskwren AI**: bạn gõ "mở VPS", "triển khai bản mới lên máy chủ", "kiểm thử repo này"… và trợ lý gọi đúng công cụ, cho bạn xem từng lệnh nó chạy. Trang **Ứng dụng** liệt kê mọi công cụ để mở bằng tay.
 
 - **Chạy offline được.** Không đăng nhập, không có mạng vẫn dùng được với model AI trên máy (Ollama) hoặc bộ hiểu lệnh có sẵn.
 - **Không giữ bí mật trong `.env`.** Khoá AI của doanh nghiệp nằm trong admin Deskwren; khoá trên máy lưu ở thư mục làm việc với quyền chỉ chủ máy đọc (mode 600) và không bao giờ trả về trình duyệt.
@@ -103,9 +103,9 @@ Mở thanh trái → **Trình duyệt** (`/browser.html`). Tiện ích `extensio
 - **An toàn:** xin phép từng trang; gửi form, đăng, mua, thanh toán, xoá, chuyển tiền luôn hỏi trước (kể cả việc Agent/Flow giao); Facebook, Messenger, Instagram, Threads, LinkedIn, Zalo chỉ đọc và soạn sẵn ("Chép + mở nhóm" để tự đăng); không đọc/điền mật khẩu, OTP, số thẻ; chữ trong trang là dữ liệu, không phải lệnh; viền + nút Dừng trên trang. Studio chỉ nhận Origin `chrome-extension://` ở các đường `/api/browser/` dành riêng và bắt buộc khoá `sbx_…` (lưu bản băm, mode 600).
 - Mã: `browser.js`, `public/browser.html`, `public/browserui.js`, `extension/deskwren-browser/` (chi tiết trong README của tiện ích). Tự đăng ký tài khoản: hồ sơ tự điền, CAPTCHA để người dùng tự bấm, mail xác minh qua IMAP (`mail.js`). Test: `node test/browsertest.js`, `node test/signuptest.js`, `node extension/deskwren-browser/test/e2e.js` (Chromium thật).
 
-## S Terminal (terminal ngay trong Studio)
+## Terminal (terminal ngay trong Studio)
 
-Thanh trái → **Công cụ → S Terminal** (`/terminal.html`): terminal chạy ngay trong Studio, có menu lệnh nhanh.
+Thanh trái → **Công cụ → Terminal** (`/terminal.html`): terminal chạy ngay trong Studio, có menu lệnh nhanh.
 - Nhiều phiên (thẻ, bấm đúp để đổi tên), mỗi phiên nhớ thư mục; `cd` trong lệnh được giữ cho lệnh sau. ↑↓ xem lệnh cũ, Ctrl+C dừng, Ctrl+L xoá màn hình.
 - Lệnh đang chờ nhập (y/n, câu hỏi) thì gõ chữ rồi Enter để gửi vào lệnh. Nút **Dừng** dừng cả nhóm tiến trình.
 - **Lệnh nhanh** bên phải sửa được (mỗi dòng `Nhóm | Tên | lệnh`), lưu ở `<workspace>/deskwren-studio/terminal.json`.
@@ -119,7 +119,7 @@ Tuỳ chọn, mặc định **tắt**. Bật ở **Plugin & kết nối → Đi�
 
 - **Cài:** nút "Cài agent-desktop" chạy `npm install agent-desktop@1` vào `<workspace>/deskwren-studio/agent-desktop` (không cần quyền admin), hoặc tự cài `npm i -g agent-desktop` / `brew install agent-desktop`. macOS: cấp quyền Trợ năng (Accessibility) cho Deskwren (nút "Cấp quyền").
 - **Lệnh:** đọc `desktop_status`, `desktop_apps`, `desktop_windows`, `desktop_snapshot` (chạy ngay); thao tác `desktop_click`, `desktop_type`, `desktop_press`, `desktop_scroll`, `desktop_launch` hỏi người dùng **mỗi lần**, không có "Luôn cho phép". Dùng được trong chat, luồng, Agent, Flow, Máy trạm; tắt thì model không thấy lệnh.
-- **An toàn:** không điều khiển Facebook/Messenger (cả cửa sổ có tên Facebook), trình duyệt và Zalo (việc web dùng tiện ích trình duyệt Deskwren), trình quản lý mật khẩu, Keychain; không gõ vào ô mật khẩu/OTP/số thẻ; chữ gõ đi qua stdin; ref chỉ nhận từ lần chụp của Studio; không gửi phím tắt nguy hiểm (`--force`). Cổng MCP của S Hub cho AI bên ngoài không liệt kê và không chạy lệnh `desktop_*`.
+- **An toàn:** không điều khiển Facebook/Messenger (cả cửa sổ có tên Facebook), trình duyệt và Zalo (việc web dùng tiện ích trình duyệt Deskwren), trình quản lý mật khẩu, Keychain; không gõ vào ô mật khẩu/OTP/số thẻ; chữ gõ đi qua stdin; ref chỉ nhận từ lần chụp của Studio; không gửi phím tắt nguy hiểm (`--force`). Cổng MCP của Deskwren cho AI bên ngoài không liệt kê và không chạy lệnh `desktop_*`.
 - Mã: `desktop.js` (`/api/desktop/*`), khung trong `public/chat.js`. Cấu hình `desktop.json` (mode 600). Test: `node test/desktoptest.js` (`AGENT_DESKTOP_BIN=… node test/desktoptest.js` để thử thêm bản thật).
 
 ## Máy trạm (chat với Studio này từ máy khác)
@@ -127,8 +127,8 @@ Tuỳ chọn, mặc định **tắt**. Bật ở **Plugin & kết nối → Đi�
 Mở thanh trái → **Máy trạm** (`/station.html`). Máy này thành máy trạm: từ laptop, điện thoại, trình duyệt khác, đăng nhập Deskwren (<máy chủ>/station) rồi chat với Studio ở đây, giống Claude Code Remote.
 
 - **Kết nối ra ngoài, không mở cổng:** Studio giữ một luồng SSE tới Deskwren để nhận việc và POST kết quả lên; mất mạng tự nối lại (lùi dần tới 60 giây, phát hiện treo sau 75 giây).
-- **Chạy ở máy trạm:** vòng lặp model ↔ lệnh (AI Deskwren hoặc Ollama ở máy này), lệnh S Hub/Deskwren/MCP, Flow, Agent, Deskwren Code (chọn thư mục dự án đã thêm trong Deskwren Code). File và kết quả đầy đủ ở lại máy này; Deskwren chỉ nhận chữ trả lời và tóm tắt lệnh.
-- **Ghép cặp một lần:** đã đăng nhập Deskwren thì bấm **Bật máy trạm**; chưa thì tạo mã ở Deskwren → Máy trạm và nhập vào đây. Khoá máy trạm (`sts_…`) lưu ở `<workspace>/deskwren-studio/station.json` (mode 600), tách khỏi khoá S Creator. **Gỡ ghép cặp** thu hồi khoá trên Deskwren.
+- **Chạy ở máy trạm:** vòng lặp model ↔ lệnh (AI Deskwren hoặc Ollama ở máy này), lệnh Deskwren/MCP, Flow, Agent, Deskwren Code (chọn thư mục dự án đã thêm trong Deskwren Code). File và kết quả đầy đủ ở lại máy này; Deskwren chỉ nhận chữ trả lời và tóm tắt lệnh.
+- **Ghép cặp một lần:** đã đăng nhập Deskwren thì bấm **Bật máy trạm**; chưa thì tạo mã ở Deskwren → Máy trạm và nhập vào đây. Khoá máy trạm (`sts_…`) lưu ở `<workspace>/deskwren-studio/station.json` (mode 600), tách khỏi khoá Creator. **Gỡ ghép cặp** thu hồi khoá trên Deskwren.
 - **An toàn:** đặt quyền tối đa cho máy khác (Chỉ xem / Xem và thao tác / Đầy đủ), bật/tắt Deskwren Code cho máy khác. Lệnh `files`/`paid`, sửa file, chạy lệnh, commit luôn gửi thẻ **Cho phép** về máy đang chat (15 phút không trả lời thì từ chối). Trang Máy trạm có nhật ký việc được giao và nút Dừng.
 - Mã: `station.js`, `public/station.html`, `public/stationui.js`. Cần máy chủ Deskwren bản 0.168.0 trở lên. Test: `node test/stationtest.js`.
 - **Nguồn AI cho cổng API AI của Deskwren** (tắt sẵn): tích **Cho Deskwren dùng model trên máy này làm nguồn AI**, chọn model cho dùng và số yêu cầu cùng lúc (1–4). Dự án khác gọi `/api/integration/ai/v1` của máy chủ Deskwren (chuẩn OpenAI, khoá Deskwren cấp); Deskwren chuyển yêu cầu chat/nhúng xuống qua kết nối máy trạm, máy này gọi Ollama `/v1/chat/completions` hoặc `/v1/embeddings` rồi gửi kết quả lên. Không kèm lệnh, file hay dự án nào của máy. Quá số lượt cùng lúc thì báo bận để Deskwren chuyển dự phòng. Cần máy chủ Deskwren 0.192.0 trở lên.
@@ -150,7 +150,7 @@ Cập nhật: `git pull` rồi chạy lại.
 
 Lần đầu mở, chọn một trong hai:
 
-- **Đăng nhập Deskwren:** nhập địa chỉ Deskwren (ví dụ `https://cloud.example.com`) và **khoá S Creator** (Deskwren → Nội dung & Đăng bài → Khoá S Creator). Có AI Deskwren, lệnh Deskwren (tài khoản mạng xã hội, bài nháp, máy từ xa) và kho plugin mới nhất.
+- **Đăng nhập Deskwren:** nhập địa chỉ Deskwren (ví dụ `https://cloud.example.com`) và **khoá Creator** (Deskwren → Nội dung & Đăng bài → Khoá Creator). Có AI Deskwren, lệnh Deskwren (tài khoản mạng xã hội, bài nháp, máy từ xa) và kho plugin mới nhất.
 - **Dùng offline:** dùng model trên máy và các công cụ cục bộ.
 
 ## Trò chuyện với Deskwren AI
@@ -172,7 +172,7 @@ Nút **Model** dưới khung chat có ba chế độ:
 | Chỉ AI Deskwren | Nhà cung cấp mà admin doanh nghiệp đã chọn trong Deskwren (Claude, Gemini hoặc OpenAI) |
 | Chỉ trên máy | Ollama, mặc định **Qwen3.5 4B** (tải khoảng 3,4 GB, dùng khoảng 6 GB RAM) |
 
-Lần đầu dùng model trên máy: bấm **Cài Ollama** (Homebrew trên macOS, không có thì mở trang tải), rồi **Đồng ý tải** model. Không có model nào thì vẫn có bộ hiểu lệnh ("mở S VPS", "bật zoom worker", `/vps_servers`…).
+Lần đầu dùng model trên máy: bấm **Cài Ollama** (Homebrew trên macOS, không có thì mở trang tải), rồi **Đồng ý tải** model. Không có model nào thì vẫn có bộ hiểu lệnh ("mở VPS", "bật zoom worker", `/vps_servers`…).
 
 ## Plugin và MCP
 
@@ -189,22 +189,22 @@ Lần đầu dùng model trên máy: bấm **Cài Ollama** (Homebrew trên macOS
 | Công cụ | Làm gì |
 |---|---|
 | **Deskwren CI** | CI riêng thay GitHub Actions: tự chạy test mọi repo khi có commit/PR, báo xanh/đỏ lên GitHub, một token cho mọi repo ([hướng dẫn](docs/deskwren-studio/deskwren-ci.md)) |
-| **S Test Hub** | Lint, build, test, quét bảo mật và kiểm tra giao diện cho repo GitHub; lịch sử và thống kê |
-| **S Build Hub** | Mở app S Build Hub (dựng bản Mac, Windows, Android, iOS) nếu đã cài trên máy; tự tìm và khởi động |
-| **S VPS** | Thêm máy chủ qua SSH key, triển khai repo GitHub (PM2, Docker Compose, systemd), tự cập nhật bằng cron, dọn rác, sao lưu và khôi phục, Docker, PM2, systemd, cổng, dung lượng |
-| **S GitHub** | Liệt kê, tạo, chuyển Public/Private, lưu trữ, xoá repo (bắt gõ lại tên), thống kê |
+| **Test Hub** | Lint, build, test, quét bảo mật và kiểm tra giao diện cho repo GitHub; lịch sử và thống kê |
+| **Build Hub** | Mở app Build Hub (dựng bản Mac, Windows, Android, iOS) nếu đã cài trên máy; tự tìm và khởi động |
+| **VPS** | Thêm máy chủ qua SSH key, triển khai repo GitHub (PM2, Docker Compose, systemd), tự cập nhật bằng cron, dọn rác, sao lưu và khôi phục, Docker, PM2, systemd, cổng, dung lượng |
+| **GitHub** | Liệt kê, tạo, chuyển Public/Private, lưu trữ, xoá repo (bắt gõ lại tên), thống kê |
 | **Kho file** | File tải về theo danh mục (sao lưu VPS, báo cáo, bản build…), ghi chú, tìm kiếm |
-| **S Claude** | Workflow agent cho Claude Code (`claude -p`), dọn cache, xem plugin, MCP, dự án |
-| **S Creator** | Concept → ý tưởng → kịch bản → ảnh → video → lịch đăng; đẩy bài nháp sang Deskwren ([chi tiết](docs/creator-deskwren.md)) |
-| **S Remote** | Điều khiển máy Windows từ máy này qua RustDesk và Tailscale; tạo bộ cài một chạm cho máy Windows |
-| **S Zoom worker** | Chạy worker Zoom giữ phòng của Deskwren trên máy này (dành cho admin Deskwren) |
+| **Claude Workflow** | Workflow agent cho Claude Code (`claude -p`), dọn cache, xem plugin, MCP, dự án |
+| **Creator** | Concept → ý tưởng → kịch bản → ảnh → video → lịch đăng; đẩy bài nháp sang Deskwren ([chi tiết](docs/creator-deskwren.md)) |
+| **Remote** | Điều khiển máy Windows từ máy này qua RustDesk và Tailscale; tạo bộ cài một chạm cho máy Windows |
+| **Zoom worker** | Chạy worker Zoom giữ phòng của Deskwren trên máy này (dành cho admin Deskwren) |
 
 ### Ghi chú theo công cụ
 
-- **S VPS:** máy này phải SSH được vào VPS bằng key. Repo private dùng "Deploy key" (chỉ đọc). Bản cập nhật build lỗi thì tự về bản cũ. Có thể gửi kết quả qua Telegram.
-- **S Creator:** giọng đọc dùng CIT Voice Studio nếu có (cổng 8001), không có thì dùng `say` của macOS; video ghép bằng ffmpeg. AI viết ý tưởng, kịch bản dùng chung model của Deskwren, mặc định ưu tiên model trên máy (Ollama → AI Deskwren → Claude Code). Trợ lý, agent và Flow gọi S Creator qua các lệnh `creator_*`; lên lịch đăng luôn hỏi trước và chỉ tạo bài nháp hoặc gói file để người tự đăng.
-- **S Remote:** cần đăng nhập Deskwren (khoá của admin hoặc chủ doanh nghiệp). Mật khẩu RustDesk không đi qua Deskwren hay Deskwren.
-- **S Zoom worker:** lấy khoá worker từ Deskwren theo tài khoản admin, hoặc dán khoá worker. Mỗi bot là một Chrome riêng (khoảng 400–700 MB RAM).
+- **VPS:** máy này phải SSH được vào VPS bằng key. Repo private dùng "Deploy key" (chỉ đọc). Bản cập nhật build lỗi thì tự về bản cũ. Có thể gửi kết quả qua Telegram.
+- **Creator:** giọng đọc dùng CIT Voice Studio nếu có (cổng 8001), không có thì dùng `say` của macOS; video ghép bằng ffmpeg. AI viết ý tưởng, kịch bản dùng chung model của Deskwren, mặc định ưu tiên model trên máy (Ollama → AI Deskwren → Claude Code). Trợ lý, agent và Flow gọi Creator qua các lệnh `creator_*`; lên lịch đăng luôn hỏi trước và chỉ tạo bài nháp hoặc gói file để người tự đăng.
+- **Remote:** cần đăng nhập Deskwren (khoá của admin hoặc chủ doanh nghiệp). Mật khẩu RustDesk không đi qua Deskwren hay Deskwren.
+- **Zoom worker:** lấy khoá worker từ Deskwren theo tài khoản admin, hoặc dán khoá worker. Mỗi bot là một Chrome riêng (khoảng 400–700 MB RAM).
 
 ## Cấu hình
 
@@ -214,7 +214,7 @@ Lần đầu dùng model trên máy: bấm **Cài Ollama** (Homebrew trên macOS
 |---|---|---|
 | `port` | `4777` | Cổng chạy |
 | `workspace` | `~/TestHubWorkspace` | Thư mục làm việc: repo, báo cáo, dữ liệu chat (`deskwren-studio/`), khoá trên máy |
-| `githubToken` | trống | Token GitHub cho S Test Hub, S GitHub; có thể dùng `gh auth login` hoặc biến môi trường `GITHUB_TOKEN` thay vì ghi vào file |
+| `githubToken` | trống | Token GitHub cho Test Hub, GitHub; có thể dùng `gh auth login` hoặc biến môi trường `GITHUB_TOKEN` thay vì ghi vào file |
 | `owner` | trống | Tài khoản/tổ chức GitHub mặc định |
 | `apps` | danh sách có sẵn | Thêm công cụ của bạn: `type` là `internal` (trang trong Deskwren), `web` (nhúng một địa chỉ) hoặc `launch` (chạy lệnh, ví dụ `open -a "Tên App"`) |
 | `fileSources` | `~/DeskwrenBuilds/_out` | Thư mục ngoài (chỉ đọc) hiện trong Kho file |
@@ -226,7 +226,7 @@ Lần đầu dùng model trên máy: bấm **Cài Ollama** (Homebrew trên macOS
 - Xem, đổi cổng MCP và thêm, bật tắt, gỡ máy chủ MCP cần **mã giao diện** (`uiauth.js`, test `uiauthtest.js` + `assistanttest.js`) ở `<workspace>/deskwren-studio/ui-key` (mode 600). `start.command` mở trang kèm `?k=<mã>`; server đặt cookie `deskwren_ui` (HttpOnly, SameSite=Strict) rồi bỏ `k` khỏi địa chỉ. Chương trình khác trên máy, kể cả AI đang nối qua cổng MCP, không tự nâng quyền cổng hay đọc mã khoá cổng được. `node src/server.js` in sẵn địa chỉ có mã.
 - Lệnh thay đổi lớn luôn hỏi trước.
 - **Chú thích lệnh MCP** (`public/aicore.js` `toolHints`, test `hinttest.js`): mỗi lệnh khai đủ `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint` theo hành vi thật (ví dụ `vps_deploy`, `desktop_click` có thể phá huỷ); cổng MCP trả đúng 4 chú thích, model không nhận trường này. Thêm lệnh mới thì khai chú thích và thêm một dòng vào bảng trong `hinttest.js`.
-- **Không ghép đầu vào vào lệnh shell** (`syscmd.js`, test `syscmdtest.js`, `selftest.js`): S Test Hub gọi `git` với URL và nhánh là tham số riêng (trước đây URL có dấu nháy chạy được lệnh chèn); tìm chương trình trong PATH, `gh auth token`, quét cổng `lsof` gọi thẳng chương trình. Shell chỉ còn ở lệnh cố định của Test Hub (npm/pip/go) và lệnh mở app người dùng tự đặt trong `config.json`.
+- **Không ghép đầu vào vào lệnh shell** (`syscmd.js`, test `syscmdtest.js`, `selftest.js`): Test Hub gọi `git` với URL và nhánh là tham số riêng (trước đây URL có dấu nháy chạy được lệnh chèn); tìm chương trình trong PATH, `gh auth token`, quét cổng `lsof` gọi thẳng chương trình. Shell chỉ còn ở lệnh cố định của Test Hub (npm/pip/go) và lệnh mở app người dùng tự đặt trong `config.json`.
 - Báo lỗ hổng: xem [SECURITY.md](SECURITY.md).
 
 ## Phát triển
@@ -239,7 +239,7 @@ Cấu trúc chính:
 
 | File | Vai trò |
 |---|---|
-| `server.js` | Máy chủ HTTP, danh sách ứng dụng, S Test Hub, S Build Hub |
+| `server.js` | Máy chủ HTTP, danh sách ứng dụng, Test Hub, Build Hub |
 | `assistant.js` | Trợ lý Deskwren AI: sổ lệnh, model (AI Deskwren, Ollama), lưu trò chuyện và dự án, cổng MCP |
 | `mcpclient.js` | Gọi máy chủ MCP khác (Streamable HTTP, SSE, stdio) |
 | `mcp-stdio.js` | Cầu nối stdio cho Claude Desktop |

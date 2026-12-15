@@ -177,7 +177,7 @@ const call = async (h, method, p, data) => {
     JSON.stringify({ enabled: true, token: 'x'.repeat(30), mode: 'full' }),
   );
   const tl = await ai.rpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
-  ok(!tl.result.tools.some((t) => t.name.startsWith('desktop_')), 'cổng MCP S Hub không liệt kê desktop_*');
+  ok(!tl.result.tools.some((t) => t.name.startsWith('desktop_')), 'cổng MCP Deskwren không liệt kê desktop_*');
   const tc = await ai.rpc({
     jsonrpc: '2.0',
     id: 2,

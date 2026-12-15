@@ -1,7 +1,7 @@
 const PORT = require('./testport.js');
 const isPrivate = require('./private.js');
 const PORT_4795 = PORT();
-// Test S Zoom worker: repo git giả chứa zoom-worker giả, npm giả, Deskwren giả. Không cần mạng, không cần Chrome.
+// Test Zoom worker: repo git giả chứa zoom-worker giả, npm giả, Deskwren giả. Không cần mạng, không cần Chrome.
 const { spawn, execSync } = require('child_process');
 const http = require('http');
 const fs = require('fs');
@@ -126,7 +126,7 @@ deskwren.listen(0, async () => {
     const apps = (await req('/api/apps')).j.apps;
     ok(
       apps.some((a) => a.id === 'zoom' && a.type === 'internal'),
-      'S Zoom worker có trong danh sách tool',
+      'Zoom worker có trong danh sách tool',
     );
     ok((await req('/zoom.html')).s === 200, 'trang zoom.html mở được');
     let st = (await req('/api/zoom/status')).j;
@@ -191,7 +191,7 @@ deskwren.listen(0, async () => {
     await sleep(6000);
     ok(!(await req('/api/zoom/status')).j.running, 'tắt chủ động thì không tự bật lại');
 
-    // ---- tự liên kết theo tài khoản Deskwren (kết nối của S Creator) ----
+    // ---- tự liên kết theo tài khoản Deskwren (kết nối của Creator) ----
     await req('/api/zoom/settings', { clearToken: true, deskwrenUrl: '' });
     fs.mkdirSync(path.join(WS, 'creator'), { recursive: true });
     fs.writeFileSync(
@@ -201,7 +201,7 @@ deskwren.listen(0, async () => {
     st = (await req('/api/zoom/status')).j;
     ok(
       st.link && st.link.baseUrl === SU && st.effectiveDeskwrenUrl === SU && !st.settings.hasToken,
-      'thấy kết nối Deskwren của S Creator, dùng địa chỉ đó',
+      'thấy kết nối Deskwren của Creator, dùng địa chỉ đó',
     );
     ok((await req('/api/zoom/link-test', {})).j.linkTest.ok, 'kiểm tra liên kết: Deskwren giao khoá');
     let c1 = claims;
@@ -225,11 +225,11 @@ deskwren.listen(0, async () => {
       'admin tạo khoá mới → Deskwren tự lấy lại khoá và khởi động lại',
     );
     let lg2 = (await req('/api/zoom/logs')).t;
-    ok(!lg2.includes(TOKEN) && !lg2.includes(SPCR), 'nhật ký không lộ khoá worker và khoá S Creator');
+    ok(!lg2.includes(TOKEN) && !lg2.includes(SPCR), 'nhật ký không lộ khoá worker và khoá Creator');
     await req('/api/zoom/stop', {});
     linkMode = 'forbidden';
     const f = await req('/api/zoom/start', {});
-    ok(f.s === 400 && /admin/.test(f.j.error), 'khoá S Creator không phải admin → báo rõ, không bật');
+    ok(f.s === 400 && /admin/.test(f.j.error), 'khoá Creator không phải admin → báo rõ, không bật');
     await req('/api/zoom/settings', { token: TOKEN });
     ok((await req('/api/zoom/start', {})).s === 200, 'không liên kết được thì dùng khoá đã dán');
     await req('/api/zoom/stop', {});
