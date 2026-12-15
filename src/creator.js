@@ -1,4 +1,4 @@
-// S Creator: tạo content, hình ảnh, video từ concept theo từng bước và đăng theo lịch qua hạ tầng Deskwren.
+// Creator: tạo content, hình ảnh, video từ concept theo từng bước và đăng theo lịch qua hạ tầng Deskwren.
 const fs = require('fs');
 const path = require('path');
 const { spawn, spawnSync } = require('child_process');
@@ -169,7 +169,7 @@ module.exports = function init({ WS, json, body }) {
     claude: ['claude'],
   };
   const AI_SYS =
-    'Bạn đang làm việc cho S Creator (tạo content video ngắn). Làm đúng yêu cầu, chỉ trả về đúng định dạng được hỏi (JSON hoặc SVG), không giải thích, không gọi lệnh.';
+    'Bạn đang làm việc cho Creator (tạo content video ngắn). Làm đúng yêu cầu, chỉ trả về đúng định dạng được hỏi (JSON hoặc SVG), không giải thích, không gọi lệnh.';
   const textOfAi = (c) =>
     (Array.isArray(c) ? c : [])
       .filter((x) => x && x.type === 'text')
@@ -1163,7 +1163,7 @@ module.exports = function init({ WS, json, body }) {
         return (json(res, 200, { ok: true, health: h, voices }), true);
       }
       if (route === 'voice/test') {
-        const t = clean(b.text, 200) || 'Xin chào, đây là giọng đọc thử của S Creator.';
+        const t = clean(b.text, 200) || 'Xin chào, đây là giọng đọc thử của Creator.';
         const f = path.join(WS, 'creator', '.voice-test.mp3');
         await citSpeak(t, clean(b.voice, 80) || getSet().citVoice, f);
         const buf = fs.readFileSync(f);

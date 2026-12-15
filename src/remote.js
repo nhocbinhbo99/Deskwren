@@ -1,5 +1,5 @@
-// S Remote: điều khiển máy Windows của chính bạn từ Mac này bằng RustDesk, theo danh sách máy trong Deskwren (Điều khiển từ xa).
-// Liên kết theo tài khoản Deskwren qua kết nối của S Creator (khoá spcr_ của admin hoặc chủ doanh nghiệp). Khoá không bao giờ trả về trình duyệt.
+// Remote: điều khiển máy Windows của chính bạn từ Mac này bằng RustDesk, theo danh sách máy trong Deskwren (Điều khiển từ xa).
+// Liên kết theo tài khoản Deskwren qua kết nối của Creator (khoá spcr_ của admin hoặc chủ doanh nghiệp). Khoá không bao giờ trả về trình duyệt.
 // Deskwren không giữ mật khẩu RustDesk: lần đầu kết nối RustDesk hỏi mật khẩu, tick "Remember password" là lần sau vào thẳng.
 const fs = require('fs');
 const path = require('path');
@@ -33,7 +33,7 @@ module.exports = function init({ WS, json, body }) {
     const l = link();
     if (!l)
       bad(
-        'Chưa liên kết Deskwren: mở S Creator → Kết nối, nhập địa chỉ Deskwren và khoá S Creator của admin hoặc chủ doanh nghiệp.',
+        'Chưa liên kết Deskwren: mở Creator → Kết nối, nhập địa chỉ Deskwren và khoá Creator của admin hoặc chủ doanh nghiệp.',
         409,
       );
     let r;
@@ -51,13 +51,13 @@ module.exports = function init({ WS, json, body }) {
     if (!r.ok)
       bad(
         r.status === 403
-          ? j.message || 'Khoá S Creator không phải của admin hoặc chủ doanh nghiệp.'
+          ? j.message || 'Khoá Creator không phải của admin hoặc chủ doanh nghiệp.'
           : r.status === 404
             ? p
               ? 'Không thấy máy này trên Deskwren.'
               : 'Bản Deskwren này chưa có Điều khiển từ xa cho Deskwren (cần 0.161.0 trở lên).'
             : r.status === 401
-              ? 'Deskwren từ chối khoá S Creator: kiểm tra tab Kết nối của S Creator.'
+              ? 'Deskwren từ chối khoá Creator: kiểm tra tab Kết nối của Creator.'
               : j.message || `Deskwren trả lỗi HTTP ${r.status}`,
         r.status === 400 ? 400 : 502,
       );

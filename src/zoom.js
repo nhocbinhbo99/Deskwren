@@ -1,4 +1,4 @@
-// S Zoom worker: cài, cấu hình, bật/tắt zoom-worker của Deskwren (Zoom giữ phòng) ngay trên máy này.
+// Zoom worker: cài, cấu hình, bật/tắt zoom-worker của Deskwren (Zoom giữ phòng) ngay trên máy này.
 // Mã worker lấy từ thư mục zoom-worker/ của repo Deskwren (social). Khoá worker lưu ở settings.json (mode 600), không bao giờ trả về trình duyệt, không ghi vào log.
 const fs = require('fs');
 const path = require('path');
@@ -60,7 +60,7 @@ module.exports = function init({ WS, cfg, json, body }) {
     s.workerDir ? s.workerDir.replace(/^~(?=$|\/)/, require('os').homedir()) : path.join(SRC, 'zoom-worker');
   const has = (bin) => spawnSync('which', [bin]).status === 0;
 
-  // ---- liên kết theo tài khoản Deskwren: dùng kết nối Deskwren của S Creator (địa chỉ + khoá spcr_ của admin) để tự nhận khoá worker ----
+  // ---- liên kết theo tài khoản Deskwren: dùng kết nối Deskwren của Creator (địa chỉ + khoá spcr_ của admin) để tự nhận khoá worker ----
   const CRF = path.join(WS, 'creator', 'settings.json');
   const link = () => {
     const c = (rj(CRF, {}) || {}).deskwren || {};
@@ -82,13 +82,13 @@ module.exports = function init({ WS, cfg, json, body }) {
       if (!r.ok) {
         const msg =
           r.status === 403
-            ? 'Khoá S Creator không phải của admin hệ thống (hoặc đã tắt), nên Deskwren không giao khoá worker.'
+            ? 'Khoá Creator không phải của admin hệ thống (hoặc đã tắt), nên Deskwren không giao khoá worker.'
             : r.status === 409
               ? 'Deskwren chưa có khoá worker: vào Cài đặt → 🎥 Zoom bấm "Tạo khoá worker".'
               : r.status === 404
                 ? 'Bản Deskwren này chưa hỗ trợ tự liên kết (cần bản 0.154.0 trở lên).'
                 : r.status === 401
-                  ? 'Deskwren từ chối khoá S Creator: kiểm tra tab Kết nối của S Creator.'
+                  ? 'Deskwren từ chối khoá Creator: kiểm tra tab Kết nối của Creator.'
                   : `Deskwren trả lỗi HTTP ${r.status}${j.message ? ': ' + j.message : ''}`;
         linkState = { at: Date.now(), ok: false, error: msg };
         return '';
@@ -325,7 +325,7 @@ module.exports = function init({ WS, cfg, json, body }) {
       bad(
         link() && s.useLink !== false
           ? 'Chưa lấy được khoá worker: ' + linkState.error
-          : 'Chưa có khoá worker: kết nối Deskwren trong S Creator (khoá của admin) để tự liên kết, hoặc dán khoá worker.',
+          : 'Chưa có khoá worker: kết nối Deskwren trong Creator (khoá của admin) để tự liên kết, hoặc dán khoá worker.',
       );
     if (proc) return;
     if (manual) crashes = [];
@@ -496,7 +496,7 @@ module.exports = function init({ WS, cfg, json, body }) {
         return (
           json(res, 200, {
             ...pub(),
-            linkTest: { ok: !!t, error: t ? '' : link() ? linkState.error : 'Chưa kết nối Deskwren trong S Creator.' },
+            linkTest: { ok: !!t, error: t ? '' : link() ? linkState.error : 'Chưa kết nối Deskwren trong Creator.' },
           }),
           true
         );

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi"><head><meta charset="utf-8"><title>S Remote</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="vi"><head><meta charset="utf-8"><title>Remote</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="/fonts.css"><link rel="stylesheet" href="/brand.css"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" href="/brand/favicon-32.png"><link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
 <style>
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 'Be Vietnam Pro',-apple-system,sans-serif;padding:18px 24px;max-width:1040px}
@@ -75,7 +75,7 @@ function renderTools(){
  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>api('/api/remote/open-app',{app:b.dataset.open}).catch(e=>say(e.message,1)));
 }
 async function loadDevices(){
- if(!S.link){$('linkInfo').innerHTML='<span class="err">Chưa liên kết Deskwren.</span> Mở <b>S Creator → Kết nối</b>, nhập địa chỉ Deskwren và khoá S Creator của admin hoặc chủ doanh nghiệp. S Remote dùng chung kết nối đó.';$('list').innerHTML='';$('bAdd').disabled=true;return}
+ if(!S.link){$('linkInfo').innerHTML='<span class="err">Chưa liên kết Deskwren.</span> Mở <b>Creator → Kết nối</b>, nhập địa chỉ Deskwren và khoá Creator của admin hoặc chủ doanh nghiệp. Remote dùng chung kết nối đó.';$('list').innerHTML='';$('bAdd').disabled=true;return}
  $('bAdd').disabled=false;$('linkInfo').innerHTML='🔗 Theo tài khoản Deskwren: '+E(S.link.baseUrl)+' · danh sách giống menu <b>Điều khiển từ xa</b> trong admin.';
  try{const d=await api('/api/remote/devices');
   $('list').innerHTML=d.devices.length?d.devices.map(x=>{const st=ST[x.status]||['',x.status];return`<div class="dev"><div><b>${E(x.name)}</b> <span class="${st[0]}">${st[1]}</span>

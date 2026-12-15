@@ -1,4 +1,4 @@
-// S Terminal trong Deskwren: phiên (thẻ), gõ lệnh, output chạy dần, gửi chữ vào lệnh đang chờ nhập, menu lệnh nhanh sửa được.
+// Terminal trong Deskwren: phiên (thẻ), gõ lệnh, output chạy dần, gửi chữ vào lệnh đang chờ nhập, menu lệnh nhanh sửa được.
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
@@ -301,6 +301,6 @@
   load()
     .then(() => $('cmd').focus())
     .catch((e) => {
-      $('log').innerHTML = `<div class="empty">Không tải được S Terminal: ${esc(e.message)}</div>`;
+      $('log').innerHTML = `<div class="empty">Không tải được Terminal: ${esc(e.message)}</div>`;
     });
 })();

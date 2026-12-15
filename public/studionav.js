@@ -60,7 +60,7 @@
     ['agents', 'Agent', 'agents', '/#agents', null],
     ['schedules', 'Định kỳ', 'schedules', '/#schedules', null],
     ['browser', 'Trình duyệt', null, '/browser.html', 'browser'],
-    ['terminal', 'S Terminal', null, '/terminal.html', 'terminal'],
+    ['terminal', 'Terminal', null, '/terminal.html', 'terminal'],
     ['station', 'Máy trạm', null, '/station.html', 'station'],
     ['apps', 'Ứng dụng', null, '/apps.html', null],
   ];

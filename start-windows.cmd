@@ -1,5 +1,5 @@
 @echo off
-rem S Hub - Deskwren cho Windows. Bam dup file nay de chay.
+rem Deskwren cho Windows. Bam dup file nay de chay.
 cd /d "%~dp0"
 where node >nul 2>nul || (echo Chua cai Node.js. Cai bang: winget install OpenJS.NodeJS.LTS & pause & exit /b 1)
 if not exist config.json copy config.example.json config.json >nul

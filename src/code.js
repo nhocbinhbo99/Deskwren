@@ -1138,7 +1138,7 @@ module.exports = function deskwrenCode({ WS, json, body }) {
         for (const d of fs.readdirSync(base))
           push(
             path.join(base, d),
-            base === projRoot() ? 'thư mục dự án Deskwren' : base === F.clones ? 'đã clone' : 'S Test Hub',
+            base === projRoot() ? 'thư mục dự án Deskwren' : base === F.clones ? 'đã clone' : 'Test Hub',
           );
       } catch {}
     }

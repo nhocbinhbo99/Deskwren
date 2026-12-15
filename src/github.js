@@ -1,4 +1,4 @@
-// S GitHub: quản lý repo trên tài khoản GitHub (liệt kê, tạo, public/private, lưu trữ, xóa, tải ZIP).
+// GitHub: quản lý repo trên tài khoản GitHub (liệt kê, tạo, public/private, lưu trữ, xóa, tải ZIP).
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');

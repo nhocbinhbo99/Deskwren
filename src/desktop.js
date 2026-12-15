@@ -6,7 +6,7 @@
 //   không có "Luôn cho phép" (access "files" + noAlways).
 // - Chặn: Facebook/Messenger (theo kế hoạch "AI soạn, người bấm"), trình duyệt (việc web dùng tiện ích trình duyệt Deskwren với luật
 //   riêng), trình quản lý mật khẩu, Keychain. Không gõ vào ô mật khẩu/OTP. Không gửi phím tắt nguy hiểm (không dùng --force).
-// - Chỉ chạy trong Deskwren (chat, luồng, Agent, Flow, Máy trạm): cổng MCP của S Hub cho AI bên ngoài không thấy các lệnh này.
+// - Chỉ chạy trong Deskwren (chat, luồng, Agent, Flow, Máy trạm): cổng MCP của Deskwren cho AI bên ngoài không thấy các lệnh này.
 const fs = require('fs');
 const path = require('path');
 const os = require('os');

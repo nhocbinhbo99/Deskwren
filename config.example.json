@@ -7,7 +7,7 @@
   "apps": [
     {
       "id": "build",
-      "name": "S Build Hub",
+      "name": "Build Hub",
       "icon": "🛠",
       "type": "web",
       "titleMatch": "Build Hub",
@@ -17,7 +17,7 @@
     },
     {
       "id": "test",
-      "name": "S Test Hub",
+      "name": "Test Hub",
       "icon": "🧪",
       "type": "internal",
       "path": "/test.html",
@@ -25,7 +25,7 @@
     },
     {
       "id": "vps",
-      "name": "S VPS",
+      "name": "VPS",
       "icon": "🖥",
       "type": "internal",
       "path": "/vps.html",
@@ -33,7 +33,7 @@
     },
     {
       "id": "github",
-      "name": "S GitHub",
+      "name": "GitHub",
       "icon": "🐙",
       "type": "internal",
       "path": "/github.html",
@@ -49,7 +49,7 @@
     },
     {
       "id": "claude",
-      "name": "S Claude",
+      "name": "Claude Workflow",
       "icon": "✨",
       "type": "internal",
       "path": "/claude.html",
@@ -57,7 +57,7 @@
     },
     {
       "id": "zoom",
-      "name": "S Zoom worker",
+      "name": "Zoom worker",
       "icon": "🎥",
       "type": "internal",
       "path": "/zoom.html",
@@ -65,7 +65,7 @@
     },
     {
       "id": "creator",
-      "name": "S Creator",
+      "name": "Creator",
       "icon": "🎬",
       "type": "internal",
       "path": "/creator.html",

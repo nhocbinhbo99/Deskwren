@@ -34,7 +34,7 @@ code{font:12px ui-monospace,Menlo,monospace;background:var(--in);padding:1px 5px
  </div>
  <ol class="mut" style="font-size:13px">
   <li>Máy này tự hỏi GitHub mỗi phút: có commit mới ở nhánh mặc định hoặc PR đang mở là kéo đúng commit đó về, chạy test, rồi báo <b>xanh/đỏ</b> lên GitHub (dấu kiểm <b id="ctxName">Deskwren CI</b> cạnh commit và PR).</li>
-  <li>Chỉ dùng <b>một token</b> cho mọi repo: token của S GitHub (hoặc <code>gh auth login</code>). Không phải đăng ký runner hay tạo khoá ở từng repo.</li>
+  <li>Chỉ dùng <b>một token</b> cho mọi repo: token của GitHub (hoặc <code>gh auth login</code>). Không phải đăng ký runner hay tạo khoá ở từng repo.</li>
   <li>Lệnh chạy lấy từ workflow có sẵn trong <code>.github/workflows</code> (các bước <code>run:</code>), hoặc file <code>.deskwren-ci.yml</code>, hoặc lệnh bạn nhập riêng cho từng repo bên dưới. Không đi qua VPS.</li>
  </ol>
 </div>
@@ -110,7 +110,7 @@ function render(){
  $('sub').textContent=[d.running.length?`Đang chạy: ${d.running.map(r=>r.full.split('/')[1]).join(', ')}`:'',d.queue?`${d.queue} lượt đang chờ`:'',d.enabled?`hỏi GitHub mỗi ${d.intervalSec} giây`:'',d.lastPoll?`lần cuối ${ago(d.lastPoll)}`:'',`máy ${d.host} (${d.os})`,d.rate&&d.rate.remaining!=null?`GitHub còn ${d.rate.remaining}/${d.rate.limit} lượt gọi giờ này`:''].filter(Boolean).join(' · ');
  $('errBox').textContent=d.lastError||'';
  $('bOn').hidden=d.enabled;$('bOff').hidden=!d.enabled;$('ctxName').textContent=d.context;
- $('accts').innerHTML=d.accounts.length?d.accounts.map(a=>`<div class="row"><b>${esc(a.login||'…')}</b><span class="mut">${a.extra?'token thêm ở đây':'token chung của Deskwren (S GitHub / gh)'}</span>${a.extra?`<button class="s ghost" data-rm="${esc(a.id)}">Gỡ</button>`:''}</div>`).join(''):'<div class="err">Chưa có token. Mở <a href="/github.html">S GitHub</a> để dán token (quyền repo), chạy <code>gh auth login</code> trong Terminal, hoặc thêm token ngay dưới đây.</div>';
+ $('accts').innerHTML=d.accounts.length?d.accounts.map(a=>`<div class="row"><b>${esc(a.login||'…')}</b><span class="mut">${a.extra?'token thêm ở đây':'token chung của Deskwren (GitHub / gh)'}</span>${a.extra?`<button class="s ghost" data-rm="${esc(a.id)}">Gỡ</button>`:''}</div>`).join(''):'<div class="err">Chưa có token. Mở <a href="/github.html">GitHub</a> để dán token (quyền repo), chạy <code>gh auth login</code> trong Terminal, hoặc thêm token ngay dưới đây.</div>';
  for(const k of['intervalSec','concurrency','timeoutMinutes','context'])if(document.activeElement!==$(k))$(k).value=d[k];
  for(const k of['buildPRs','allBranches','forkPRs','review','reviewAi','reviewComment'])$(k).checked=!!d[k];
  $('rvName').textContent=d.reviewContext||'Deskwren Kiểm định';$('rvAiNote').textContent=d.reviewer?'':'(chưa nối AI: chỉ soát quy tắc)';

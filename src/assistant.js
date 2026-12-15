@@ -1,8 +1,8 @@
 // Deskwren: trợ lý Deskwren AI của Deskwren.
 // - Sổ lệnh chung (Deskwren + Deskwren + máy chủ MCP khác) cho khung chat và cho cổng MCP của Deskwren (/mcp).
-// - Model: AI Deskwren (khoá AI quản lý trong admin Deskwren, gọi qua khoá S Creator), model trên máy (Ollama, mặc định Qwen3.5 4B).
+// - Model: AI Deskwren (khoá AI quản lý trong admin Deskwren, gọi qua khoá Creator), model trên máy (Ollama, mặc định Qwen3.5 4B).
 // - Lưu cuộc trò chuyện, dự án (hướng dẫn + tài liệu làm ngữ cảnh) ở <workspace>/deskwren-studio/.
-// Không dùng .env: khoá Deskwren dùng chung với S Creator (settings.json mode 600), mã khoá MCP sinh ngẫu nhiên lưu mode 600.
+// Không dùng .env: khoá Deskwren dùng chung với Creator (settings.json mode 600), mã khoá MCP sinh ngẫu nhiên lưu mode 600.
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -41,7 +41,7 @@ const PLUGINS_OFFLINE = [
     needsDeskwren: false,
     offline: true,
     description:
-      'Mở và vận hành các ứng dụng Deskwren trên máy: S Build Hub, S Test Hub, S VPS, Zoom worker, S Remote, S Game, Kho file, S GitHub.',
+      'Mở và vận hành các ứng dụng Deskwren trên máy: Build Hub, Test Hub, VPS, Zoom worker, Remote, Game, Kho file, GitHub.',
   },
   {
     id: 'sdraw',
@@ -343,7 +343,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
       online: a.online,
       desc: a.desc,
     }));
-  // S Creator: tóm tắt dự án cho model đọc (không đưa caption dài, ảnh nhúng)
+  // Creator: tóm tắt dự án cho model đọc (không đưa caption dài, ảnh nhúng)
   const CR_AI_MS = 240000; // model trên máy viết kịch bản có thể mất vài phút
   function crBrief(p, full) {
     if (!p) return {};
@@ -435,7 +435,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       plugin: 'shub',
       description:
-        'Mở một ứng dụng Deskwren theo id (xem list_apps, ví dụ terminal là S Terminal): công cụ trong Deskwren mở ở khung bên cạnh chat, app trên Mac thì mở cửa sổ riêng, S Build Hub tự khởi động nếu chưa chạy.',
+        'Mở một ứng dụng Deskwren theo id (xem list_apps, ví dụ terminal là Terminal): công cụ trong Deskwren mở ở khung bên cạnh chat, app trên Mac thì mở cửa sổ riêng, Build Hub tự khởi động nếu chưa chạy.',
       inputSchema: obj(
         {
           id: str(
@@ -480,7 +480,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       plugin: 'shub',
       description:
-        'Chạy S Test Hub (lint, build, test, bảo mật, giao diện) cho một repo GitHub. Trả id lượt chạy; xem kết quả bằng test_reports.',
+        'Chạy Test Hub (lint, build, test, bảo mật, giao diện) cho một repo GitHub. Trả id lượt chạy; xem kết quả bằng test_reports.',
       inputSchema: obj({ repo: str('tên repo dạng owner/name'), branch: str('nhánh, bỏ trống = mặc định') }, ['repo']),
       async run({ repo, branch }) {
         const r = (await hub('GET', '/api/repos')).repos || [];
@@ -490,8 +490,8 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
         if (!f) return { text: `Không thấy repo "${repo}" (xem list_repos)`, isError: true };
         const x = await hub('POST', '/api/run', { name: f.name, url: f.url, branch });
         return {
-          text: `Đã bắt đầu kiểm thử ${f.name} (id ${x.id}). Xem tiến độ ở S Test Hub hoặc gọi test_reports sau vài phút.`,
-          open: { id: 'test', name: 'S Test Hub', type: 'internal' },
+          text: `Đã bắt đầu kiểm thử ${f.name} (id ${x.id}). Xem tiến độ ở Test Hub hoặc gọi test_reports sau vài phút.`,
+          open: { id: 'test', name: 'Test Hub', type: 'internal' },
         };
       },
     },
@@ -590,7 +590,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
       access: 'read',
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       plugin: 'shub',
-      description: 'Danh sách server VPS và dự án đã cấu hình trong S VPS.',
+      description: 'Danh sách server VPS và dự án đã cấu hình trong VPS.',
       inputSchema: obj(),
       async run() {
         const r = await hub('GET', '/api/vps/servers');
@@ -647,8 +647,8 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
       async run({ server, project }) {
         const r = await hub('POST', '/api/vps/deploy', { server, project });
         return {
-          text: `Đã bắt đầu triển khai (job ${r.id}). Theo dõi ở S VPS.`,
-          open: { id: 'vps', name: 'S VPS', type: 'internal' },
+          text: `Đã bắt đầu triển khai (job ${r.id}). Theo dõi ở VPS.`,
+          open: { id: 'vps', name: 'VPS', type: 'internal' },
         };
       },
     },
@@ -730,7 +730,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
       access: 'read',
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
       plugin: 'shub',
-      description: 'Danh sách máy Windows điều khiển từ xa (S Remote, theo tài khoản Deskwren).',
+      description: 'Danh sách máy Windows điều khiển từ xa (Remote, theo tài khoản Deskwren).',
       inputSchema: obj(),
       async run() {
         return short(await hub('GET', '/api/remote/devices'));
@@ -771,12 +771,12 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
     },
     {
       name: 'creator_projects',
-      title: 'Dự án S Creator',
+      title: 'Dự án Creator',
       access: 'read',
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       plugin: 'shub',
       description:
-        'Danh sách dự án content trong S Creator (id, bước đang ở, số mục lịch). Xem chi tiết một dự án bằng creator_project.',
+        'Danh sách dự án content trong Creator (id, bước đang ở, số mục lịch). Xem chi tiết một dự án bằng creator_project.',
       inputSchema: obj({ q: str('tìm') }),
       async run({ q }) {
         const r = await hub('GET', `/api/cr/projects?q=${encodeURIComponent(q || '')}`);
@@ -793,12 +793,12 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
     },
     {
       name: 'creator_project',
-      title: 'Xem dự án S Creator',
+      title: 'Xem dự án Creator',
       access: 'read',
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
       plugin: 'shub',
       description:
-        'Chi tiết một dự án S Creator: ý tưởng (đánh số từ 0), kịch bản, ảnh từng cảnh, trạng thái dựng video, lịch đăng.',
+        'Chi tiết một dự án Creator: ý tưởng (đánh số từ 0), kịch bản, ảnh từng cảnh, trạng thái dựng video, lịch đăng.',
       inputSchema: obj({ id: str('mã dự án (xem creator_projects)') }, ['id']),
       async run({ id }) {
         return short(crBrief((await hub('GET', '/api/cr/project?id=' + encodeURIComponent(String(id || '')))).project));
@@ -806,12 +806,12 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
     },
     {
       name: 'creator_create',
-      title: 'Tạo dự án S Creator',
+      title: 'Tạo dự án Creator',
       access: 'edit',
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
       plugin: 'shub',
       description:
-        'Tạo dự án content video ngắn mới trong S Creator từ concept. channels: nền tảng sẽ đăng (tiktok, threads, facebook, zalo, youtube); TikTok/Threads có account_id (lấy từ deskwren_accounts) thì lúc lên lịch tạo bài nháp trên Deskwren, còn lại xuất gói file để người tự đăng. auto="ideas" đề xuất ý tưởng luôn, auto="script" viết luôn kịch bản từ ý tưởng đầu tiên. AI viết theo chế độ của S Creator (mặc định ưu tiên model trên máy).',
+        'Tạo dự án content video ngắn mới trong Creator từ concept. channels: nền tảng sẽ đăng (tiktok, threads, facebook, zalo, youtube); TikTok/Threads có account_id (lấy từ deskwren_accounts) thì lúc lên lịch tạo bài nháp trên Deskwren, còn lại xuất gói file để người tự đăng. auto="ideas" đề xuất ý tưởng luôn, auto="script" viết luôn kịch bản từ ý tưởng đầu tiên. AI viết theo chế độ của Creator (mặc định ưu tiên model trên máy).',
       inputSchema: obj(
         {
           name: str('tên dự án'),
@@ -857,17 +857,17 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
         if (a.auto === 'ideas' || a.auto === 'script')
           p = (await hub('POST', '/api/cr/ai/ideas', { id: p.id }, CR_AI_MS)).project;
         if (a.auto === 'script') p = (await hub('POST', '/api/cr/ai/script', { id: p.id, idea: 0 }, CR_AI_MS)).project;
-        return `Đã tạo dự án S Creator "${p.name}" (id ${p.id}).\n` + short(crBrief(p));
+        return `Đã tạo dự án Creator "${p.name}" (id ${p.id}).\n` + short(crBrief(p));
       },
     },
     {
       name: 'creator_ideas',
-      title: 'S Creator: đề xuất ý tưởng',
+      title: 'Creator: đề xuất ý tưởng',
       access: 'edit',
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
       plugin: 'shub',
       description:
-        'Cho AI đề xuất (lại) các ý tưởng nội dung cho dự án S Creator. Trả danh sách ý tưởng đánh số từ 0 để chọn ở creator_script.',
+        'Cho AI đề xuất (lại) các ý tưởng nội dung cho dự án Creator. Trả danh sách ý tưởng đánh số từ 0 để chọn ở creator_script.',
       inputSchema: obj({ id: str('mã dự án') }, ['id']),
       async run({ id }) {
         return short(crBrief((await hub('POST', '/api/cr/ai/ideas', { id }, CR_AI_MS)).project));
@@ -875,7 +875,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
     },
     {
       name: 'creator_script',
-      title: 'S Creator: viết kịch bản',
+      title: 'Creator: viết kịch bản',
       access: 'edit',
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
       plugin: 'shub',
@@ -893,7 +893,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
     },
     {
       name: 'creator_render',
-      title: 'S Creator: dựng video',
+      title: 'Creator: dựng video',
       access: 'edit',
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
       plugin: 'shub',
@@ -930,12 +930,12 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
     },
     {
       name: 'creator_schedule',
-      title: 'S Creator: lên lịch đăng',
+      title: 'Creator: lên lịch đăng',
       access: 'files',
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
       plugin: 'shub',
       description:
-        'Lên lịch đăng cho dự án S Creator theo các kênh đã chọn. TikTok/Threads có tài khoản Deskwren: tới giờ tạo bài NHÁP trên Deskwren để người duyệt rồi Deskwren mới đăng; kênh khác (Facebook, Zalo, YouTube) xuất gói file (video + nội dung) để người tự bấm đăng. Không đăng thẳng.',
+        'Lên lịch đăng cho dự án Creator theo các kênh đã chọn. TikTok/Threads có tài khoản Deskwren: tới giờ tạo bài NHÁP trên Deskwren để người duyệt rồi Deskwren mới đăng; kênh khác (Facebook, Zalo, YouTube) xuất gói file (video + nội dung) để người tự bấm đăng. Không đăng thẳng.',
       inputSchema: obj(
         {
           id: str('mã dự án'),
@@ -1367,7 +1367,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
         deskwren('GET', '/api/integration/creator/ai/info', null, 8000),
       ]);
       if (me.status === 404) {
-        // Deskwren chưa có /me (bản trước 0.165.0): khoá vẫn dùng được cho S Creator, Zoom, S Remote
+        // Deskwren chưa có /me (bản trước 0.165.0): khoá vẫn dùng được cho Creator, Zoom, Remote
         const acc = await deskwren('GET', '/api/integration/creator/accounts', null, 8000).catch(() => null);
         if (acc && acc.status === 200)
           return {
@@ -1579,7 +1579,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
   /** opts: { system (lời nhắc riêng, vd thợ code tại máy; bỏ luật cốt lõi Deskwren cho gọn), timeoutMs }. */
   async function llmChat(messages, tools, context, profile, onDelta, signal, model, opts = {}) {
     const c = llmCfg();
-    if (model) c.model = AI.cleanLlmConfig({ model }).model; // model riêng cho một việc / một vai (S Creator, Thư ký, Thợ)
+    if (model) c.model = AI.cleanLlmConfig({ model }).model; // model riêng cho một việc / một vai (Creator, Thư ký, Thợ)
     const url = c.url;
     const lim = AI.llmLimits(c, ramGb());
     try {
@@ -1808,7 +1808,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
   };
   const mcpLog = [];
   const INSTRUCTIONS =
-    'Deskwren (Deskwren) trên máy người dùng: mở và vận hành các ứng dụng Deskwren (S Build Hub, S Test Hub, S VPS, Zoom worker, S Remote, S Creator...) và Deskwren máy chủ đám mây. Gọi hub_status trước để biết máy đang có gì. Trả lời người dùng bằng tiếng Việt.';
+    'Deskwren (Deskwren) trên máy người dùng: mở và vận hành các ứng dụng Deskwren (Build Hub, Test Hub, VPS, Zoom worker, Remote, Creator...) và Deskwren máy chủ đám mây. Gọi hub_status trước để biết máy đang có gì. Trả lời người dùng bằng tiếng Việt.';
   const mcpVisible = (defs, mode) =>
     defs.filter((d) =>
       mode === 'full' ? true : mode === 'edit' ? d.access === 'read' || d.access === 'edit' : d.access === 'read',
@@ -2302,7 +2302,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
         );
       }
       if (r === 'account') return (json(res, 200, await account()), true);
-      // Đăng nhập bằng tên + mật khẩu Deskwren: máy chủ cấp khoá S Creator riêng cho máy này. Mật khẩu không lưu lại.
+      // Đăng nhập bằng tên + mật khẩu Deskwren: máy chủ cấp khoá Creator riêng cho máy này. Mật khẩu không lưu lại.
       if (r === 'login' && post) {
         const b = await body(req);
         const baseUrl = deskwrenBase(b.baseUrl);
@@ -2331,7 +2331,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
         } catch {}
         if (x.status === 404)
           bad(
-            'Máy chủ Deskwren chưa có đăng nhập bằng mật khẩu (cần bản 0.166.0). Tạm thời đăng nhập bằng khoá S Creator.',
+            'Máy chủ Deskwren chưa có đăng nhập bằng mật khẩu (cần bản 0.166.0). Tạm thời đăng nhập bằng khoá Creator.',
             409,
           );
         if (x.status !== 201 || !d.api_key) bad(d.message || `Deskwren trả ${x.status}`, x.status === 429 ? 429 : 401);

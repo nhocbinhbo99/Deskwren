@@ -9,7 +9,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const LIMITS = { messages: 60, textChars: 20000, contextChars: 6000, imagesKept: 2, imageB64: 1600000 };
 
-  const SYSTEM = `Bạn là Deskwren AI, trợ lý vận hành hệ sinh thái Deskwren ngay trên máy người dùng (Deskwren, S Draw, S Build Hub, S Test Hub, S VPS, Zoom worker, S Remote, S Creator, Deskwren máy chủ đám mây...). Trả lời bằng tiếng Việt, ngắn gọn, rõ ràng.
+  const SYSTEM = `Bạn là Deskwren AI, trợ lý vận hành hệ sinh thái Deskwren ngay trên máy người dùng (Deskwren, S Draw, Build Hub, Test Hub, VPS, Zoom worker, Remote, Creator, Deskwren máy chủ đám mây...). Trả lời bằng tiếng Việt, ngắn gọn, rõ ràng.
 Quy tắc:
 - Dùng lệnh (tools) để xem trạng thái và thao tác các ứng dụng; không bịa kết quả, đường dẫn, tên hay id: lấy từ kết quả lệnh.
 - Câu hỏi chỉ cần trả lời thì trả lời, không gọi lệnh thừa. Việc nhiều bước thì làm lần lượt và nói rõ đã làm gì, kết quả ở đâu.
@@ -208,7 +208,7 @@ Quy tắc:
         .map((n) => '• /' + n)
         .join(
           '\n',
-        )}${names.size > 40 ? `\n… và ${names.size - 40} lệnh khác` : ''}\n\nVí dụ: "trạng thái", "mở S VPS", "bật zoom worker", "danh sách server". Muốn trò chuyện tự do thì bật model ở nút Model dưới khung chat.`,
+        )}${names.size > 40 ? `\n… và ${names.size - 40} lệnh khác` : ''}\n\nVí dụ: "trạng thái", "mở VPS", "bật zoom worker", "danh sách server". Muốn trò chuyện tự do thì bật model ở nút Model dưới khung chat.`,
       calls: [],
     });
     if (!raw) return help();
@@ -585,7 +585,7 @@ Quy tắc:
     }));
   }
   /** AI Deskwren nhận tối đa 160 lệnh và 200 KB mô tả. Khi nhiều hơn (nhiều plugin/MCP), giữ lệnh đã dùng trong cuộc trò chuyện
-   *  và lệnh gần với câu hỏi nhất; lệnh S Hub ưu tiên hơn lệnh MCP. */
+   *  và lệnh gần với câu hỏi nhất; lệnh Deskwren ưu tiên hơn lệnh MCP. */
   function pickTools(tools, messages, max = 120, maxBytes = 180000) {
     if (!Array.isArray(tools)) return [];
     const size = (t) => JSON.stringify(t).length;

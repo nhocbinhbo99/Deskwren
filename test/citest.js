@@ -294,7 +294,7 @@ let hits = 0,
 const head = (name, br) => sh(`git rev-parse refs/heads/${br}`, path.join(GIT, 'lucid', name + '.git'));
 const api = http.createServer(async (q, r) => {
   hits++;
-  // GET / không token: S Hub quét cổng local tìm app web, không phải Deskwren CI
+  // GET / không token: Deskwren quét cổng local tìm app web, không phải Deskwren CI
   if (q.headers.authorization !== 'Bearer ' + TOKEN) {
     if (q.url !== '/') authBad++;
     r.writeHead(401);

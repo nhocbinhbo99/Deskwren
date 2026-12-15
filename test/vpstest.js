@@ -1,7 +1,7 @@
 const PORT = require('./testport.js');
 const isPrivate = require('./private.js');
 const PORT_4798 = PORT();
-// Tự kiểm tra S VPS: dùng shim ssh chạy bash cục bộ (HOME giả) làm "VPS".
+// Tự kiểm tra VPS: dùng shim ssh chạy bash cục bộ (HOME giả) làm "VPS".
 const { execSync, spawn } = require('child_process');
 const fs = require('fs'),
   os = require('os'),

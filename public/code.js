@@ -1970,7 +1970,7 @@
         (r.repos || [])
           .slice(0, 30)
           .map((x) => `<a href="#" data-u="${esc(x.url)}">${esc(x.name)}</a>`)
-          .join(' · ') || 'Chưa đọc được repo GitHub (cài token ở S GitHub), dán địa chỉ ở trên.';
+          .join(' · ') || 'Chưa đọc được repo GitHub (cài token ở GitHub), dán địa chỉ ở trên.';
       $('pkRepos')
         .querySelectorAll('[data-u]')
         .forEach((a) => {

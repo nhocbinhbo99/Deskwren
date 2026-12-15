@@ -1,4 +1,4 @@
-// Phần dùng chung cho S VPS
+// Phần dùng chung cho VPS
 const shQ = (s) => `'${String(s ?? '').replace(/'/g, `'\\''`)}'`;
 const exportsOf = (o) =>
   Object.entries(o)

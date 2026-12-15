@@ -112,7 +112,13 @@ const deskwren = http.createServer((q, r) => {
 const calls = [];
 let script = [];
 const TOOLS = [
-  { name: 'hub_status', title: 'Trạng thái S Hub', access: 'read', description: 'x', inputSchema: { type: 'object' } },
+  {
+    name: 'hub_status',
+    title: 'Trạng thái Deskwren',
+    access: 'read',
+    description: 'x',
+    inputSchema: { type: 'object' },
+  },
   { name: 'open_app', title: 'Mở ứng dụng', access: 'edit', description: 'x', inputSchema: { type: 'object' } },
   { name: 'vps_backup', title: 'Sao lưu VPS', access: 'files', description: 'x', inputSchema: { type: 'object' } },
   { name: 'vps_deploy', title: 'Triển khai VPS', access: 'paid', description: 'x', inputSchema: { type: 'object' } },
@@ -379,7 +385,7 @@ const body = (req) =>
   await api('/api/station/config', { maxMode: 'read' });
   script = [[{ type: 'text', text: 'Chỉ xem được.' }]];
   S.events = [];
-  sendCmd({ t: 'send', sid: 'sread01', text: 'Mở S VPS', kind: 'chat', mode: 'full' });
+  sendCmd({ t: 'send', sid: 'sread01', text: 'Mở VPS', kind: 'chat', mode: 'full' });
   await until(() => S.events.find((e) => e.t === 'done'));
   ok(
     asked

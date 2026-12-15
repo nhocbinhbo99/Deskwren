@@ -1,7 +1,7 @@
 const PORT = require('./testport.js');
 const isPrivate = require('./private.js');
 const PORT_4796 = PORT();
-// Test S Remote: Deskwren giả, lệnh open/brew giả, thư mục Applications giả. Không cần mạng.
+// Test Remote: Deskwren giả, lệnh open/brew giả, thư mục Applications giả. Không cần mạng.
 const { spawn } = require('child_process');
 const http = require('http');
 const fs = require('fs');
@@ -118,22 +118,19 @@ deskwren.listen(0, async () => {
   try {
     ok(
       (await req('/api/apps')).j.apps.some((a) => a.id === 'remote' && a.type === 'internal'),
-      'S Remote có trong danh sách tool',
+      'Remote có trong danh sách tool',
     );
     ok((await req('/remote.html')).s === 200, 'trang remote.html mở được');
     let st = (await req('/api/remote/status')).j;
     ok(st.link === null && st.tools.rustdesk === false, 'ban đầu: chưa liên kết, chưa có RustDesk');
-    ok((await req('/api/remote/devices')).s === 409, 'chưa liên kết Deskwren → báo cần kết nối S Creator');
+    ok((await req('/api/remote/devices')).s === 409, 'chưa liên kết Deskwren → báo cần kết nối Creator');
     fs.mkdirSync(path.join(WS, 'creator'), { recursive: true });
     fs.writeFileSync(
       path.join(WS, 'creator', 'settings.json'),
       JSON.stringify({ deskwren: { baseUrl: SU + '/', token: SPCR } }),
     );
     st = (await req('/api/remote/status')).j;
-    ok(
-      st.link && st.link.baseUrl === SU && !JSON.stringify(st).includes(SPCR),
-      'liên kết theo S Creator, không lộ khoá',
-    );
+    ok(st.link && st.link.baseUrl === SU && !JSON.stringify(st).includes(SPCR), 'liên kết theo Creator, không lộ khoá');
     const d = await req('/api/remote/devices');
     ok(d.s === 200 && d.j.devices[0].target === DEV.target, 'lấy danh sách máy từ Deskwren');
     ok((await req('/api/remote/connect', { target: 'evil; rm -rf /' })).s === 400, 'địa chỉ kết nối lạ bị chặn');
@@ -169,7 +166,7 @@ deskwren.listen(0, async () => {
     );
     ok(
       (await req('/api/remote/devices')).s === 502 && /từ chối khoá/.test((await req('/api/remote/devices')).j.error),
-      'khoá sai → báo kiểm tra kết nối S Creator',
+      'khoá sai → báo kiểm tra kết nối Creator',
     );
   } catch (e) {
     fail++;

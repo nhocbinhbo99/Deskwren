@@ -178,19 +178,19 @@ function deskwrenCard(){
  const on=c.deskwren.hasToken&&c.deskwren.baseUrl,ok=on&&Array.isArray(HS.acc);
  const st=!on?'<span class="pill off">Chưa kết nối</span>':ok?'<span class="pill ok">Đã kết nối</span>':HS.acc===false?'<span class="pill bad">Lỗi kết nối</span>':'<span class="pill off">Đang kiểm tra…</span>';
  const form=`<div class="frm"><label>Địa chỉ Deskwren<input id="s_url" value="${esc(c.deskwren.baseUrl||DESKWREN_DEFAULT)}" placeholder="${DESKWREN_DEFAULT}"></label>
-  <label>Khoá S Creator ${c.deskwren.hasToken?'<span class="mut">(đã lưu, để trống nếu giữ nguyên)</span>':''}<input id="s_tok" type="password" placeholder="spcr_…" autocomplete="off"></label>
-  <div class="mut">Tạo khoá trong Deskwren: menu <b>Khoá S Creator</b> → Tạo khoá (tài khoản admin hoặc chủ doanh nghiệp). Khoá lưu trên Mac này (quyền 600), không gửi lại trình duyệt.</div>
+  <label>Khoá Creator ${c.deskwren.hasToken?'<span class="mut">(đã lưu, để trống nếu giữ nguyên)</span>':''}<input id="s_tok" type="password" placeholder="spcr_…" autocomplete="off"></label>
+  <div class="mut">Tạo khoá trong Deskwren: menu <b>Khoá Creator</b> → Tạo khoá (tài khoản admin hoặc chủ doanh nghiệp). Khoá lưu trên Mac này (quyền 600), không gửi lại trình duyệt.</div>
   <div class="err" id="s_err"></div>
   <div class="btns"><button class="cta" id="s_save">Lưu và kiểm tra</button>${on?'<button class="ghost" id="s_cancel">Huỷ</button>':''}</div></div>`;
  const info=`<div class="kv"><span>Địa chỉ</span><b>${esc((c.deskwren.baseUrl||'').replace(/^https?:\/\//,'')||'—')}</b></div>
   <div class="kv"><span>Tài khoản MXH đã liên kết</span><b>${ok?HS.acc.length:'—'}</b></div>
   ${HS.accErr?`<div class="err" style="display:block">${esc(HS.accErr)}</div>`:''}
   <div class="btns"><button class="ghost s" id="s_edit">Đổi khoá</button><button class="ghost s" id="s_test">Kiểm tra lại</button>${c.deskwren.baseUrl?`<a class="lnk" href="${esc(c.deskwren.baseUrl)}" target="_blank" rel="noopener">Mở Deskwren ↗</a>`:''}<button class="ghost s" id="s_clr">Đăng xuất</button></div>`;
- return`<div class="cfg wide"><div class="ch"><span class="ce">🌐</span><span><b>Tài khoản Deskwren</b><span class="mut">Dùng chung cho S Creator, S Zoom worker, S Remote</span></span>${st}</div>${on&&!HS.edit?info:form}</div>`}
+ return`<div class="cfg wide"><div class="ch"><span class="ce">🌐</span><span><b>Tài khoản Deskwren</b><span class="mut">Dùng chung cho Creator, Zoom worker, Remote</span></span>${st}</div>${on&&!HS.edit?info:form}</div>`}
 function ghCard(){
  const g=HS.gh;const ok=g&&g.ok;
- return`<div class="cfg"><div class="ch"><span class="ce">🐙</span><span><b>GitHub</b><span class="mut">S Test Hub, S Build Hub, S VPS, S GitHub</span></span>${ok?'<span class="pill ok">Đã kết nối</span>':'<span class="pill off">Chưa kết nối</span>'}</div>
- ${ok?`<div class="kv"><span>Tài khoản</span><b>${g.avatar?`<img src="${esc(g.avatar)}" alt="" class="av">`:''}${esc(g.login)}</b></div><div class="kv"><span>Tổ chức</span><b>${(g.orgs||[]).length}</b></div><div class="btns"><button class="ghost s" data-go="github">Mở S GitHub</button></div>`
+ return`<div class="cfg"><div class="ch"><span class="ce">🐙</span><span><b>GitHub</b><span class="mut">Test Hub, Build Hub, VPS, GitHub</span></span>${ok?'<span class="pill ok">Đã kết nối</span>':'<span class="pill off">Chưa kết nối</span>'}</div>
+ ${ok?`<div class="kv"><span>Tài khoản</span><b>${g.avatar?`<img src="${esc(g.avatar)}" alt="" class="av">`:''}${esc(g.login)}</b></div><div class="kv"><span>Tổ chức</span><b>${(g.orgs||[]).length}</b></div><div class="btns"><button class="ghost s" data-go="github">Mở GitHub</button></div>`
  :`<p class="mut">${esc((g&&g.error)||'Đang tải…')}</p><div class="mut">Cách nhanh nhất: mở Terminal, chạy <code>gh auth login</code> rồi bấm Kiểm tra lại.</div><div class="btns"><button class="ghost s" id="g_test">Kiểm tra lại</button></div>`}</div>`}
 function macCard(){
  const e=HS.env||{},t=(HS.cr&&HS.cr.tools)||{};const it=(n,v)=>`<span class="tk ${v?'ok':''}">${v?'✓':'✕'} ${n}</span>`;
@@ -198,15 +198,15 @@ function macCard(){
  <div class="tks">${it('Node '+(e.node||''),!!e.node)}${it('git',e.git)}${it('gh',e.gh)}${it('Playwright',e.playwright)}${it('ffmpeg',t.ffmpeg)}${it('Claude',t.claude)}</div>
  <div class="kv"><span>Thư mục làm việc</span><b class="path" title="${esc(e.workspace||'')}">${esc((e.workspace||'—').replace(/^\/Users\/[^/]+/,'~'))}</b></div>
  <div class="btns"><button class="ghost s" data-go="files">Mở Kho file</button></div></div>`}
-// S Game: tự kiểm tra công cụ làm game mỗi lần mở trang chủ
+// Game: tự kiểm tra công cụ làm game mỗi lần mở trang chủ
 function svcCard(){
  const z=HS.zoom;const zs=!z?'—':z.running?(z.health&&z.health.state==='error'?'<span class="pill bad">Lỗi</span>':'<span class="pill ok">Đang chạy</span>'):'<span class="pill off">Đang tắt</span>';
  const b=A('build');
  return`<div class="cfg"><div class="ch"><span class="ce">⚙️</span><span><b>Dịch vụ nền</b><span class="mut">Trạng thái chạy trên máy này</span></span></div>
- <div class="kv"><span>🎥 S Zoom worker</span><b>${zs}</b></div>
- <div class="kv"><span>🛠 S Build Hub</span><b>${b.id?(b.online?'<span class="pill ok">Đang chạy</span>':'<span class="pill off">Chưa chạy</span>'):'—'}</b></div>
+ <div class="kv"><span>🎥 Zoom worker</span><b>${zs}</b></div>
+ <div class="kv"><span>🛠 Build Hub</span><b>${b.id?(b.online?'<span class="pill ok">Đang chạy</span>':'<span class="pill off">Chưa chạy</span>'):'—'}</b></div>
  <div class="kv"><span>🖥 Server VPS</span><b>${servers.length}</b></div>
- <div class="btns"><button class="ghost s" data-go="zoom">Zoom worker</button><button class="ghost s" data-go="vps">S VPS</button></div></div>`}
+ <div class="btns"><button class="ghost s" data-go="zoom">Zoom worker</button><button class="ghost s" data-go="vps">VPS</button></div></div>`}
 function home(){
  const last=reports[0];const fails=reports.filter(r=>r.failed).length;const rec=recent();
  const tile=a=>`<div class="qt" data-go="${a.id}" title="${esc(a.desc||'')}"><span class="qe">${a.icon||'📦'}</span><b>${esc(SHORT[a.id]||a.name)}</b>${SHORT[a.id]&&SHORT[a.id]!==a.name?`<span>${esc(a.name)}</span>`:''}</div>`;
@@ -222,13 +222,13 @@ function home(){
   <div class="kpi"><span>Server VPS</span><b>${servers.length}</b></div>
   <div class="kpi"><span>Tài khoản MXH trên Deskwren</span><b>${Array.isArray(HS.acc)?HS.acc.length:'—'}</b></div>
  </div>
- <div class="list" style="margin-top:14px"><div class="row"><b>Kiểm thử gần đây</b><a class="lnk" data-go="test">Mở S Test Hub ›</a></div>${reports.slice(0,5).map(p=>`<div class="row"><span>${esc(p.repo)}</span><span><span class="pill ${p.failed?'bad':'ok'}">${p.failed?p.failed+' lỗi':'đạt'}</span> <span class="mut">${new Date(p.at).toLocaleString('vi-VN')}</span></span></div>`).join('')||'<div class="row mut">Chưa có lần chạy nào.</div>'}</div>`;
+ <div class="list" style="margin-top:14px"><div class="row"><b>Kiểm thử gần đây</b><a class="lnk" data-go="test">Mở Test Hub ›</a></div>${reports.slice(0,5).map(p=>`<div class="row"><span>${esc(p.repo)}</span><span><span class="pill ${p.failed?'bad':'ok'}">${p.failed?p.failed+' lỗi':'đạt'}</span> <span class="mut">${new Date(p.at).toLocaleString('vi-VN')}</span></span></div>`).join('')||'<div class="row mut">Chưa có lần chạy nào.</div>'}</div>`;
  bindGo($('home'));
  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
- on('s_save',()=>{const url=$('s_url').value.trim(),tok=$('s_tok').value.trim();if(!url)return alertBox('Nhập địa chỉ Deskwren');if(!tok&&!(HS.cr&&HS.cr.deskwren.hasToken))return alertBox('Dán khoá S Creator');saveDeskwren({deskwrenBaseUrl:url,deskwrenToken:tok||undefined})});
+ on('s_save',()=>{const url=$('s_url').value.trim(),tok=$('s_tok').value.trim();if(!url)return alertBox('Nhập địa chỉ Deskwren');if(!tok&&!(HS.cr&&HS.cr.deskwren.hasToken))return alertBox('Dán khoá Creator');saveDeskwren({deskwrenBaseUrl:url,deskwrenToken:tok||undefined})});
  on('s_cancel',()=>{HS.edit=false;home()});on('s_edit',()=>{HS.edit=true;home()});
  on('s_test',async()=>{HS.acc=null;home();await testDeskwren()});
- on('s_clr',()=>{if(confirm('Xoá khoá Deskwren trên máy này? S Creator, S Zoom worker, S Remote sẽ ngừng liên kết.'))saveDeskwren({clearToken:true})});
+ on('s_clr',()=>{if(confirm('Xoá khoá Deskwren trên máy này? Creator, Zoom worker, Remote sẽ ngừng liên kết.'))saveDeskwren({clearToken:true})});
  on('g_test',async()=>{HS.gh=await jget('/api/gh/me');home()})}
 function catView(cid){
  const c=CATS.find(x=>x.id===cid);if(!c)return;const t=catTools(cid);
@@ -239,12 +239,12 @@ function catView(cid){
  <h2 class="sec">Danh mục khác</h2><div class="others">${visibleCats().filter(x=>x.id!==cid).map(x=>`<span class="chip" data-go="c-${x.id}">${x.icon} ${esc(x.name)} <span class="mut">${catTools(x.id).length}</span></span>`).join('')}</div>`;
  bindGo($('catv'))}
 function show(mode){for(const[k,el]of Object.entries({home:'home',cat:'catv',fr:'fr',msg:'msgv'}))$(el).style.display=mode===k?'block':'none';$('reload').style.display=$('pop').style.display=mode==='fr'?'':'none'}
-// S Build Hub chưa lên: chỉ chỗ cài (thư mục mã nguồn hoặc file .app), Deskwren nhớ và lần sau tự khởi động.
+// Build Hub chưa lên: chỉ chỗ cài (thư mục mã nguồn hoặc file .app), Deskwren nhớ và lần sau tự khởi động.
 async function buildHubHelp(a){const b=await fetch('/api/buildhub').then(r=>r.json()).catch(()=>({}));
- const tried=b.found?`<p>Deskwren đã chạy lệnh khởi động từ <code>${esc(b.found.dir)}</code> nhưng sau 30 giây vẫn chưa thấy trang S Build Hub.</p>${b.tail?`<pre style="text-align:left;max-height:180px;overflow:auto;font-size:12px;white-space:pre-wrap">${esc(b.tail)}</pre>`:''}<p class="mut">Nhật ký đầy đủ: <code>${esc(b.log||'')}</code></p>`:'<p>Deskwren chưa tìm thấy S Build Hub trên máy này.</p>';
- say('🔌',esc(a.name)+' chưa chạy',`${tried}<p>Chọn chỗ cài S Build Hub (thư mục mã nguồn, hoặc file <code>.app</code>). Deskwren sẽ nhớ và từ nay tự khởi động khi bạn bấm.</p>
+ const tried=b.found?`<p>Deskwren đã chạy lệnh khởi động từ <code>${esc(b.found.dir)}</code> nhưng sau 30 giây vẫn chưa thấy trang Build Hub.</p>${b.tail?`<pre style="text-align:left;max-height:180px;overflow:auto;font-size:12px;white-space:pre-wrap">${esc(b.tail)}</pre>`:''}<p class="mut">Nhật ký đầy đủ: <code>${esc(b.log||'')}</code></p>`:'<p>Deskwren chưa tìm thấy Build Hub trên máy này.</p>';
+ say('🔌',esc(a.name)+' chưa chạy',`${tried}<p>Chọn chỗ cài Build Hub (thư mục mã nguồn, hoặc file <code>.app</code>). Deskwren sẽ nhớ và từ nay tự khởi động khi bạn bấm.</p>
  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><input id="bhdir" placeholder="~/SPrimeBuilds/build-hub" value="${esc(b.saved||'')}" style="min-width:280px;padding:8px 10px;border-radius:8px;border:1px solid var(--line,#ccc);background:transparent;color:inherit"><button class="cta" id="bhsave">Lưu và khởi động</button></div>
- <p class="mut" id="bhmsg">Hoặc tự mở S Build Hub, đợi trang hiện lên rồi bấm lại.</p>`);
+ <p class="mut" id="bhmsg">Hoặc tự mở Build Hub, đợi trang hiện lên rồi bấm lại.</p>`);
  $('bhsave').onclick=async()=>{const r=await fetch('/api/buildhub',{method:'POST',body:JSON.stringify({dir:$('bhdir').value})}).then(r=>r.json());if(r.error){$('bhmsg').textContent='⚠️ '+r.error;return}await load();go('build')}}
 function say(icon,title,html){show('msg');$('msg').innerHTML=`<div class="big">${icon}</div><h3>${title}</h3><div>${html}</div>`}
 function header(title,sub,cat){

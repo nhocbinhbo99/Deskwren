@@ -1,6 +1,6 @@
 const PORT = require('./testport.js');
 const PORT_4797 = PORT();
-// Test cho S GitHub (API giả), Kho file và S Claude (HOME giả).
+// Test cho GitHub (API giả), Kho file và Claude Workflow (HOME giả).
 const { spawn } = require('child_process');
 const http = require('http');
 const fs = require('fs');
@@ -164,9 +164,9 @@ fake.listen(0, async () => {
     ok(f2.total === 1, 'file nằm ở danh mục mới');
     ok((await get('/files/dl/' + f2.items[0].id, P)).t === 'PK-fake', 'tải file về');
     ok((await post('/api/files/delete', { id: f2.items[0].id }, P)).j.ok, 'xóa file');
-    // S Claude
+    // Claude Workflow
     const ov = JSON.parse((await get('/api/cl/overview', P)).t);
-    ok(ov.ok && ov.plugins === 1 && ov.mcp === 1 && ov.cacheBytes > 0, 'S Claude tổng quan');
+    ok(ov.ok && ov.plugins === 1 && ov.mcp === 1 && ov.cacheBytes > 0, 'Claude Workflow tổng quan');
     const mc = JSON.parse((await get('/api/cl/mcp', P)).t);
     ok(mc.items[0].env.GITHUB_TOKEN === '••••' && !JSON.stringify(mc).includes('secret123'), 'MCP: che token');
     const ca = JSON.parse((await get('/api/cl/cache', P)).t);

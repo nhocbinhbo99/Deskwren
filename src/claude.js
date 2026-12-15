@@ -1,4 +1,4 @@
-// S Claude: quản lý hệ sinh thái Claude trên Mac (workflow agent, dọn cache, tài liệu, plugin, MCP, artifacts, dự án).
+// Claude Workflow: quản lý hệ sinh thái Claude trên Mac (workflow agent, dọn cache, tài liệu, plugin, MCP, artifacts, dự án).
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

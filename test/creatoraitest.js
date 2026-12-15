@@ -1,6 +1,6 @@
 const PORT = require('./testport.js');
 const PORT_4796 = PORT();
-// Test S Creator dùng công cụ chung của Deskwren: bộ chọn model (ưu tiên trên máy → AI Deskwren → Claude Code)
+// Test Creator dùng công cụ chung của Deskwren: bộ chọn model (ưu tiên trên máy → AI Deskwren → Claude Code)
 // và lệnh creator_* cho trợ lý, agent, Flow (qua cổng MCP). Deskwren giả, không cần mạng.
 const { spawn, spawnSync } = require('child_process');
 const http = require('http');
@@ -133,8 +133,8 @@ deskwren.listen(0, async () => {
         'ưu tiên trên máy: máy chưa có model thì chuyển sang AI Deskwren',
       );
       ok(
-        asked[0] && /S Creator/.test(asked[0].ctx) && asked[0].tools === 0,
-        'hỏi AI Deskwren kèm vai S Creator, không kèm lệnh',
+        asked[0] && /Creator/.test(asked[0].ctx) && asked[0].tools === 0,
+        'hỏi AI Deskwren kèm vai Creator, không kèm lệnh',
       );
       await req('/api/cr/settings/save', { aiMode: 'local' });
       const l = await req('/api/cr/ai/ideas', { id });
@@ -175,7 +175,7 @@ deskwren.listen(0, async () => {
     ];
     ok(
       want.every((n) => list.some((t) => t.name === n)),
-      'sổ lệnh có đủ 7 lệnh S Creator',
+      'sổ lệnh có đủ 7 lệnh Creator',
     );
     ok(
       list.find((t) => t.name === 'creator_schedule').annotations.destructiveHint === true,
