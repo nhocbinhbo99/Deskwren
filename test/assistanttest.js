@@ -382,6 +382,8 @@ deskwren.listen(0, () =>
       cwd: path.join(__dirname, '..'),
       env: {
         ...process.env,
+        DESKWREN_CLOUD_URL: '',
+        DESKWREN_NO_CLOUD: '',
         SHUB_CONFIG: cfgFile,
         SDRAW_USERDATA: path.join(T, 'no-sdraw'),
         SHUB_GEMINI_HOME: path.join(T, 'gh'),
@@ -459,7 +461,8 @@ deskwren.listen(0, () =>
       );
       const op = await req('/api/ai/call', { name: 'open_app', input: { id: 'vps' } });
       ok(op.j.open && op.j.open.id === 'vps', 'open_app trả thông tin để mở ở khung bên');
-      ok((await req('/api/ai/account')).j.linked === false, 'chưa đăng nhập Deskwren');
+      const acc0 = (await req('/api/ai/account')).j;
+      ok(acc0.linked === false && acc0.cloud === false, 'chưa đăng nhập Deskwren, chưa cấu hình máy chủ (cloud=false)');
       ok(
         (await req('/api/ai/deskwren', { messages: [], tools: [] })).j.fallback === true,
         'AI Deskwren khi offline → fallback',

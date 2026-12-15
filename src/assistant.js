@@ -12,7 +12,7 @@ const AI = require('../public/aicore.js');
 const Sys = require('./syscmd');
 const ProjCore = require('../public/projcore.js');
 const CodeCore = require('../public/codecore.js');
-const { deskwrenBase } = require('./cloudurl.js');
+const { deskwrenBase, cloudOn } = require('./cloudurl.js');
 const mcpClients = require('./mcpclient.js');
 const Learn = require('./learn.js');
 const DX = require('./docextract.js');
@@ -1360,7 +1360,8 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
   }
   async function account() {
     const l = deskwrenLink();
-    if (!l) return { linked: false };
+    // cloud: có máy chủ Deskwren cấu hình sẵn (DESKWREN_CLOUD_URL) thì giao diện mới tự mời đăng nhập
+    if (!l) return { linked: false, cloud: cloudOn() };
     try {
       const [me, ai] = await Promise.all([
         deskwren('GET', '/api/integration/creator/me', null, 8000),
