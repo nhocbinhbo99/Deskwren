@@ -253,6 +253,7 @@ Cấu trúc chính:
 | `public/apps.html` | Trang Ứng dụng |
 | `project.js`, `threads.js`, `docextract.js`, `public/projcore.js`, `public/projui.js` | Dự án (hướng dẫn, trí nhớ, tệp, artifacts), luồng, định kỳ, nạp tài liệu |
 | `flow.js`, `public/flowcore.js`, `public/flowui.*` | Flow và Agent |
+| `ci.js`, `ciplan.js`, `ciyaml.js` | Deskwren CI: vòng chạy, các hàm thuần lên kế hoạch (`ciplan.js`, test `node test/ciplantest.js`) và đọc YAML workflow |
 | `seo.js` | Kiểm tra SEO không cần khoá (trang, schema, sitemap), chuyển ý từ claude-seo (MIT) |
 | `vps*.js`, `github.js`, `files.js`, `claude.js`, `creator.js`, `remote.js`, `zoom.js` | Từng công cụ |
 
