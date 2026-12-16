@@ -469,6 +469,80 @@ deskwren.listen(0, () =>
       );
       ok((await req('/api/ai/plugins')).j.source === 'offline', 'kho plugin offline khi chưa đăng nhập');
 
+      // AI bằng khoá của người dùng (directai.js), máy chủ tương thích OpenAI giả
+      {
+        const seen = [];
+        const fakeAI = http.createServer((q, r) => {
+          let b = '';
+          q.on('data', (d) => (b += d));
+          q.on('end', () => {
+            seen.push({ url: q.url, auth: q.headers.authorization || '', body: JSON.parse(b || '{}') });
+            const bad = !(q.headers.authorization || '').endsWith(DKEY);
+            r.writeHead(bad ? 401 : 200, { 'content-type': 'application/json' });
+            r.end(
+              JSON.stringify(
+                bad
+                  ? { error: { message: 'Incorrect API key provided: ' + DKEY } }
+                  : {
+                      choices: [
+                        {
+                          message: {
+                            content: 'Mở ngay.',
+                            tool_calls: [{ id: 'c1', function: { name: 'open_app', arguments: '{"id":"vps"}' } }],
+                          },
+                        },
+                      ],
+                    },
+              ),
+            );
+          });
+        });
+        await new Promise((r) => fakeAI.listen(0, '127.0.0.1', r));
+        const base = `http://127.0.0.1:${fakeAI.address().port}/v1`;
+        const DKEY = 'sk-test-direct-khoa-bi-mat-123456';
+        const g = await req('/api/ai/direct');
+        ok(
+          g.j.config.hasKey === false && g.j.providers.length >= 4,
+          'chưa có khoá AI trực tiếp, có danh sách nhà cung cấp',
+        );
+        const body = { provider: 'custom', baseUrl: base, model: 'm', key: DKEY, test: true };
+        ok((await req('/api/ai/direct', body)).s === 401, 'lưu khoá AI cần mã giao diện');
+        const sv = await req('/api/ai/direct', body, UH);
+        ok(sv.j.config.hasKey === true && sv.j.test && sv.j.test.ok, 'lưu khoá và thử kết nối được');
+        const leak = JSON.stringify([
+          sv.j,
+          (await req('/api/ai/direct')).j,
+          (await req('/api/ai/account')).j,
+          (await req('/api/env')).j,
+        ]);
+        ok(!leak.includes(DKEY), 'khoá AI không lộ ra bất kỳ phản hồi API nào');
+        ok(isPrivate(path.join(WS, 'deskwren-studio', 'direct-ai.json')), 'tệp khoá AI mode 600');
+        const acc = (await req('/api/ai/account')).j;
+        ok(acc.linked === false && acc.direct && acc.direct.model === 'm', 'account báo đang dùng khoá AI trực tiếp');
+        const ag = await req('/api/ai/deskwren', {
+          messages: [{ role: 'user', content: [{ type: 'text', text: 'mở VPS' }] }],
+          tools: [{ name: 'open_app', description: 'Mở ứng dụng', input_schema: { type: 'object' } }],
+        });
+        ok(
+          ag.j.ok && ag.j.content.some((x) => x.type === 'tool_use' && x.name === 'open_app' && x.input.id === 'vps'),
+          'chưa đăng nhập Deskwren: /api/ai/deskwren dùng khoá AI, có lệnh gọi',
+        );
+        const call = seen[seen.length - 1];
+        ok(call.auth === 'Bearer ' + DKEY && call.url === '/v1/chat/completions', 'gọi đúng địa chỉ và Bearer');
+        ok(
+          call.body.messages[0].role === 'system' && call.body.tools[0].function.name === 'open_app',
+          'gửi lời nhắc hệ thống và lệnh của trợ lý',
+        );
+        const wrong = await req('/api/ai/direct', { key: 'sk-sai-khoa-0000000000', test: true }, UH);
+        ok(
+          wrong.j.test && wrong.j.test.ok === false && !JSON.stringify(wrong.j).includes('sk-sai-khoa'),
+          'sai khoá: báo lỗi, không lộ khoá',
+        );
+        const clr = await req('/api/ai/direct', { clear: true }, UH);
+        ok(clr.j.config.hasKey === false && (await req('/api/ai/account')).j.direct === null, 'xoá khoá AI');
+        fakeAI.close();
+      }
+
       // đăng nhập Deskwren (lưu chung với Creator)
       const bad = await req('/api/ai/login', { baseUrl: DESKWREN, username: 'lucid', password: 'sai-mat-khau' });
       ok(bad.s === 401 && /Sai tên đăng nhập/.test(bad.j.error), 'đăng nhập sai mật khẩu: báo lỗi của Deskwren');

@@ -168,9 +168,11 @@ Nút **Model** dưới khung chat có ba chế độ:
 
 | Chế độ | Dùng gì |
 |---|---|
-| Tự động | AI Deskwren khi có mạng và đã đăng nhập, mất mạng thì dùng model trên máy |
-| Chỉ AI Deskwren | Nhà cung cấp mà admin doanh nghiệp đã chọn trong Deskwren (Claude, Gemini hoặc OpenAI) |
+| Tự động | AI trực tuyến khi có mạng (khoá của bạn hoặc tài khoản Deskwren), mất mạng, hết hạn mức hay máy chủ lỗi thì dùng model trên máy |
+| AI trực tuyến | Chỉ dùng AI trực tuyến: khoá AI của bạn, hoặc nhà cung cấp mà admin doanh nghiệp đã chọn nếu đã đăng nhập Deskwren |
 | Chỉ trên máy | Ollama, mặc định **Qwen3.5 4B** (tải khoảng 3,4 GB, dùng khoảng 6 GB RAM) |
+
+**AI bằng khoá của bạn (cách nhanh nhất để chat với AI thật):** mở nút **Model**, mục **AI bằng khoá của bạn**, chọn Claude, OpenAI, Gemini, OpenRouter (hoặc địa chỉ tương thích OpenAI như LM Studio), gõ tên model, dán khoá rồi bấm **Lưu và thử**. Khoá lưu ở `deskwren-studio/direct-ai.json` (quyền chỉ chủ máy đọc), không bao giờ trả về trình duyệt và chỉ gửi tới nhà cung cấp bạn chọn. Lưu hoặc xoá khoá cần mở Deskwren bằng địa chỉ có `?k=` mà `npm start` in ra. Mã: `src/directai.js`, `public/directui.js`; test: `node test/directaitest.js`.
 
 Lần đầu dùng model trên máy: bấm **Cài Ollama** (Homebrew trên macOS, không có thì mở trang tải), rồi **Đồng ý tải** model. Không có model nào thì vẫn có bộ hiểu lệnh ("mở VPS", "bật zoom worker", `/vps_servers`…).
 
@@ -250,6 +252,7 @@ Cấu trúc chính:
 | `public/memcore.js`, `memory.js` | Trí nhớ về bạn (lõi thuần + `/api/memory/*`, lệnh `user_memory`) |
 | `public/groupcore.js` | Nhóm agent 4 chế độ (`execGroup` trong `flow.js`) |
 | `public/chat.*` | Giao diện Deskwren |
+| `directai.js`, `public/directui.js` | AI bằng khoá của bạn (Claude, OpenAI, Gemini, OpenRouter, địa chỉ tương thích OpenAI): nhập ở nút **Model**, khoá lưu mode 600 (`direct-ai.json`), test `node test/directaitest.js` |
 | `public/pluginui.js` | Trang Plugin & kết nối (tách khỏi `chat.js`; hàm thuần `gwHttp` có test `node test/pluginuitest.js`) |
 | `public/apps.html` | Trang Ứng dụng |
 | `project.js`, `threads.js`, `docextract.js`, `public/projcore.js`, `public/projui.js` | Dự án (hướng dẫn, trí nhớ, tệp, artifacts), luồng, định kỳ, nạp tài liệu |

@@ -166,7 +166,7 @@ module.exports = function deskwrenIntake({ WS, json, body, ai, fetchImpl }) {
         async run(a) {
           const x = await classify({
             text: a.text,
-            linked: !!(ai.deskwrenLinked && ai.deskwrenLinked()),
+            linked: !!(ai.remoteAi ? ai.remoteAi() : ai.deskwrenLinked && ai.deskwrenLinked()),
             deviceReady: true,
           });
           const t = x.ticket;

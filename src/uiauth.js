@@ -16,7 +16,7 @@ function protectedPath(pathname, method) {
   if (p === '/api/ai/gateway' || p.startsWith('/api/ai/gateway/')) return true;
   if (
     String(method || 'GET').toUpperCase() !== 'GET' &&
-    ['/api/ai/mcp/servers', '/api/ai/mcp/toggle', '/api/ai/mcp/remove'].includes(p)
+    ['/api/ai/mcp/servers', '/api/ai/mcp/toggle', '/api/ai/mcp/remove', '/api/ai/direct'].includes(p)
   )
     return true;
   return false;
