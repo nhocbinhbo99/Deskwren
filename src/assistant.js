@@ -13,6 +13,7 @@ const Sys = require('./syscmd');
 const ProjCore = require('../public/projcore.js');
 const CodeCore = require('../public/codecore.js');
 const { deskwrenBase, cloudOn } = require('./cloudurl.js');
+const Direct = require('./directai.js');
 const mcpClients = require('./mcpclient.js');
 const Learn = require('./learn.js');
 const DX = require('./docextract.js');
@@ -179,6 +180,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
     mcp: path.join(DIR, 'mcp.json'),
     run: path.join(DIR, 'run.json'),
     knowledge: path.join(DIR, 'knowledge.json'),
+    direct: path.join(DIR, 'direct-ai.json'),
     library: path.join(DIR, 'library.json'),
     libcache: path.join(DIR, 'library-cache.json'),
     creator: path.join(WS, 'creator', 'settings.json'),
@@ -1361,7 +1363,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
   async function account() {
     const l = deskwrenLink();
     // cloud: có máy chủ Deskwren cấu hình sẵn (DESKWREN_CLOUD_URL) thì giao diện mới tự mời đăng nhập
-    if (!l) return { linked: false, cloud: cloudOn() };
+    if (!l) return { linked: false, cloud: cloudOn(), direct: directView() };
     try {
       const [me, ai] = await Promise.all([
         deskwren('GET', '/api/integration/creator/me', null, 8000),
@@ -1675,10 +1677,49 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
     Array.isArray(tools) && tools.some((t) => t && t.name === 'web_search')
       ? WebSearch.todayLine() + (ctx ? '\n\n' + ctx : '')
       : ctx;
+  // ---------- AI bằng khoá của người dùng (directai.js): dùng khi chưa đăng nhập Deskwren ----------
+  const directCfg = () => Direct.clean(rj(F.direct, {}));
+  const directOn = () => !!directCfg().key;
+  /** Cấu hình gửi giao diện (không có khoá), null khi chưa nhập khoá. */
+  const directView = () => (directOn() ? Direct.publicView(directCfg()) : null);
+  /** Một lượt hỏi AI bằng khoá của người dùng; trả cùng dạng với deskwrenAgent. onDelta nhận cả câu trả lời một lần. */
+  async function directAgent(b, onDelta, signal) {
+    const code = b.profile === 'code';
+    const brief = await knowledgeBrief();
+    const context = withToday(
+      [brief ? 'Luật cốt lõi của Deskwren (phải theo):\n' + brief : '', String(b.context || '')]
+        .filter(Boolean)
+        .join('\n\n'),
+      b.tools,
+    );
+    const r = await Direct.ask(
+      directCfg(),
+      {
+        messages: b.messages || [],
+        tools: AI.pickTools(b.tools || [], b.messages || []),
+        context,
+        system: code ? CodeCore.CODE_SYSTEM : AI.SYSTEM,
+        maxTokens: code ? 8192 : 4096,
+        signal: anySignal(signal, code ? 200000 : 150000),
+      },
+      doFetch,
+    );
+    if (r.ok && onDelta) {
+      const t = r.content
+        .filter((x) => x.type === 'text')
+        .map((x) => x.text)
+        .join('\n');
+      if (t) onDelta(t);
+    }
+    return r;
+  }
   /** Một lượt AI Deskwren (máy chủ chọn Claude/GPT/Gemini theo admin). fallback=true: nên chuyển sang model trên máy.
    *  onDelta: xin máy chủ trả kiểu stream (SSE) và báo từng đoạn chữ; máy chủ Deskwren cũ trả JSON thì vẫn chạy như trước. */
   async function deskwrenAgent(b, onDelta, signal) {
-    if (!deskwrenLink()) return { status: 409, error: 'Chưa đăng nhập Deskwren', fallback: true };
+    if (!deskwrenLink()) {
+      if (directOn()) return directAgent(b, onDelta, signal);
+      return { status: 409, error: 'Chưa đăng nhập Deskwren', fallback: true };
+    }
     const payload = {
       messages: AI.trimHistory(b.messages || []),
       tools: AI.pickTools(b.tools || [], b.messages || []),
@@ -2206,6 +2247,21 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
   async function ask({ messages, tools = [], context = '', pref = 'auto', profile = '', model = '' }) {
     const p = pref === 'deskwren' || pref === 'local' ? pref : llmCfg().mode;
     let why = '';
+    const viaDirect = p !== 'local' && !deskwrenLink() && directOn();
+    if (viaDirect) {
+      const r = await directAgent({
+        messages,
+        tools,
+        context:
+          profile === 'code'
+            ? CodeCore.deskwrenContext(String(context))
+            : String(context).slice(0, AI.LIMITS.contextChars),
+        profile,
+      });
+      if (r.ok) return { ok: true, content: r.content, engine: 'deskwren' };
+      why = 'AI ' + Direct.PROVIDERS[directCfg().provider].label + ': ' + r.error;
+      if (!r.fallback) return { ok: false, error: why };
+    }
     if (p !== 'local' && deskwrenLink()) {
       try {
         const x = await deskwren(
@@ -2229,7 +2285,7 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
       } catch (e) {
         why = e.message;
       }
-    } else if (p === 'deskwren')
+    } else if (p === 'deskwren' && !viaDirect)
       return { ok: false, noModel: true, error: 'Chưa đăng nhập Deskwren nên chưa dùng được AI Deskwren.' };
     if (p !== 'deskwren') {
       if ((await listModels()) === null && !ollamaBin())
@@ -2340,6 +2396,47 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
         wj(F.creator, { ...cur, deskwren: { ...(cur.deskwren || {}), baseUrl, token: d.api_key } }, 0o600);
         catCache = null;
         return (json(res, 200, { ok: true, user: d.user || null }), true);
+      }
+      // AI bằng khoá của người dùng: GET không có khoá; POST (cần mã giao diện) lưu/xoá khoá, test:true thử gọi một lượt ngắn
+      if (r === 'direct' && !post)
+        return (
+          json(res, 200, {
+            config: Direct.publicView(directCfg()),
+            providers: Object.entries(Direct.PROVIDERS).map(([id, p]) => ({
+              id,
+              label: p.label,
+              model: p.model,
+              custom: id === 'custom',
+            })),
+          }),
+          true
+        );
+      if (r === 'direct' && post) {
+        const b = await body(req);
+        if (b.clear) wj(F.direct, {}, 0o600);
+        else {
+          const cur = rj(F.direct, {});
+          const keep = !b.provider || b.provider === cur.provider;
+          const given = typeof b.key === 'string' && b.key.trim();
+          const next = Direct.clean({ ...cur, ...b, key: given ? b.key : keep ? cur.key : '' });
+          wj(F.direct, { provider: next.provider, model: next.model, baseUrl: next.baseUrl, key: next.key }, 0o600);
+        }
+        let test = null;
+        if (b.test && directOn()) {
+          const t = await Direct.ask(
+            directCfg(),
+            {
+              messages: [{ role: 'user', content: [{ type: 'text', text: 'Trả lời đúng một chữ: ok' }] }],
+              tools: [],
+              system: 'Bạn là trợ lý.',
+              maxTokens: 20,
+              signal: AbortSignal.timeout(30000),
+            },
+            doFetch,
+          );
+          test = t.ok ? { ok: true, model: t.model } : { ok: false, error: t.error };
+        }
+        return (json(res, 200, { ok: true, config: Direct.publicView(directCfg()), test }), true);
       }
       if (r === 'plugins') return (json(res, 200, { ...(await catalog()), servers: mcp.list() }), true);
       if (r === 'deskwren' && post) {
@@ -2562,7 +2659,8 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
   /** Ngân sách ngữ cảnh dự án cho model trên máy: theo ngữ cảnh thật (hồ sơ máy hoặc chỉnh tay). 16K → gọn, 32K → vừa, 64K+ (Mac Studio) → lớn. */
   handler.localBudget = () => ProjCore.budgetForCtx(machine().numCtx);
   /** Chế độ Trên máy, hoặc chưa đăng nhập Deskwren → ngân sách model trên máy; còn lại AI Deskwren. */
-  handler.budget = () => (llmCfg().mode === 'local' || !deskwrenLink() ? handler.localBudget() : 'large');
+  handler.budget = () =>
+    llmCfg().mode === 'local' || !(deskwrenLink() || directOn()) ? handler.localBudget() : 'large';
   handler.callTool = callTool;
   handler.allTools = allTools;
   handler.toolDefs = () => TOOLS.slice();
@@ -2574,6 +2672,8 @@ module.exports = function deskwrenAi({ WS, cfg, json, body, ROOT, fetchImpl, pag
   handler.deskwrenAgent = deskwrenAgent;
   handler.deskwrenPing = deskwrenPing;
   handler.deskwrenLinked = () => !!deskwrenLink();
+  /** Có AI trực tuyến dùng được không: tài khoản Deskwren hoặc khoá AI của người dùng. */
+  handler.remoteAi = () => !!deskwrenLink() || directOn();
   handler.ollamaUrl = ollamaUrl;
   handler.llmMode = () => llmCfg().mode;
   handler.machine = machine;

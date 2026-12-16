@@ -65,7 +65,7 @@
     queueChat: null,
     forceScroll: true,
   };
-  const MODE_LABEL = { auto: 'Tự động', deskwren: 'AI Deskwren', local: 'Trên máy' };
+  const MODE_LABEL = { auto: 'Tự động', deskwren: 'AI trực tuyến', local: 'Trên máy' };
   const SEND_ICON =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
   const STOP_ICON =
@@ -136,7 +136,7 @@
   };
   const threadOf = (id) => S.threads.find((t) => t.id === id) || null;
   const budget = () =>
-    !S.account.linked || (S.llm && S.llm.config.mode === 'local')
+    !(S.account.linked || S.account.direct) || (S.llm && S.llm.config.mode === 'local')
       ? PC.budgetForCtx(S.llm && S.llm.machine && S.llm.machine.numCtx)
       : 'large';
 
@@ -625,7 +625,7 @@
     const a = S.account;
     if (!a.linked) {
       $('acct').innerHTML =
-        `<div class="who"><span class="av">⌁</span><span><b>Đang dùng offline</b><small>Model trên máy, lệnh Deskwren</small></span></div><button id="loginBtn">Đăng nhập tài khoản Deskwren</button>`;
+        `<div class="who"><span class="av">⌁</span><span><b>${a.direct ? 'AI bằng khoá của bạn' : 'Đang dùng offline'}</b><small>${a.direct ? esc(a.direct.provider_label + ' · ' + a.direct.model) : 'Model trên máy, lệnh Deskwren'}</small></span></div><button id="loginBtn">Đăng nhập tài khoản Deskwren</button>`;
     } else {
       const name = (a.me && (a.me.name || '')) || 'Tài khoản Deskwren';
       $('acct').innerHTML =
@@ -814,7 +814,9 @@
     const ai = S.account.ai;
     el.textContent =
       e === 'deskwren'
-        ? `AI Deskwren${S.engineModel ? ' · ' + S.engineModel : ai ? ' · ' + (ai.provider_label || ai.provider) : ''}`
+        ? !S.account.linked && S.account.direct
+          ? `${S.account.direct.provider_label} · ${S.account.direct.model}`
+          : `AI Deskwren${S.engineModel ? ' · ' + S.engineModel : ai ? ' · ' + (ai.provider_label || ai.provider) : ''}`
         : e === 'device'
           ? `Trên máy · ${S.llm ? S.llm.config.model : ''}`
           : e === 'rules'
@@ -1689,7 +1691,7 @@
         it = await api('POST', '/api/intake/classify', {
           text: q,
           hasImages: images.length > 0,
-          linked: !!S.account.linked,
+          linked: !!(S.account.linked || S.account.direct),
           deviceReady: !!(llm && llm.ready),
           mode: pref,
           agents: (S.agents || []).map((a) => ({ id: a.id, name: a.name, role: a.role })),
@@ -1789,7 +1791,7 @@
       };
       const cmp = () => (S.chats.find((x) => x.id === chatId) || {}).compact; // phần cũ đã nén thì gửi bản tóm tắt thay cho phần đó
       const deskwren =
-        S.account.linked && pref !== 'local'
+        (S.account.linked || S.account.direct) && pref !== 'local'
           ? async (messages) =>
               finish(
                 await ask('/api/ai/deskwren', {
@@ -2626,7 +2628,9 @@
       ramGb: '?',
     };
     const deskwrenLine = !S.account.linked
-      ? 'Chưa đăng nhập Deskwren.'
+      ? S.account.direct
+        ? 'Không dùng (đang dùng khoá AI của bạn bên dưới).'
+        : 'Chưa đăng nhập Deskwren.'
       : ai
         ? ai.enabled
           ? `${esc(ai.provider_label || ai.provider)} · ${esc(ai.model)} (khoá trong admin Deskwren)`
@@ -2644,7 +2648,8 @@
     else if (!l.ready)
       local = `<div>Chưa có model ${esc(cur.label)} trên máy. Tải khoảng ${cur.sizeGb} GB, khi chạy dùng chừng ${cur.ramGb} GB RAM. Ollama dùng chung với S Draw nên model đã tải ở đó dùng luôn được.</div><div class="row"><button class="cta sm" id="llmPull">Đồng ý tải ${esc(cur.label)}</button></div>`;
     else local = `<div><span class="tag ok">Sẵn sàng</span> ${esc(cur.label)} chạy trên máy, không cần mạng.</div>`;
-    pop.innerHTML = `<h4>Chế độ</h4><div class="modes">${['auto', 'deskwren', 'local'].map((m) => `<div class="opt ${l.config.mode === m ? 'on' : ''}" data-m="${m}"><b>${MODE_LABEL[m]}</b><span>${m === 'auto' ? 'AI Deskwren khi có mạng, mất mạng dùng model trên máy' : m === 'deskwren' ? 'Chỉ dùng AI của Deskwren' : 'Chỉ chạy trên máy, không gửi lên mạng'}</span></div>`).join('')}</div>
+    pop.innerHTML = `<h4>Chế độ</h4><div class="modes">${['auto', 'deskwren', 'local'].map((m) => `<div class="opt ${l.config.mode === m ? 'on' : ''}" data-m="${m}"><b>${MODE_LABEL[m]}</b><span>${m === 'auto' ? 'AI trực tuyến khi có mạng, mất mạng dùng model trên máy' : m === 'deskwren' ? 'Chỉ dùng AI trực tuyến (tài khoản Deskwren hoặc khoá của bạn)' : 'Chỉ chạy trên máy, không gửi lên mạng'}</span></div>`).join('')}</div>
+    <h4>AI bằng khoá của bạn</h4>${DK.html()}
     <h4>AI Deskwren</h4><div class="sm">${deskwrenLine}${!S.account.linked ? ' <a href="#" id="llmLogin">Đăng nhập</a>' : ''}</div>
     <h4>Model trên máy (Ollama)</h4>
     <div class="modes" style="grid-template-columns:1fr 1fr">${A.LOCAL_MODELS.map((m) => `<div class="opt ${l.config.model === m.id ? 'on' : ''}" data-model="${esc(m.id)}"><b>${esc(m.label)}${m.recommended ? ' · đề xuất' : ''}${l.models.some((x) => x === m.id || x === m.id + ':latest') ? ' ✓' : ''}</b><span>${m.sizeGb} GB tải · ~${m.ramGb} GB RAM. ${esc(m.note)}</span></div>`).join('')}</div>
@@ -2653,6 +2658,7 @@
     ${webHtml()}
     <h4>Lễ tân</h4><div id="intakeBox" class="sm mut">Đang đọc…</div>`;
     renderIntakeBox();
+    DK.bind(pop);
     pop.querySelectorAll('[data-m]').forEach((el) => {
       el.onclick = async () => {
         S.llm = await api('POST', '/api/ai/llm/config', { mode: el.dataset.m });
@@ -2942,6 +2948,16 @@
 
   // ---------- plugin & kết nối (public/pluginui.js) ----------
   const PL = window.PluginUI.create({ S, api, esc, loadTools, openLogin });
+  // ---------- khoá AI của người dùng (public/directui.js), vẽ trong bảng Model ----------
+  const DK = window.DirectUI.create({
+    api,
+    esc,
+    refresh: async () => {
+      await loadAccount();
+      renderModelBtn();
+      if (!$('modelPop').hidden) renderModelPop();
+    },
+  });
 
   // ---------- khởi động ----------
   (async () => {

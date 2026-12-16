@@ -25,6 +25,7 @@ module.exports = [
         MemCore: 'readonly',
         MdCore: 'readonly',
         PluginUI: 'readonly',
+        DirectUI: 'readonly',
         RoleCore: 'readonly',
       },
     },

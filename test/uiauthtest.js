@@ -27,6 +27,10 @@ try {
     'máy chủ MCP: thêm/bật tắt/gỡ cần mã, xem danh sách thì không',
   );
   ok(
+    U.protectedPath('/api/ai/direct', 'POST') && !U.protectedPath('/api/ai/direct', 'GET'),
+    'khoá AI trực tiếp: lưu/xoá cần mã, xem cấu hình (không có khoá) thì không',
+  );
+  ok(
     !U.protectedPath('/api/ai/gatewayx', 'GET') &&
       !U.protectedPath('/mcp', 'POST') &&
       !U.protectedPath('/api/env', 'GET'),
