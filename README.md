@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" alt="macOS, Windows, Linux">
 </p>
 
-<p align="center">Based on Socin by samuelmastercheef</p>
+<p align="center">Based on Socin</p>
 
 ---
 
